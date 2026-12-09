@@ -135,6 +135,23 @@ def test_save_load_with_error(store):
     assert loaded.tool_calls[0].errors[0].error_type == "ValueError"
 
 
+def test_save_trace_with_langchain_message_objects(store):
+    """Raw message objects must survive the JSON boundary unchanged."""
+    from langchain_core.messages import AIMessage
+
+    trace = _make_trace()
+    trace.input = {"messages": [AIMessage(content="hello")]}
+    trace.final_output = {"messages": [AIMessage(content="done")]}
+    trace.nodes[0].output = {"messages": [AIMessage(content="done")]}
+
+    store.save_trace(trace)
+    loaded = store.load(trace.run_id)
+
+    assert loaded.input["messages"][0]["content"] == "hello"
+    assert loaded.final_output["messages"][0]["content"] == "done"
+    assert loaded.nodes[0].output["messages"][0]["content"] == "done"
+
+
 def test_duplicate_save_raises_without_replace(store):
     trace = _make_trace()
     store.save_trace(trace)

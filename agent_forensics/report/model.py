@@ -48,9 +48,11 @@ class CoverageRow(BaseModel):
 
 class CoverageMatrix(BaseModel):
     rows: list[CoverageRow]
+    found_count: int = 0
     clean_count: int
     total_count: int
     coverage_percent: float
+    clean_percent: float = 0.0
     detectors_run: list[str]
     detectors_not_run: list[str]
 
@@ -66,6 +68,7 @@ class Elimination(BaseModel):
     status: FindingStatus = FindingStatus.UNRESOLVED
     emitted: bool
     coverage_percent: float
+    clean_percent: float = 0.0
     coverage_threshold: float
     message: str
     covered_checks: list[str]

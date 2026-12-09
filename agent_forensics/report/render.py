@@ -72,7 +72,9 @@ def render_markdown(report: Report, config: ReportConfig | None = None) -> str:
         )
     out.append(
         f"- **Coverage:** {report.coverage.coverage_percent:.1f}% "
-        f"({report.coverage.clean_count}/{report.coverage.total_count} detectors clean)"
+        f"({report.coverage.found_count + report.coverage.clean_count}"
+        f"/{report.coverage.total_count} detectors decisive — "
+        f"{report.coverage.found_count} found, {report.coverage.clean_count} clean)"
     )
     out.append(f"- **Content hash:** `{report.content_hash}`")
     if report.generated_at:
@@ -167,6 +169,10 @@ def render_markdown(report: Report, config: ReportConfig | None = None) -> str:
     out.append("## Elimination Hypothesis")
     out.append("")
     out.append(f"- **Emitted:** {report.elimination.emitted}")
+    out.append(
+        f"- **Clean detectors:** {report.elimination.clean_percent:.1f}% "
+        f"(threshold {report.elimination.coverage_threshold:.0f}%)"
+    )
     out.append(f"- **Message:** {report.elimination.message}")
     if report.elimination.missing_detectors:
         out.append(

@@ -204,8 +204,9 @@ python -m agent_forensics.faultlab.cli list              # exit 0
 python -m agent_forensics.analysis.tool_drift_cli --help # exit 0
 python -m agent_forensics.analysis.prompt_diff_cli --help# exit 0
 python -m pytest -q                                      # exit 2 (faultlab import error)
-python -m pytest -q --ignore=tests/test_faultfab.py      # exit 1: 108 passed, 1 failed
+python -m pytest -q --ignore=tests/test_faultfab.py      # exit 1: 111 passed, 1 failed
 PYTHONPATH=. python examples/real_world_demo.py          # exit 0
+.venv/Scripts/python.exe examples/complex_support_agent.py  # exit 0 (capture -> report)
 ```
 
 - Run: `python -m agent_forensics <command>` (ingest, list, show, delete,

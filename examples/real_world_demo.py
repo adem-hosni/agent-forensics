@@ -217,8 +217,9 @@ async def main() -> None:
         baseline=baseline_ids,
     )
     print(
-        f"  coverage: {report.coverage.coverage_percent:.0f}%  "
-        f"({report.coverage.clean_count}/{report.coverage.total_count} "
+        f"  coverage: {report.coverage.coverage_percent:.0f}% decisive  "
+        f"({report.coverage.found_count} found, "
+        f"{report.coverage.clean_count}/{report.coverage.total_count} "
         f"detectors ran clean)"
     )
     for row in report.coverage.rows:

@@ -258,6 +258,104 @@ def test_unrelated_findings_separate(store):
 # ---- coverage ----------------------------------------------------
 
 
+def test_detector_of_normalizes_bare_llm_rules():
+    """`llm_response` emits bare rule ids; severity lookup must still work."""
+    from agent_forensics.report import builders
+
+    f = Finding(
+        rule_id="empty_response",
+        title="t",
+        status=FindingStatus.SUSPECTED,
+        step_ids=["X"],
+        field_paths=[],
+        evidence=[],
+        contradicting_evidence=[],
+        how_to_verify="v",
+    )
+    assert builders.detector_of(f) == "llm_response"
+    assert builders.category_of(f) == "llm_response_anomaly"
+
+
+def test_coverage_counts_found_as_decisive():
+    """A detector that emitted a hard finding is covered, not a 0% gap."""
+    from agent_forensics.report import builders
+
+    hard = Finding(
+        rule_id="empty_response",
+        title="t",
+        status=FindingStatus.SUSPECTED,
+        step_ids=["X"],
+        field_paths=[],
+        evidence=[],
+        contradicting_evidence=[],
+        how_to_verify="v",
+    )
+    unresolved = Finding(
+        rule_id="tool_drift.insufficient_baseline",
+        title="t",
+        status=FindingStatus.UNRESOLVED,
+        step_ids=["X"],
+        field_paths=[],
+        evidence=[],
+        contradicting_evidence=[],
+        how_to_verify="v",
+    )
+    coverage = builders.build_coverage(
+        {
+            "llm_response": FindingBundle(findings=[hard], ruled_out=[]),
+            "tool_drift": FindingBundle(findings=[unresolved], ruled_out=[]),
+        }
+    )
+    assert coverage.found_count == 1
+    assert coverage.clean_count == 0
+    assert coverage.coverage_percent == 50.0
+    assert coverage.clean_percent == 0.0
+
+
+def test_hypothesis_lead_is_most_severe_finding(store, monkeypatch):
+    """The group's title/category come from its most decisive finding, not
+    from hash order."""
+    from agent_forensics.report import engine
+
+    for name in ("config_diff", "tool_drift", "prompt_diff", "context_checks"):
+        monkeypatch.setitem(engine.DETECTORS, name, lambda *a, **k: _clean_bundle())
+
+    def bundle(*a, **k):
+        text_diff = Finding(
+            rule_id="prompt_diff.segment_changed",
+            title="Segment changed in failing prompt",
+            status=FindingStatus.CONFIRMED,
+            step_ids=["S1"],
+            field_paths=[],
+            evidence=[],
+            contradicting_evidence=[],
+            how_to_verify="v",
+        )
+        empty = Finding(
+            rule_id="empty_response",
+            title="LLM response has no visible text and no tool calls",
+            status=FindingStatus.SUSPECTED,
+            step_ids=["S1"],
+            field_paths=[],
+            evidence=[],
+            contradicting_evidence=[],
+            how_to_verify="v",
+        )
+        return FindingBundle(findings=[text_diff, empty], ruled_out=[])
+
+    monkeypatch.setitem(engine.DETECTORS, "llm_response", bundle)
+    monkeypatch.setitem(engine.DETECTORS, "prompt_diff", lambda *a, **k: FindingBundle(findings=[], ruled_out=[]))
+
+    _save_two_runs(store)
+    fail = store.list_runs(only_successful=False)[-1]
+    report = build_report(fail.run_id, store, baseline=[])
+
+    assert report.hypotheses
+    top = report.hypotheses[0]
+    assert top.category == "llm_response_anomaly"
+    assert top.rank_tuple.severity_class == 1
+
+
 def test_missing_detector_reported_as_not_run(monkeypatch):
     from agent_forensics.report import engine
 

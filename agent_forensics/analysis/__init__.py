@@ -11,6 +11,8 @@ from .context_config import ContextChecksConfig, PromptDiffConfig
 from .prompt_diff import diff_assembled_prompts
 from .tool_selection import detect_wrong_tool_selection
 from .tool_selection_config import ToolSelectionConfig
+from .behavioral import detect_final_answer_issues
+from .behavioral_config import BehavioralConfig
 
 DETECTORS = {
     "llm_response": detect_llm_response_anomalies,
@@ -19,6 +21,7 @@ DETECTORS = {
     "prompt_diff": diff_assembled_prompts,
     "context_checks": detect_context_issues,
     "tool_selection": detect_wrong_tool_selection,
+    "behavioral": detect_final_answer_issues,
 }
 
 __all__ = [
@@ -27,6 +30,7 @@ __all__ = [
     "ToolDriftConfig",
     "ToolProfile",
     "ToolSelectionConfig",
+    "BehavioralConfig",
     "Evidence",
     "Finding",
     "FindingBundle",
@@ -39,4 +43,5 @@ __all__ = [
     "detect_context_issues",
     "diff_assembled_prompts",
     "detect_wrong_tool_selection",
+    "detect_final_answer_issues",
 ]

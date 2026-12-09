@@ -223,6 +223,24 @@ recorder. Rules:
 A cheap schema/one-baseline check only — no LLM call. `analysis/tool_selection_config.py`
 holds `ToolSelectionConfig`.
 
+### `analysis/behavioral.py`
+
+`detect_final_answer_issues(trace, store=None, config=None)` — bounded failure
+classes 1 and 5. It does not judge correctness (that needs an oracle), only what
+the recorded data demonstrates:
+
+- `final_answer_unusable` (CONFIRMED): a run that reported success produced no
+  terminal (tool-call-free) assistant message, or a placeholder one. Read from
+  the last tool-free LLM response; skipped for failed runs.
+- `final_answer_contradicts_tool_status` (SUSPECTED): a tool in the same run
+  returned a decision-like field (`status`/`state`/`result`/`outcome`/...) with
+  a value from a closed vocabulary (`issued`, `fulfilled`, `active`, ...), and
+  the final answer asserts an explicit opposite without restating the value.
+  The answer and the tool record are both cited as evidence.
+
+A fluent but wrong answer is left `UNRESOLVED` by design. `analysis/behavioral_config.py`
+holds `BehavioralConfig`.
+
 ## Ranking and report
 
 ### `agent_forensics/report/engine.py`

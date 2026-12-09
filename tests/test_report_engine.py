@@ -151,6 +151,7 @@ def test_report_clean_runs_emit_elimination(store, monkeypatch):
         "prompt_diff",
         "context_checks",
         "tool_selection",
+        "behavioral",
     ):
         monkeypatch.setitem(engine.DETECTORS, name, lambda *a, **k: _clean_bundle())
 
@@ -161,8 +162,8 @@ def test_report_clean_runs_emit_elimination(store, monkeypatch):
     assert report.hypotheses == []
     assert report.elimination.emitted is True
     assert report.coverage.coverage_percent == 100.0
-    assert report.coverage.clean_count == 6
-    assert report.coverage.total_count == 6
+    assert report.coverage.clean_count == 7
+    assert report.coverage.total_count == 7
     assert report.coverage.detectors_not_run == []
 
 
@@ -467,8 +468,8 @@ def test_elimination_insufficient_coverage(store, monkeypatch):
 
     assert report.elimination.emitted is False
     assert "insufficient coverage" in report.elimination.message.lower()
-    assert report.coverage.clean_count == 4
-    assert report.coverage.total_count == 6
+    assert report.coverage.clean_count == 5
+    assert report.coverage.total_count == 7
     assert set(report.coverage.detectors_not_run) == {
         "config_diff",
         "tool_drift",

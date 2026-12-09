@@ -7,6 +7,7 @@ from typing import Optional
 
 from ..analysis import (
     AnomalyConfig,
+    BehavioralConfig,
     ConfigDiffConfig,
     ContextChecksConfig,
     DETECTORS,
@@ -51,6 +52,7 @@ _DETECTOR_ORDER = (
     "prompt_diff",
     "context_checks",
     "tool_selection",
+    "behavioral",
 )
 
 
@@ -129,6 +131,16 @@ def _invoke_detectors(
     except Exception:
         logger.exception("tool_selection failed")
         results["tool_selection"] = None
+
+    try:
+        results["behavioral"] = DETECTORS["behavioral"](
+            trace,
+            store=store,
+            config=BehavioralConfig(),
+        )
+    except Exception:
+        logger.exception("behavioral failed")
+        results["behavioral"] = None
 
     return results
 

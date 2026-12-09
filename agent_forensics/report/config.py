@@ -14,6 +14,7 @@ class ReportConfig(BaseModel):
         default_factory=lambda: {
             "llm_response": 1,
             "tool_selection": 1,
+            "behavioral": 1,
             "tool_drift": 2,
             "config_diff": 2,
             "context_checks": 3,

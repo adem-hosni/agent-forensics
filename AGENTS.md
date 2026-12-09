@@ -70,18 +70,22 @@ Rules:
 
 ## 8. Current status
 
-- Done: the trace recorder (capture, processor, storage), six deterministic
+- Done: the trace recorder (capture, processor, storage), seven deterministic
   detectors (`llm_response`, `config_diff`, `tool_drift`, `prompt_diff`,
-  `context_checks`, `tool_selection`), the ranking/report layer, replayable
-  regression cases, and the faultlab benchmark. Evidence references resolve to
-  recorded records (`analysis/refs.py`), and a confirmed finding that was not
-  consumed downstream yields a `CONFIRMED` hypothesis
+  `context_checks`, `tool_selection`, `behavioral`), the ranking/report layer,
+  replayable regression cases, and the faultlab benchmark. Evidence references
+  resolve to recorded records (`analysis/refs.py`), and a confirmed finding that
+  was not consumed downstream yields a `CONFIRMED` hypothesis
   (`Report.confirmed_hypotheses`).
-- Next: detectors for behavioral wrongness (class 1) and reasoning errors
-  (class 5); see `docs/eval-report.md`.
+- Next: broaden class-1/class-5 coverage beyond the bounded final-answer checks
+  (detecting a fluent but wrong answer needs an oracle, i.e. an opt-in LLM
+  call; see `docs/eval-report.md`).
 - Not started: framework adapters other than LangGraph. Wrong tool selection
-  (class 2) is now covered by `tool_selection` (schema-violation rule and
-  baseline-mismatch rule); every other rule remains rule-based only.
+  (class 2) is covered by `tool_selection` (schema-violation and
+  baseline-mismatch rules). Behavioral wrongness (class 1) is only partly
+  covered by `behavioral` (`final_answer_unusable`,
+  `final_answer_contradicts_tool_status`); a fluent wrong answer stays
+  `UNRESOLVED` by design.
 
 ## 9. Conventions
 
@@ -126,6 +130,8 @@ agent_forensics/          # importable package
 │   ├── context_checks.py # context-quality checks
 │   ├── tool_selection.py # wrong-tool-selection detector (class 2)
 │   ├── tool_selection_config.py # ToolSelectionConfig thresholds
+│   ├── behavioral.py     # bounded final-answer checks (classes 1 & 5)
+│   ├── behavioral_config.py # BehavioralConfig thresholds
 │   ├── segments.py       # shared prompt segmentation
 │   ├── diff_cli.py       # config-diff CLI
 │   ├── tool_drift_cli.py # tool-drift CLI
@@ -182,6 +188,7 @@ trace_*.json              # recorded trace fixtures
 | `agent_forensics/analysis/prompt_diff.py` | Diff assembled prompt segments vs baseline | `diff_assembled_prompts` | events, findings, segments |
 | `agent_forensics/analysis/context_checks.py` | Check context quality on one run | `detect_context_issues` | events, findings, segments |
 | `agent_forensics/analysis/tool_selection.py` | Detect wrong tool selection (class 2) | `detect_wrong_tool_selection` | events, extract, findings, refs, tool_selection_config |
+| `agent_forensics/analysis/behavioral.py` | Bounded final-answer checks (classes 1 & 5) | `detect_final_answer_issues` | events, extract, findings, refs, behavioral_config |
 | `agent_forensics/report/engine.py` | Rank evidence into hypotheses | `build_report` | analysis, events, builders |
 | `agent_forensics/report/render.py` | Render the report | `render_markdown`, `render_json` | report.model |
 | `agent_forensics/cases/exporter.py` | Freeze a run into a replayable case | `export_case` | report, storage, adapter |
@@ -233,15 +240,15 @@ python -m agent_forensics --help                         # exit 0
 python -m agent_forensics.faultlab.cli list              # exit 0
 python -m agent_forensics.analysis.tool_drift_cli --help # exit 0
 python -m agent_forensics.analysis.prompt_diff_cli --help# exit 0
-python -m pytest -q                                      # exit 0: 151 passed
-python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 144 passed
+python -m pytest -q                                      # exit 0: 163 passed
+python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 156 passed
 PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 .venv/Scripts/python.exe examples/complex_support_agent.py  # exit 0 (capture -> report)
 ```
 
 - Run: `python -m agent_forensics <command>` (ingest, list, show, delete,
   analyze, report, prompt-diff, profiles, diff, case).
-- Test: `python -m pytest -q` (151 tests; `test_faultfab.py` is included).
+- Test: `python -m pytest -q` (163 tests; `test_faultfab.py` is included).
 - Coverage: `python -m pytest -q --cov=agent_forensics --cov-report=term`.
 - Lint: not configured. `pyproject.toml` has no lint section and no linter is
   installed; no lint command was verified.

@@ -1,0 +1,335 @@
+from __future__ import annotations
+
+import json
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
+
+import pytest
+
+from agent_forensics.analysis.findings import (
+    Evidence,
+    Finding,
+    FindingBundle,
+    FindingStatus,
+)
+from agent_forensics.events import LLMCall, NodeExecution, ToolCall, WorkflowTrace
+from agent_forensics.report import (
+    ReportConfig,
+    build_report,
+    render_json,
+    render_markdown,
+    validate_json,
+)
+from agent_forensics.storage import SqlAlchemyStore
+
+BASE = datetime(2024, 1, 1, tzinfo=timezone.utc)
+
+
+def _node(name="agent", run_id=None):
+    return NodeExecution(
+        name=name,
+        run_id=run_id or uuid4(),
+        parent_run_id=None,
+        start_time=BASE,
+        end_time=BASE + timedelta(milliseconds=50),
+    )
+
+
+def _llm(
+    node_run_id=None,
+    messages=None,
+    run_id=None,
+    started_at=None,
+    model_name="gpt-4o",
+):
+    return LLMCall(
+        model_name=model_name,
+        provider="openai",
+        llm_config={},
+        run_id=run_id or uuid4(),
+        parent_run_id=node_run_id,
+        start_time=started_at or BASE,
+        end_time=(started_at or BASE) + timedelta(milliseconds=10),
+        prompts={
+            "messages": messages
+            or [
+                {"role": "system", "content": "You are helpful."},
+                {"role": "user", "content": "hi"},
+            ]
+        },
+        responses={
+            "generations": [
+                [
+                    {
+                        "message": {"content": "ok"},
+                        "generation_info": {"finish_reason": "stop"},
+                    }
+                ]
+            ]
+        },
+        token_usage={"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
+        generation_info={"finish_reason": "stop"},
+    )
+
+
+def _trace(
+    *,
+    nodes=None,
+    llm_calls=None,
+    tool_calls=None,
+    errors=None,
+    completed=True,
+    had_error=False,
+):
+    return WorkflowTrace(
+        run_id=uuid4(),
+        start_time=BASE,
+        end_time=BASE,
+        completed=completed,
+        failed=not completed,
+        had_error=had_error,
+        nodes=nodes or [],
+        llm_calls=llm_calls or [],
+        tool_calls=tool_calls or [],
+        errors=errors or [],
+        graph_topology={"nodes": [{"id": "agent"}], "edges": []},
+    )
+
+
+def _clean_bundle() -> FindingBundle:
+    """A bundle representing 'detector ran, found nothing, produced summary'."""
+    return FindingBundle(
+        findings=[],
+        ruled_out=[
+            Finding(
+                rule_id="mock.ruled_out",
+                title="mock-clean",
+                status=FindingStatus.RULED_OUT,
+                step_ids=[],
+                field_paths=[],
+                evidence=[],
+                contradicting_evidence=[],
+                how_to_verify="none",
+                detail="mock-clean",
+            )
+        ],
+    )
+
+
+@pytest.fixture()
+def store():
+    return SqlAlchemyStore("sqlite://")
+
+
+def _save_two_runs(store):
+    node = _node()
+    bl = _trace(nodes=[node], llm_calls=[_llm(node.run_id)])
+    store.save_trace(bl)
+    node2 = _node()
+    fail = _trace(
+        nodes=[node2],
+        llm_calls=[_llm(node2.run_id)],
+        completed=False,
+        had_error=True,
+    )
+    store.save_trace(fail)
+    return bl, fail
+
+
+# ---- basic path ---------------------------------------------------
+
+
+def test_report_clean_runs_emit_elimination(store, monkeypatch):
+    """With every detector returning 'ran clean', the elimination hypothesis
+    must be emitted and the coverage matrix must be 100%."""
+    from agent_forensics.report import engine
+
+    for name in (
+        "llm_response",
+        "config_diff",
+        "tool_drift",
+        "prompt_diff",
+        "context_checks",
+    ):
+        monkeypatch.setitem(engine.DETECTORS, name, lambda *a, **k: _clean_bundle())
+
+    _save_two_runs(store)
+    fail = store.list_runs(only_successful=False)[-1]
+    report = build_report(fail.run_id, store, baseline=[])
+
+    assert report.hypotheses == []
+    assert report.elimination.emitted is True
+    assert report.coverage.coverage_percent == 100.0
+    assert report.coverage.clean_count == 5
+    assert report.coverage.total_count == 5
+    assert report.coverage.detectors_not_run == []
+
+
+def test_report_missing_baseline_no_crash(store):
+    _save_two_runs(store)
+    fail = store.list_runs(only_successful=False)[-1]
+    report = build_report(fail.run_id, store)  # auto baselines
+    assert report.run_id == str(fail.run_id)
+
+
+def test_report_markdown_byte_identical(store):
+    _save_two_runs(store)
+    fail = store.list_runs(only_successful=False)[-1]
+    r1 = build_report(fail.run_id, store, baseline=[])
+    r2 = build_report(fail.run_id, store, baseline=[])
+    assert r1.content_hash == r2.content_hash
+
+
+def test_report_json_roundtrip(store):
+    _save_two_runs(store)
+    fail = store.list_runs(only_successful=False)[-1]
+    report = build_report(fail.run_id, store, baseline=[])
+    text = render_json(report)
+    back = validate_json(text)
+    assert back.content_hash == report.content_hash
+
+
+def test_report_anchor_override(store):
+    _save_two_runs(store)
+    fail = store.list_runs(only_successful=False)[-1]
+    trace = store.load(fail.run_id)
+    target = trace.llm_calls[-1]
+    report = build_report(fail.run_id, store, anchor=str(target.run_id), baseline=[])
+    assert report.anchor_step_id == str(target.run_id)
+
+
+# ---- hypothesis linking ------------------------------------------
+
+
+def test_linked_findings_merge(store):
+    from agent_forensics.report import builders
+
+    f1 = Finding(
+        rule_id="llm_response.empty_response",
+        title="t1",
+        status=FindingStatus.CONFIRMED,
+        step_ids=["X"],
+        field_paths=["p"],
+        evidence=[],
+        contradicting_evidence=[],
+        how_to_verify="v",
+    )
+    f2 = Finding(
+        rule_id="context_checks.missing_system_prompt",
+        title="t2",
+        status=FindingStatus.CONFIRMED,
+        step_ids=["X"],
+        field_paths=["q"],
+        evidence=[],
+        contradicting_evidence=[],
+        how_to_verify="v",
+    )
+    groups = builders.link_findings([f1, f2])
+    assert len(groups) == 1
+
+
+def test_unrelated_findings_separate(store):
+    from agent_forensics.report import builders
+
+    f1 = Finding(
+        rule_id="llm_response.empty_response",
+        title="t1",
+        status=FindingStatus.CONFIRMED,
+        step_ids=["A"],
+        field_paths=["p"],
+        evidence=[],
+        contradicting_evidence=[],
+        how_to_verify="v",
+    )
+    f2 = Finding(
+        rule_id="config_diff.prompt_system",
+        title="t2",
+        status=FindingStatus.CONFIRMED,
+        step_ids=["B"],
+        field_paths=["q"],
+        evidence=[],
+        contradicting_evidence=[],
+        how_to_verify="v",
+    )
+    groups = builders.link_findings([f1, f2])
+    assert len(groups) == 2
+
+
+# ---- coverage ----------------------------------------------------
+
+
+def test_missing_detector_reported_as_not_run(monkeypatch):
+    from agent_forensics.report import engine
+
+    def blow(*a, **k):
+        raise RuntimeError("boom")
+
+    monkeypatch.setitem(engine.DETECTORS, "config_diff", blow)
+
+    store = SqlAlchemyStore("sqlite://")
+    _save_two_runs(store)
+    fail = store.list_runs(only_successful=False)[-1]
+    report = build_report(fail.run_id, store, baseline=[])
+    rows = {r.detector: r for r in report.coverage.rows}
+    assert rows["config_diff"].status == "not_run"
+    assert "config_diff" in report.coverage.detectors_not_run
+
+
+def test_elimination_insufficient_coverage(store, monkeypatch):
+    """When too many detectors fail to run, the elimination hypothesis is
+    suppressed with 'insufficient coverage', not a false positive."""
+    from agent_forensics.report import engine
+
+    for name in ("llm_response", "prompt_diff", "context_checks"):
+        monkeypatch.setitem(engine.DETECTORS, name, lambda *a, **k: _clean_bundle())
+
+    def blow(*a, **k):
+        raise RuntimeError("boom")
+
+    monkeypatch.setitem(engine.DETECTORS, "config_diff", blow)
+    monkeypatch.setitem(engine.DETECTORS, "tool_drift", blow)
+
+    _save_two_runs(store)
+    fail = store.list_runs(only_successful=False)[-1]
+    report = build_report(fail.run_id, store, baseline=[])
+
+    assert report.elimination.emitted is False
+    assert "insufficient coverage" in report.elimination.message.lower()
+    assert report.coverage.clean_count == 3
+    assert report.coverage.total_count == 5
+    assert set(report.coverage.detectors_not_run) == {
+        "config_diff",
+        "tool_drift",
+    }
+
+
+# ---- redaction ---------------------------------------------------
+
+
+def test_report_redacts_secret_excerpts(store):
+    _save_two_runs(store)
+    fail = store.list_runs(only_successful=False)[-1]
+    report = build_report(fail.run_id, store, baseline=[])
+    md = render_markdown(report)
+    assert "api_key=" not in md
+
+
+# ---- determinism -------------------------------------------------
+
+
+def test_content_hash_stable(store):
+    _save_two_runs(store)
+    fail = store.list_runs(only_successful=False)[-1]
+    a = build_report(fail.run_id, store, baseline=[]).content_hash
+    b = build_report(fail.run_id, store, baseline=[]).content_hash
+    assert a == b
+
+
+# ---- schema -----------------------------------------------------
+
+
+def test_json_schema_file_parses():
+    with open("agent_forensics/report/report_schema.json", "r", encoding="utf-8") as fh:
+        schema = json.load(fh)
+    assert schema["title"] == "AgentForensicsReport"
+    assert "run_id" in schema["required"]

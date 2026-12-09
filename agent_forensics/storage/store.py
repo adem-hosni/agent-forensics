@@ -1,0 +1,525 @@
+"""SqlAlchemyStore: save/load/list WorkflowTrace objects."""
+
+from __future__ import annotations
+
+import sqlite3
+import uuid
+from contextlib import contextmanager
+from typing import Iterable, Iterator, Optional, Union
+
+from sqlalchemy import create_engine, event, func, select
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from ..events import (
+    ErrorRecord as ErrorRecordModel,
+    LLMCall as LLMCallModel,
+    NodeExecution as NodeExecutionModel,
+    StateSnapshot as StateSnapshotModel,
+    ToolCall as ToolCallModel,
+    WorkflowTrace,
+)
+from ..utils import jsonable_encoder
+from .ids import compute_graph_id
+from .models import (
+    Base,
+    ErrorRecord,
+    LlmCall,
+    NodeExecution,
+    SchemaMeta,
+    StateSnapshot,
+    ToolCall,
+    WorkflowRun,
+)
+
+SCHEMA_VERSION = "1"
+
+# Enable SQLite FK enforcement (off by default in SQLite).
+@event.listens_for(Engine, "connect")
+def _sqlite_enable_fk(dbapi_conn, _rec):  # pragma: no cover
+    if isinstance(dbapi_conn, sqlite3.Connection):
+        cur = dbapi_conn.cursor()
+        cur.execute("PRAGMA foreign_keys=ON")
+        cur.close()
+
+
+def _to_db_id(value: Union[uuid.UUID, str]) -> uuid.UUID:
+    return value if isinstance(value, uuid.UUID) else uuid.UUID(str(value))
+
+
+def _make_engine(url: str) -> Engine:
+    if url in ("sqlite://", "sqlite:///:memory:"):
+        return create_engine(
+            url,
+            future=True,
+            connect_args={"check_same_thread": False},
+            poolclass=StaticPool,
+        )
+    if url.startswith("sqlite:///") and not url.startswith("sqlite:////"):
+        # Relative path — pass through; SQLAlchemy resolves against CWD.
+        return create_engine(url, future=True)
+    return create_engine(url, future=True)
+
+
+class SqlAlchemyStore:
+    """Persist and retrieve recorded runs.
+
+    Typical usage::
+
+        store = SqlAlchemyStore("sqlite:///forensics.db")
+        store.save_trace(trace)
+        loaded = store.load(trace.run_id)
+        store.list_runs(graph_id=..., only_successful=True, limit=50)
+
+    The public interface the detectors rely on:
+      - ``load(run_id)`` -> WorkflowTrace
+      - ``list_runs(...)`` -> list[WorkflowTrace]
+    """
+
+    def __init__(
+        self,
+        url_or_engine: Union[str, Engine],
+        *,
+        create_tables: bool = True,
+    ):
+        if isinstance(url_or_engine, Engine):
+            self.engine = url_or_engine
+        else:
+            self.engine = _make_engine(str(url_or_engine))
+        self._session_factory = sessionmaker(
+            self.engine, expire_on_commit=False, future=True
+        )
+        if create_tables:
+            self._bootstrap()
+
+    # ------------------------------------------------------------------ setup
+
+    def _bootstrap(self) -> None:
+        Base.metadata.create_all(self.engine)
+        with self._session_factory() as session:
+            existing = session.scalar(select(SchemaMeta).limit(1))
+            if existing is None:
+                session.add(SchemaMeta(version=SCHEMA_VERSION))
+                session.commit()
+
+    @contextmanager
+    def session(self) -> Iterator[Session]:
+        session = self._session_factory()
+        try:
+            yield session
+            session.commit()
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
+
+    # ------------------------------------------------------------------ write
+
+    def save_trace(self, trace: WorkflowTrace, *, replace: bool = False) -> None:
+        with self.session() as session:
+            existing = session.get(WorkflowRun, trace.run_id)
+            if existing is not None:
+                if not replace:
+                    raise ValueError(
+                        f"WorkflowRun {trace.run_id} already exists; "
+                        "pass replace=True to overwrite."
+                    )
+                session.delete(existing)
+                session.flush()
+
+            session.add(self._to_orm_run(trace))
+            # session.commit() runs in the context manager
+
+    def save_many(
+        self, traces: Iterable[WorkflowTrace], *, replace: bool = False
+    ) -> None:
+        for t in traces:
+            self.save_trace(t, replace=replace)
+
+    def delete(self, run_id: Union[uuid.UUID, str]) -> bool:
+        rid = _to_db_id(run_id)
+        with self.session() as session:
+            row = session.get(WorkflowRun, rid)
+            if row is None:
+                return False
+            session.delete(row)
+            return True
+
+    # ------------------------------------------------------------------ read
+
+    def load(self, run_id: Union[uuid.UUID, str]) -> WorkflowTrace:
+        rid = _to_db_id(run_id)
+        with self._session_factory() as session:
+            row = session.get(WorkflowRun, rid)
+            if row is None:
+                raise KeyError(f"WorkflowRun {run_id} not found")
+            # Eager-load children via relationships (lazy loading is fine
+            # inside the session since we materialize into Pydantic objects).
+            return self._to_pydantic_trace(row, session)
+
+    def list_runs(
+        self,
+        *,
+        graph_id: Optional[str] = None,
+        only_successful: bool = False,
+        limit: Optional[int] = None,
+        before: Optional[object] = None,  # datetime
+    ) -> list[WorkflowTrace]:
+        with self._session_factory() as session:
+            stmt = select(WorkflowRun).order_by(WorkflowRun.started_at.asc())
+            if graph_id is not None:
+                stmt = stmt.where(WorkflowRun.graph_id == graph_id)
+            if only_successful:
+                stmt = stmt.where(
+                    WorkflowRun.completed.is_(True),
+                    WorkflowRun.failed.is_(False),
+                    WorkflowRun.had_error.is_(False),
+                )
+            if before is not None:
+                stmt = stmt.where(WorkflowRun.started_at < before)
+            if limit is not None:
+                stmt = stmt.limit(limit)
+            rows = session.scalars(stmt).all()
+            return [self._to_pydantic_trace(r, session) for r in rows]
+
+    def list_successful_baselines(
+        self, failing_run_id: Union[uuid.UUID, str], *, k: int = 5
+    ) -> list[WorkflowTrace]:
+        """The K most recent successful runs of the same graph, before the failing run."""
+        rid = _to_db_id(failing_run_id)
+        with self._session_factory() as session:
+            failing = session.get(WorkflowRun, rid)
+            if failing is None:
+                return []
+            if failing.graph_id is None:
+                return []
+            stmt = (
+                select(WorkflowRun)
+                .where(
+                    WorkflowRun.graph_id == failing.graph_id,
+                    WorkflowRun.id != failing.id,
+                    WorkflowRun.started_at < failing.started_at,
+                    WorkflowRun.completed.is_(True),
+                    WorkflowRun.failed.is_(False),
+                    WorkflowRun.had_error.is_(False),
+                )
+                .order_by(WorkflowRun.started_at.desc())
+                .limit(k)
+            )
+            rows = session.scalars(stmt).all()
+            return [self._to_pydantic_trace(r, session) for r in rows]
+
+    # ------------------------------------------------------------------ stats
+
+    def stats(self) -> dict:
+        with self._session_factory() as session:
+            total = session.scalar(select(func.count()).select_from(WorkflowRun))
+            successful = session.scalar(
+                select(func.count())
+                .select_from(WorkflowRun)
+                .where(
+                    WorkflowRun.completed.is_(True),
+                    WorkflowRun.failed.is_(False),
+                    WorkflowRun.had_error.is_(False),
+                )
+            )
+            graphs = session.scalar(
+                select(func.count(func.distinct(WorkflowRun.graph_id)))
+            )
+            return {
+                "runs_total": int(total or 0),
+                "runs_successful": int(successful or 0),
+                "graphs": int(graphs or 0),
+            }
+
+    # ------------------------------------------------------------------ converters
+
+    def _to_orm_run(self, trace: WorkflowTrace) -> WorkflowRun:
+        run_row = WorkflowRun(
+            id=trace.run_id,
+            graph_id=compute_graph_id(trace.graph_topology),
+            input=trace.input,
+            final_state=trace.final_state,
+            final_output=trace.final_output,
+            output=trace.output,
+            graph_topology=trace.graph_topology or {},
+            started_at=trace.start_time,
+            finished_at=trace.end_time,
+            completed=trace.completed,
+            failed=trace.failed,
+            had_error=trace.had_error,
+        )
+
+        for i, n in enumerate(trace.nodes):
+            run_row.node_executions.append(
+                NodeExecution(
+                    id=n.run_id,
+                    workflow_run_id=trace.run_id,
+                    parent_run_id=n.parent_run_id,
+                    ordinal=i,
+                    node_name=n.name,
+                    started_at=n.start_time,
+                    finished_at=n.end_time,
+                    input=n.input,
+                    output=n.output,
+                    state_before=n.state_before,
+                    state_after=n.state_after,
+                    state_updates=n.state_updates or {},
+                    metadata_json=n.metadata or {},
+                    tags=n.tags or [],
+                )
+            )
+
+        for i, t in enumerate(trace.tool_calls):
+            run_row.tool_calls.append(
+                ToolCall(
+                    id=t.run_id,
+                    workflow_run_id=trace.run_id,
+                    parent_run_id=t.parent_run_id,
+                    ordinal=i,
+                    tool_name=t.tool_name,
+                    tool_call_id=t.tool_call_id,
+                    status=t.status,
+                    attempt=t.attempt,
+                    started_at=t.start_time,
+                    finished_at=t.end_time,
+                    duration_ms=t.duration_ms,
+                    input=t.input,
+                    output=t.output,
+                    raw_output=t.raw_output,
+                    model_visible_output=t.model_visible_output,
+                    output_type=t.output_type,
+                    tool_metadata=t.tool_metadata or {},
+                )
+            )
+
+        for i, c in enumerate(trace.llm_calls):
+            run_row.llm_calls.append(
+                LlmCall(
+                    id=c.run_id,
+                    workflow_run_id=trace.run_id,
+                    parent_run_id=c.parent_run_id,
+                    ordinal=i,
+                    model_name=c.model_name,
+                    provider=c.provider,
+                    llm_config=c.llm_config or {},
+                    temperature=c.temperature,
+                    max_tokens=c.max_tokens,
+                    started_at=c.start_time,
+                    finished_at=c.end_time,
+                    prompts=c.prompts,
+                    responses=c.responses,
+                    token_usage=c.token_usage or {},
+                    generation_info=c.generation_info or {},
+                )
+            )
+
+        for i, s in enumerate(trace.state_history):
+            run_row.state_snapshots.append(
+                StateSnapshot(
+                    workflow_run_id=trace.run_id,
+                    ordinal=i,
+                    step=s.step,
+                    source=s.source,
+                    values=s.values or {},
+                    next_nodes=s.next_nodes or [],
+                    checkpoint_id=s.checkpoint_id,
+                    checkpoint_at=s.timestamp,
+                    retrieved_at=s.retrieved_at,
+                )
+            )
+
+        # Collect all unique ErrorRecords from trace + every component.
+        errors_by_id: dict[uuid.UUID, ErrorRecordModel] = {}
+        for err in trace.errors:
+            errors_by_id.setdefault(err.error_id, err)
+        for n in trace.nodes:
+            for err in n.errors:
+                errors_by_id.setdefault(err.error_id, err)
+        for t in trace.tool_calls:
+            for err in t.errors:
+                errors_by_id.setdefault(err.error_id, err)
+        for c in trace.llm_calls:
+            for err in c.errors:
+                errors_by_id.setdefault(err.error_id, err)
+
+        node_ids = {n.run_id for n in trace.nodes}
+        tool_ids = {t.run_id for t in trace.tool_calls}
+        llm_ids = {c.run_id for c in trace.llm_calls}
+
+        for i, (err_id, err) in enumerate(sorted(errors_by_id.items())):
+            node_fk = (
+                err.run_id
+                if err.component_kind == "node" and err.run_id in node_ids
+                else None
+            )
+            tool_fk = (
+                err.run_id
+                if err.component_kind == "tool" and err.run_id in tool_ids
+                else None
+            )
+            llm_fk = (
+                err.run_id
+                if err.component_kind == "llm" and err.run_id in llm_ids
+                else None
+            )
+            run_row.error_records.append(
+                ErrorRecord(
+                    id=err.error_id,
+                    workflow_run_id=trace.run_id,
+                    node_execution_id=node_fk,
+                    tool_call_id=tool_fk,
+                    llm_call_id=llm_fk,
+                    ordinal=i,
+                    run_id=err.run_id,
+                    parent_run_id=err.parent_run_id,
+                    error_type=err.error_type,
+                    error_message=err.error_message,
+                    traceback=err.traceback,
+                    event_type=err.event_type,
+                    category=err.category,
+                    component_name=err.component_name,
+                    component_kind=err.component_kind,
+                    started_at=err.start_time,
+                    occurred_at=err.error_time,
+                    input=err.input,
+                    metadata_json=err.metadata or {},
+                    tags=err.tags or [],
+                    state_snapshot=err.state_snapshot,
+                    retry_attempt=err.retry_attempt,
+                    extra=err.extra or {},
+                )
+            )
+
+        return run_row
+
+    def _to_pydantic_trace(
+        self, row: WorkflowRun, session: Session
+    ) -> WorkflowTrace:
+        nodes = [self._to_pydantic_node(n) for n in row.node_executions]
+        tools = [self._to_pydantic_tool(t) for t in row.tool_calls]
+        llms = [self._to_pydantic_llm(c) for c in row.llm_calls]
+        snaps = [self._to_pydantic_snapshot(s) for s in row.state_snapshots]
+
+        errors: list[ErrorRecordModel] = []
+        nodes_by_id = {n.run_id: n for n in nodes}
+        tools_by_id = {t.run_id: t for t in tools}
+        llms_by_id = {c.run_id: c for c in llms}
+        for e in row.error_records:
+            pyd = self._to_pydantic_error(e)
+            errors.append(pyd)
+            if e.node_execution_id and e.node_execution_id in nodes_by_id:
+                nodes_by_id[e.node_execution_id].errors.append(pyd)
+            if e.tool_call_id and e.tool_call_id in tools_by_id:
+                tools_by_id[e.tool_call_id].errors.append(pyd)
+            if e.llm_call_id and e.llm_call_id in llms_by_id:
+                llms_by_id[e.llm_call_id].errors.append(pyd)
+
+        return WorkflowTrace(
+            run_id=row.id,
+            start_time=row.started_at,
+            end_time=row.finished_at,
+            input=row.input,
+            final_state=row.final_state,
+            final_output=row.final_output,
+            output=row.output,
+            nodes=nodes,
+            tool_calls=tools,
+            llm_calls=llms,
+            state_history=snaps,
+            graph_topology=row.graph_topology or {},
+            errors=errors,
+            had_error=row.had_error,
+            completed=row.completed,
+            failed=row.failed,
+        )
+
+    def _to_pydantic_node(self, row: NodeExecution) -> NodeExecutionModel:
+        return NodeExecutionModel(
+            name=row.node_name,
+            run_id=row.id,
+            parent_run_id=row.parent_run_id,
+            start_time=row.started_at,
+            end_time=row.finished_at,
+            input=row.input,
+            output=row.output,
+            state_before=row.state_before,
+            state_after=row.state_after,
+            state_updates=row.state_updates or {},
+            metadata=row.metadata_json or {},
+            tags=row.tags or [],
+            errors=[],
+        )
+
+    def _to_pydantic_tool(self, row: ToolCall) -> ToolCallModel:
+        return ToolCallModel(
+            tool_name=row.tool_name,
+            tool_call_id=row.tool_call_id,
+            run_id=row.id,
+            parent_run_id=row.parent_run_id,
+            start_time=row.started_at,
+            end_time=row.finished_at,
+            duration_ms=row.duration_ms,
+            status=row.status,
+            attempt=row.attempt,
+            input=row.input,
+            output=row.output,
+            raw_output=row.raw_output,
+            model_visible_output=row.model_visible_output,
+            output_type=row.output_type,
+            tool_metadata=row.tool_metadata or {},
+            errors=[],
+        )
+
+    def _to_pydantic_llm(self, row: LlmCall) -> LLMCallModel:
+        return LLMCallModel(
+            model_name=row.model_name,
+            provider=row.provider,
+            llm_config=row.llm_config or {},
+            temperature=row.temperature,
+            max_tokens=row.max_tokens,
+            run_id=row.id,
+            parent_run_id=row.parent_run_id,
+            start_time=row.started_at,
+            end_time=row.finished_at,
+            prompts=row.prompts,
+            responses=row.responses,
+            token_usage=row.token_usage or {},
+            generation_info=row.generation_info or {},
+            errors=[],
+        )
+
+    def _to_pydantic_snapshot(self, row: StateSnapshot) -> StateSnapshotModel:
+        return StateSnapshotModel(
+            step=row.step,
+            source=row.source,
+            values=row.values or {},
+            next_nodes=row.next_nodes or [],
+            checkpoint_id=row.checkpoint_id,
+            timestamp=row.checkpoint_at,
+            retrieved_at=row.retrieved_at,
+        )
+
+    def _to_pydantic_error(self, row: ErrorRecord) -> ErrorRecordModel:
+        return ErrorRecordModel(
+            error_id=row.id,
+            error_type=row.error_type,
+            error_message=row.error_message,
+            traceback=row.traceback,
+            event_type=row.event_type,
+            category=row.category,
+            run_id=row.run_id,
+            parent_run_id=row.parent_run_id,
+            component_name=row.component_name,
+            component_kind=row.component_kind,
+            start_time=row.started_at,
+            error_time=row.occurred_at,
+            input=row.input,
+            metadata=row.metadata_json or {},
+            tags=row.tags or [],
+            state_snapshot=row.state_snapshot,
+            retry_attempt=row.retry_attempt,
+            extra=row.extra or {},
+        )

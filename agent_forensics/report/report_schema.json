@@ -1,0 +1,80 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://agent-forensics/report-schema.json",
+    "title": "AgentForensicsReport",
+    "type": "object",
+    "required": [
+        "schema_version",
+        "run_id",
+        "anchor_step_id",
+        "baseline_run_ids",
+        "coverage",
+        "hypotheses",
+        "confirmed_findings",
+        "suspected_hypotheses",
+        "unresolved_findings",
+        "ruled_out_findings",
+        "data_gaps",
+        "elimination",
+        "content_hash"
+    ],
+    "properties": {
+        "schema_version": {
+            "type": "string"
+        },
+        "run_id": {
+            "type": "string"
+        },
+        "anchor_step_id": {
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "note": {
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "baseline_run_ids": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "coverage": {
+            "type": "object"
+        },
+        "hypotheses": {
+            "type": "array"
+        },
+        "confirmed_findings": {
+            "type": "array"
+        },
+        "suspected_hypotheses": {
+            "type": "array"
+        },
+        "unresolved_findings": {
+            "type": "array"
+        },
+        "ruled_out_findings": {
+            "type": "array"
+        },
+        "data_gaps": {
+            "type": "array"
+        },
+        "elimination": {
+            "type": "object"
+        },
+        "content_hash": {
+            "type": "string"
+        },
+        "generated_at": {
+            "type": [
+                "string",
+                "null"
+            ]
+        }
+    }
+}

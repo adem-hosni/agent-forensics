@@ -1,0 +1,30 @@
+from __future__ import annotations
+from pydantic import BaseModel, Field
+
+
+class ReportConfig(BaseModel):
+    schema_version: str = "1.0.0"
+    coverage_threshold: float = Field(
+        default=0.8,
+        description="Fraction of detectors that must run clean to emit the "
+        "'no_input_fault_detected' elimination hypothesis.",
+    )
+    severity_classes: dict[str, int] = Field(
+        default_factory=lambda: {
+            "llm_response": 1,
+            "tool_drift": 2,
+            "config_diff": 2,
+            "context_checks": 3,
+            "prompt_diff": 3,
+        },
+        description="Lower integer = more severe = ranked earlier.",
+    )
+    max_evidence_chars_md: int = Field(default=200)
+    max_evidence_chars_json: int = Field(default=400)
+    max_hypothesis_evidence_items: int = Field(default=5)
+    min_downstream_needle_len: int = Field(default=2)
+    redact_pattern: str = Field(
+        default=r"(?i)(api[-_]?key|token|secret|password|authorization|bearer|credential)"
+    )
+    default_baseline_k: int = Field(default=5)
+    anchor_lookup_timeout_s: int = Field(default=0)  # reserved; unused

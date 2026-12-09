@@ -1,0 +1,2089 @@
+{
+  "run_id": "de4822e7-6982-4343-8871-15358e185575",
+  "start_time": "2026-12-04T20:24:00.480985Z",
+  "end_time": "2026-12-04T20:24:00.666670Z",
+  "input": {
+    "messages": [
+      {
+        "content": "What is the weather and air quality in Paris?",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": null
+      }
+    ]
+  },
+  "final_state": {
+    "messages": [
+      {
+        "content": "What is the weather and air quality in Paris?",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+      },
+      {
+        "content": "I need weather and air quality data.",
+        "additional_kwargs": {},
+        "response_metadata": {
+          "mock_response_index": 0
+        },
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+        "tool_calls": [
+          {
+            "name": "get_weather",
+            "args": {
+              "location": "Paris"
+            },
+            "id": "call_weather_001",
+            "type": "tool_call"
+          },
+          {
+            "name": "get_air_quality",
+            "args": {
+              "location": "Paris"
+            },
+            "id": "call_air_quality_001",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": {
+          "input_tokens": 42,
+          "output_tokens": 25,
+          "total_tokens": 67
+        }
+      },
+      {
+        "content": "72F and sunny in Paris",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "get_weather",
+        "id": "7a6c132f-0b09-4c62-979d-bf32439331f4",
+        "tool_call_id": "call_weather_001",
+        "artifact": null,
+        "status": "success"
+      },
+      {
+        "content": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "get_air_quality",
+        "id": "5aac81c8-2f9c-4e5e-8adc-d1f5a99a7c49",
+        "tool_call_id": "call_air_quality_001",
+        "artifact": null,
+        "status": "success"
+      },
+      {
+        "content": "Paris is currently 72F and sunny. The air quality index is 32, which is Good.",
+        "additional_kwargs": {},
+        "response_metadata": {
+          "mock_response_index": 1
+        },
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a242ba-6175-7263-af73-1ffa062e4581-0",
+        "tool_calls": [],
+        "invalid_tool_calls": [],
+        "usage_metadata": {
+          "input_tokens": 110,
+          "output_tokens": 24,
+          "total_tokens": 134
+        }
+      }
+    ]
+  },
+  "final_output": {
+    "messages": [
+      {
+        "content": "What is the weather and air quality in Paris?",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+      },
+      {
+        "content": "I need weather and air quality data.",
+        "additional_kwargs": {},
+        "response_metadata": {
+          "mock_response_index": 0
+        },
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+        "tool_calls": [
+          {
+            "name": "get_weather",
+            "args": {
+              "location": "Paris"
+            },
+            "id": "call_weather_001",
+            "type": "tool_call"
+          },
+          {
+            "name": "get_air_quality",
+            "args": {
+              "location": "Paris"
+            },
+            "id": "call_air_quality_001",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": {
+          "input_tokens": 42,
+          "output_tokens": 25,
+          "total_tokens": 67
+        }
+      },
+      {
+        "content": "72F and sunny in Paris",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "get_weather",
+        "id": "7a6c132f-0b09-4c62-979d-bf32439331f4",
+        "tool_call_id": "call_weather_001",
+        "artifact": null,
+        "status": "success"
+      },
+      {
+        "content": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "get_air_quality",
+        "id": "5aac81c8-2f9c-4e5e-8adc-d1f5a99a7c49",
+        "tool_call_id": "call_air_quality_001",
+        "artifact": null,
+        "status": "success"
+      },
+      {
+        "content": "Paris is currently 72F and sunny. The air quality index is 32, which is Good.",
+        "additional_kwargs": {},
+        "response_metadata": {
+          "mock_response_index": 1
+        },
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a242ba-6175-7263-af73-1ffa062e4581-0",
+        "tool_calls": [],
+        "invalid_tool_calls": [],
+        "usage_metadata": {
+          "input_tokens": 110,
+          "output_tokens": 24,
+          "total_tokens": 134
+        }
+      }
+    ]
+  },
+  "output": {
+    "messages": [
+      {
+        "content": "What is the weather and air quality in Paris?",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "human",
+        "name": null,
+        "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+      },
+      {
+        "content": "I need weather and air quality data.",
+        "additional_kwargs": {},
+        "response_metadata": {
+          "mock_response_index": 0
+        },
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+        "tool_calls": [
+          {
+            "name": "get_weather",
+            "args": {
+              "location": "Paris"
+            },
+            "id": "call_weather_001",
+            "type": "tool_call"
+          },
+          {
+            "name": "get_air_quality",
+            "args": {
+              "location": "Paris"
+            },
+            "id": "call_air_quality_001",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": {
+          "input_tokens": 42,
+          "output_tokens": 25,
+          "total_tokens": 67
+        }
+      },
+      {
+        "content": "72F and sunny in Paris",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "get_weather",
+        "id": "7a6c132f-0b09-4c62-979d-bf32439331f4",
+        "tool_call_id": "call_weather_001",
+        "artifact": null,
+        "status": "success"
+      },
+      {
+        "content": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "get_air_quality",
+        "id": "5aac81c8-2f9c-4e5e-8adc-d1f5a99a7c49",
+        "tool_call_id": "call_air_quality_001",
+        "artifact": null,
+        "status": "success"
+      },
+      {
+        "content": "Paris is currently 72F and sunny. The air quality index is 32, which is Good.",
+        "additional_kwargs": {},
+        "response_metadata": {
+          "mock_response_index": 1
+        },
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a242ba-6175-7263-af73-1ffa062e4581-0",
+        "tool_calls": [],
+        "invalid_tool_calls": [],
+        "usage_metadata": {
+          "input_tokens": 110,
+          "output_tokens": 24,
+          "total_tokens": 134
+        }
+      }
+    ]
+  },
+  "nodes": [
+    {
+      "name": "LangGraph",
+      "run_id": "01a242ba-60e4-7d30-998b-e9d7654bcf57",
+      "parent_run_id": null,
+      "start_time": "2026-12-04T20:24:00.493888Z",
+      "end_time": "2026-12-04T20:24:00.666472Z",
+      "input": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          }
+        ]
+      },
+      "output": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          },
+          {
+            "content": "72F and sunny in Paris",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_weather",
+            "id": "7a6c132f-0b09-4c62-979d-bf32439331f4",
+            "tool_call_id": "call_weather_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_air_quality",
+            "id": "5aac81c8-2f9c-4e5e-8adc-d1f5a99a7c49",
+            "tool_call_id": "call_air_quality_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "Paris is currently 72F and sunny. The air quality index is 32, which is Good.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 1
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6175-7263-af73-1ffa062e4581-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 110,
+              "output_tokens": 24,
+              "total_tokens": 134
+            }
+          }
+        ]
+      },
+      "state_before": null,
+      "state_after": null,
+      "state_updates": {},
+      "metadata": {
+        "thread_id": "forensics-success-test-001",
+        "ls_integration": "langgraph"
+      },
+      "tags": [],
+      "errors": []
+    },
+    {
+      "name": "agent",
+      "run_id": "01a242ba-60f2-77e2-a7bd-e53af385e719",
+      "parent_run_id": "01a242ba-60e4-7d30-998b-e9d7654bcf57",
+      "start_time": "2026-12-04T20:24:00.498464Z",
+      "end_time": "2026-12-04T20:24:00.557043Z",
+      "input": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          }
+        ]
+      },
+      "output": {
+        "messages": [
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          }
+        ]
+      },
+      "state_before": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          }
+        ]
+      },
+      "state_after": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          }
+        ]
+      },
+      "state_updates": {
+        "messages": {
+          "operation": "append",
+          "count": 1,
+          "items": [
+            {
+              "type": "ai",
+              "name": null,
+              "tool_call_id": null,
+              "content_preview": "I need weather and air quality data."
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "thread_id": "forensics-success-test-001",
+        "ls_integration": "langgraph",
+        "langgraph_step": 1,
+        "langgraph_node": "agent",
+        "langgraph_triggers": [
+          "branch:to:agent"
+        ],
+        "langgraph_path": [
+          "__pregel_pull",
+          "agent"
+        ],
+        "langgraph_checkpoint_ns": "agent:c38740cb-8950-6c18-ae0e-a407750b323d"
+      },
+      "tags": [
+        "graph:step:1"
+      ],
+      "errors": []
+    },
+    {
+      "name": "route_after_agent",
+      "run_id": "01a242ba-6121-75a0-be1c-f846e3917dec",
+      "parent_run_id": "01a242ba-60f2-77e2-a7bd-e53af385e719",
+      "start_time": "2026-12-04T20:24:00.546199Z",
+      "end_time": "2026-12-04T20:24:00.556438Z",
+      "input": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          }
+        ]
+      },
+      "output": "tools",
+      "state_before": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          }
+        ]
+      },
+      "state_after": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          }
+        ]
+      },
+      "state_updates": {},
+      "metadata": {
+        "thread_id": "forensics-success-test-001",
+        "ls_integration": "langgraph",
+        "langgraph_step": 1,
+        "langgraph_node": "agent",
+        "langgraph_triggers": [
+          "branch:to:agent"
+        ],
+        "langgraph_path": [
+          "__pregel_pull",
+          "agent"
+        ],
+        "langgraph_checkpoint_ns": "agent:c38740cb-8950-6c18-ae0e-a407750b323d"
+      },
+      "tags": [
+        "seq:step:3"
+      ],
+      "errors": []
+    },
+    {
+      "name": "tools",
+      "run_id": "01a242ba-612e-7b02-be02-6b5e1e7a386f",
+      "parent_run_id": "01a242ba-60e4-7d30-998b-e9d7654bcf57",
+      "start_time": "2026-12-04T20:24:00.558912Z",
+      "end_time": "2026-12-04T20:24:00.627478Z",
+      "input": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          }
+        ]
+      },
+      "output": {
+        "messages": [
+          {
+            "content": "72F and sunny in Paris",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_weather",
+            "id": "7a6c132f-0b09-4c62-979d-bf32439331f4",
+            "tool_call_id": "call_weather_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_air_quality",
+            "id": "5aac81c8-2f9c-4e5e-8adc-d1f5a99a7c49",
+            "tool_call_id": "call_air_quality_001",
+            "artifact": null,
+            "status": "success"
+          }
+        ]
+      },
+      "state_before": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          }
+        ]
+      },
+      "state_after": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          },
+          {
+            "content": "72F and sunny in Paris",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_weather",
+            "id": "7a6c132f-0b09-4c62-979d-bf32439331f4",
+            "tool_call_id": "call_weather_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_air_quality",
+            "id": "5aac81c8-2f9c-4e5e-8adc-d1f5a99a7c49",
+            "tool_call_id": "call_air_quality_001",
+            "artifact": null,
+            "status": "success"
+          }
+        ]
+      },
+      "state_updates": {
+        "messages": {
+          "operation": "append",
+          "count": 2,
+          "items": [
+            {
+              "type": "tool",
+              "name": "get_weather",
+              "tool_call_id": "call_weather_001",
+              "content_preview": "72F and sunny in Paris"
+            },
+            {
+              "type": "tool",
+              "name": "get_air_quality",
+              "tool_call_id": "call_air_quality_001",
+              "content_preview": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}"
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "thread_id": "forensics-success-test-001",
+        "ls_integration": "langgraph",
+        "langgraph_step": 2,
+        "langgraph_node": "tools",
+        "langgraph_triggers": [
+          "branch:to:tools"
+        ],
+        "langgraph_path": [
+          "__pregel_pull",
+          "tools"
+        ],
+        "langgraph_checkpoint_ns": "tools:e7cb1755-8b0f-d836-f569-2a7125f41be8"
+      },
+      "tags": [
+        "graph:step:2"
+      ],
+      "errors": []
+    },
+    {
+      "name": "agent",
+      "run_id": "01a242ba-6174-79e3-a164-419de3b7607e",
+      "parent_run_id": "01a242ba-60e4-7d30-998b-e9d7654bcf57",
+      "start_time": "2026-12-04T20:24:00.628965Z",
+      "end_time": "2026-12-04T20:24:00.665451Z",
+      "input": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          },
+          {
+            "content": "72F and sunny in Paris",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_weather",
+            "id": "7a6c132f-0b09-4c62-979d-bf32439331f4",
+            "tool_call_id": "call_weather_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_air_quality",
+            "id": "5aac81c8-2f9c-4e5e-8adc-d1f5a99a7c49",
+            "tool_call_id": "call_air_quality_001",
+            "artifact": null,
+            "status": "success"
+          }
+        ]
+      },
+      "output": {
+        "messages": [
+          {
+            "content": "Paris is currently 72F and sunny. The air quality index is 32, which is Good.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 1
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6175-7263-af73-1ffa062e4581-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 110,
+              "output_tokens": 24,
+              "total_tokens": 134
+            }
+          }
+        ]
+      },
+      "state_before": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          },
+          {
+            "content": "72F and sunny in Paris",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_weather",
+            "id": "7a6c132f-0b09-4c62-979d-bf32439331f4",
+            "tool_call_id": "call_weather_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_air_quality",
+            "id": "5aac81c8-2f9c-4e5e-8adc-d1f5a99a7c49",
+            "tool_call_id": "call_air_quality_001",
+            "artifact": null,
+            "status": "success"
+          }
+        ]
+      },
+      "state_after": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          },
+          {
+            "content": "72F and sunny in Paris",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_weather",
+            "id": "7a6c132f-0b09-4c62-979d-bf32439331f4",
+            "tool_call_id": "call_weather_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_air_quality",
+            "id": "5aac81c8-2f9c-4e5e-8adc-d1f5a99a7c49",
+            "tool_call_id": "call_air_quality_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "Paris is currently 72F and sunny. The air quality index is 32, which is Good.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 1
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6175-7263-af73-1ffa062e4581-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 110,
+              "output_tokens": 24,
+              "total_tokens": 134
+            }
+          }
+        ]
+      },
+      "state_updates": {
+        "messages": {
+          "operation": "append",
+          "count": 1,
+          "items": [
+            {
+              "type": "ai",
+              "name": null,
+              "tool_call_id": null,
+              "content_preview": "Paris is currently 72F and sunny. The air quality index is 32, which is Good."
+            }
+          ]
+        }
+      },
+      "metadata": {
+        "thread_id": "forensics-success-test-001",
+        "ls_integration": "langgraph",
+        "langgraph_step": 3,
+        "langgraph_node": "agent",
+        "langgraph_triggers": [
+          "branch:to:agent"
+        ],
+        "langgraph_path": [
+          "__pregel_pull",
+          "agent"
+        ],
+        "langgraph_checkpoint_ns": "agent:570649dc-ed07-1c9f-3e95-adbc9242456d"
+      },
+      "tags": [
+        "graph:step:3"
+      ],
+      "errors": []
+    },
+    {
+      "name": "route_after_agent",
+      "run_id": "01a242ba-6198-7571-8a84-8853aa20c087",
+      "parent_run_id": "01a242ba-6174-79e3-a164-419de3b7607e",
+      "start_time": "2026-12-04T20:24:00.664249Z",
+      "end_time": "2026-12-04T20:24:00.665043Z",
+      "input": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          },
+          {
+            "content": "72F and sunny in Paris",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_weather",
+            "id": "7a6c132f-0b09-4c62-979d-bf32439331f4",
+            "tool_call_id": "call_weather_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_air_quality",
+            "id": "5aac81c8-2f9c-4e5e-8adc-d1f5a99a7c49",
+            "tool_call_id": "call_air_quality_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "Paris is currently 72F and sunny. The air quality index is 32, which is Good.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 1
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6175-7263-af73-1ffa062e4581-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 110,
+              "output_tokens": 24,
+              "total_tokens": 134
+            }
+          }
+        ]
+      },
+      "output": "__end__",
+      "state_before": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          },
+          {
+            "content": "72F and sunny in Paris",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_weather",
+            "id": "7a6c132f-0b09-4c62-979d-bf32439331f4",
+            "tool_call_id": "call_weather_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_air_quality",
+            "id": "5aac81c8-2f9c-4e5e-8adc-d1f5a99a7c49",
+            "tool_call_id": "call_air_quality_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "Paris is currently 72F and sunny. The air quality index is 32, which is Good.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 1
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6175-7263-af73-1ffa062e4581-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 110,
+              "output_tokens": 24,
+              "total_tokens": 134
+            }
+          }
+        ]
+      },
+      "state_after": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          },
+          {
+            "content": "72F and sunny in Paris",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_weather",
+            "id": "7a6c132f-0b09-4c62-979d-bf32439331f4",
+            "tool_call_id": "call_weather_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_air_quality",
+            "id": "5aac81c8-2f9c-4e5e-8adc-d1f5a99a7c49",
+            "tool_call_id": "call_air_quality_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "Paris is currently 72F and sunny. The air quality index is 32, which is Good.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 1
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6175-7263-af73-1ffa062e4581-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 110,
+              "output_tokens": 24,
+              "total_tokens": 134
+            }
+          }
+        ]
+      },
+      "state_updates": {},
+      "metadata": {
+        "thread_id": "forensics-success-test-001",
+        "ls_integration": "langgraph",
+        "langgraph_step": 3,
+        "langgraph_node": "agent",
+        "langgraph_triggers": [
+          "branch:to:agent"
+        ],
+        "langgraph_path": [
+          "__pregel_pull",
+          "agent"
+        ],
+        "langgraph_checkpoint_ns": "agent:570649dc-ed07-1c9f-3e95-adbc9242456d"
+      },
+      "tags": [
+        "seq:step:3"
+      ],
+      "errors": []
+    }
+  ],
+  "tool_calls": [
+    {
+      "tool_name": "get_weather",
+      "tool_call_id": "call_weather_001",
+      "run_id": "01a242ba-6130-7c41-a9ce-03df07427e02",
+      "parent_run_id": "01a242ba-612e-7b02-be02-6b5e1e7a386f",
+      "start_time": "2026-12-04T20:24:00.590148Z",
+      "end_time": "2026-12-04T20:24:00.610536Z",
+      "duration_ms": 20,
+      "status": "success",
+      "attempt": 1,
+      "input": {
+        "location": "Paris"
+      },
+      "output": {
+        "content": "72F and sunny in Paris",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "get_weather",
+        "id": "7a6c132f-0b09-4c62-979d-bf32439331f4",
+        "tool_call_id": "call_weather_001",
+        "artifact": null,
+        "status": "success"
+      },
+      "raw_output": "72F and sunny in Paris",
+      "model_visible_output": {
+        "content": "72F and sunny in Paris",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "get_weather",
+        "id": null,
+        "tool_call_id": "call_weather_001",
+        "artifact": null,
+        "status": "success"
+      },
+      "output_type": "string",
+      "tool_metadata": {},
+      "errors": []
+    },
+    {
+      "tool_name": "get_air_quality",
+      "tool_call_id": "call_air_quality_001",
+      "run_id": "01a242ba-614d-7b91-a183-0a3395f1f61f",
+      "parent_run_id": "01a242ba-612e-7b02-be02-6b5e1e7a386f",
+      "start_time": "2026-12-04T20:24:00.610787Z",
+      "end_time": "2026-12-04T20:24:00.626803Z",
+      "duration_ms": 16,
+      "status": "success",
+      "attempt": 1,
+      "input": {
+        "location": "Paris"
+      },
+      "output": {
+        "content": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "get_air_quality",
+        "id": "5aac81c8-2f9c-4e5e-8adc-d1f5a99a7c49",
+        "tool_call_id": "call_air_quality_001",
+        "artifact": null,
+        "status": "success"
+      },
+      "raw_output": {
+        "location": "Paris",
+        "aqi": 32,
+        "category": "Good",
+        "source": "mock-air-quality-api"
+      },
+      "model_visible_output": {
+        "content": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}",
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "type": "tool",
+        "name": "get_air_quality",
+        "id": null,
+        "tool_call_id": "call_air_quality_001",
+        "artifact": null,
+        "status": "success"
+      },
+      "output_type": "json",
+      "tool_metadata": {},
+      "errors": []
+    }
+  ],
+  "llm_calls": [
+    {
+      "model_name": "scripted-mock-v1",
+      "provider": "scriptedchatmodel",
+      "llm_config": {},
+      "temperature": null,
+      "max_tokens": null,
+      "run_id": "01a242ba-6116-7812-8016-5e8e9840c553",
+      "parent_run_id": "01a242ba-60f2-77e2-a7bd-e53af385e719",
+      "start_time": "2026-12-04T20:24:00.545408Z",
+      "end_time": "2026-12-04T20:24:00.545558Z",
+      "prompts": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          }
+        ]
+      },
+      "responses": {
+        "content": "I need weather and air quality data.",
+        "additional_kwargs": {},
+        "response_metadata": {
+          "mock_response_index": 0
+        },
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+        "tool_calls": [
+          {
+            "name": "get_weather",
+            "args": {
+              "location": "Paris"
+            },
+            "id": "call_weather_001",
+            "type": "tool_call"
+          },
+          {
+            "name": "get_air_quality",
+            "args": {
+              "location": "Paris"
+            },
+            "id": "call_air_quality_001",
+            "type": "tool_call"
+          }
+        ],
+        "invalid_tool_calls": [],
+        "usage_metadata": {
+          "input_tokens": 42,
+          "output_tokens": 25,
+          "total_tokens": 67
+        }
+      },
+      "token_usage": {
+        "input_tokens": 42,
+        "output_tokens": 25,
+        "total_tokens": 67
+      },
+      "generation_info": {},
+      "errors": []
+    },
+    {
+      "model_name": "scripted-mock-v1",
+      "provider": "scriptedchatmodel",
+      "llm_config": {},
+      "temperature": null,
+      "max_tokens": null,
+      "run_id": "01a242ba-6175-7263-af73-1ffa062e4581",
+      "parent_run_id": "01a242ba-6174-79e3-a164-419de3b7607e",
+      "start_time": "2026-12-04T20:24:00.650282Z",
+      "end_time": "2026-12-04T20:24:00.663696Z",
+      "prompts": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          },
+          {
+            "content": "72F and sunny in Paris",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_weather",
+            "id": "7a6c132f-0b09-4c62-979d-bf32439331f4",
+            "tool_call_id": "call_weather_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_air_quality",
+            "id": "5aac81c8-2f9c-4e5e-8adc-d1f5a99a7c49",
+            "tool_call_id": "call_air_quality_001",
+            "artifact": null,
+            "status": "success"
+          }
+        ]
+      },
+      "responses": {
+        "content": "Paris is currently 72F and sunny. The air quality index is 32, which is Good.",
+        "additional_kwargs": {},
+        "response_metadata": {
+          "mock_response_index": 1
+        },
+        "type": "ai",
+        "name": null,
+        "id": "lc_run--01a242ba-6175-7263-af73-1ffa062e4581-0",
+        "tool_calls": [],
+        "invalid_tool_calls": [],
+        "usage_metadata": {
+          "input_tokens": 110,
+          "output_tokens": 24,
+          "total_tokens": 134
+        }
+      },
+      "token_usage": {
+        "input_tokens": 110,
+        "output_tokens": 24,
+        "total_tokens": 134
+      },
+      "generation_info": {},
+      "errors": []
+    }
+  ],
+  "state_history": [
+    {
+      "step": 3,
+      "source": "loop",
+      "values": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          },
+          {
+            "content": "72F and sunny in Paris",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_weather",
+            "id": "7a6c132f-0b09-4c62-979d-bf32439331f4",
+            "tool_call_id": "call_weather_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_air_quality",
+            "id": "5aac81c8-2f9c-4e5e-8adc-d1f5a99a7c49",
+            "tool_call_id": "call_air_quality_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "Paris is currently 72F and sunny. The air quality index is 32, which is Good.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 1
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6175-7263-af73-1ffa062e4581-0",
+            "tool_calls": [],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 110,
+              "output_tokens": 24,
+              "total_tokens": 134
+            }
+          }
+        ]
+      },
+      "next_nodes": [],
+      "checkpoint_id": "1f1f020a-405c-6887-8003-0b4a5d837e8e",
+      "timestamp": "2026-12-04T20:24:00.665797Z",
+      "retrieved_at": "2026-12-04T20:24:00.669427Z"
+    },
+    {
+      "step": 2,
+      "source": "loop",
+      "values": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          },
+          {
+            "content": "72F and sunny in Paris",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_weather",
+            "id": "7a6c132f-0b09-4c62-979d-bf32439331f4",
+            "tool_call_id": "call_weather_001",
+            "artifact": null,
+            "status": "success"
+          },
+          {
+            "content": "{\"location\": \"Paris\", \"aqi\": 32, \"category\": \"Good\", \"source\": \"mock-air-quality-api\"}",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "tool",
+            "name": "get_air_quality",
+            "id": "5aac81c8-2f9c-4e5e-8adc-d1f5a99a7c49",
+            "tool_call_id": "call_air_quality_001",
+            "artifact": null,
+            "status": "success"
+          }
+        ]
+      },
+      "next_nodes": [
+        "agent"
+      ],
+      "checkpoint_id": "1f1f020a-4000-630f-8002-04344998e0a6",
+      "timestamp": "2026-12-04T20:24:00.627961Z",
+      "retrieved_at": "2026-12-04T20:24:00.670624Z"
+    },
+    {
+      "step": 1,
+      "source": "loop",
+      "values": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          },
+          {
+            "content": "I need weather and air quality data.",
+            "additional_kwargs": {},
+            "response_metadata": {
+              "mock_response_index": 0
+            },
+            "type": "ai",
+            "name": null,
+            "id": "lc_run--01a242ba-6116-7812-8016-5e8e9840c553-0",
+            "tool_calls": [
+              {
+                "name": "get_weather",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_weather_001",
+                "type": "tool_call"
+              },
+              {
+                "name": "get_air_quality",
+                "args": {
+                  "location": "Paris"
+                },
+                "id": "call_air_quality_001",
+                "type": "tool_call"
+              }
+            ],
+            "invalid_tool_calls": [],
+            "usage_metadata": {
+              "input_tokens": 42,
+              "output_tokens": 25,
+              "total_tokens": 67
+            }
+          }
+        ]
+      },
+      "next_nodes": [
+        "tools"
+      ],
+      "checkpoint_id": "1f1f020a-3f54-6aa1-8001-03a2abbd5083",
+      "timestamp": "2026-12-04T20:24:00.557708Z",
+      "retrieved_at": "2026-12-04T20:24:00.671165Z"
+    },
+    {
+      "step": 0,
+      "source": "loop",
+      "values": {
+        "messages": [
+          {
+            "content": "What is the weather and air quality in Paris?",
+            "additional_kwargs": {},
+            "response_metadata": {},
+            "type": "human",
+            "name": null,
+            "id": "98a9d624-e746-4ca8-b6a8-e19d956c7d6e"
+          }
+        ]
+      },
+      "next_nodes": [
+        "agent"
+      ],
+      "checkpoint_id": "1f1f020a-3ec1-62f8-8000-3b290cba816e",
+      "timestamp": "2026-12-04T20:24:00.497302Z",
+      "retrieved_at": "2026-12-04T20:24:00.671620Z"
+    },
+    {
+      "step": -1,
+      "source": "input",
+      "values": {
+        "messages": []
+      },
+      "next_nodes": [
+        "__start__"
+      ],
+      "checkpoint_id": "1f1f020a-3ebb-672d-bfff-0110050987d1",
+      "timestamp": "2026-12-04T20:24:00.494955Z",
+      "retrieved_at": "2026-12-04T20:24:00.672045Z"
+    }
+  ],
+  "graph_topology": {
+    "nodes": [
+      {
+        "id": "__start__",
+        "type": "runnable",
+        "data": {
+          "id": [
+            "langgraph",
+            "_internal",
+            "_runnable",
+            "RunnableCallable"
+          ],
+          "name": "__start__"
+        }
+      },
+      {
+        "id": "agent",
+        "type": "runnable",
+        "data": {
+          "id": [
+            "langgraph",
+            "_internal",
+            "_runnable",
+            "RunnableCallable"
+          ],
+          "name": "agent"
+        }
+      },
+      {
+        "id": "tools",
+        "type": "runnable",
+        "data": {
+          "id": [
+            "langgraph",
+            "prebuilt",
+            "tool_node",
+            "ToolNode"
+          ],
+          "name": "tools"
+        },
+        "metadata": {
+          "__tools": [
+            "get_weather",
+            "get_air_quality"
+          ]
+        }
+      },
+      {
+        "id": "__end__"
+      }
+    ],
+    "edges": [
+      {
+        "source": "__start__",
+        "target": "agent"
+      },
+      {
+        "source": "agent",
+        "target": "__end__",
+        "conditional": true
+      },
+      {
+        "source": "agent",
+        "target": "tools",
+        "conditional": true
+      },
+      {
+        "source": "tools",
+        "target": "agent"
+      }
+    ]
+  },
+  "errors": [],
+  "had_error": false,
+  "completed": true,
+  "failed": false
+}

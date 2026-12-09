@@ -1,0 +1,302 @@
+# Architecture — agent_forensics
+
+Detailed companion to section 10 of `AGENTS.md`. Everything below was read from
+the code on disk (2026-12-09). Paths are relative to the repository root.
+
+## Layering
+
+```
+LangGraph graph
+   │  astream_events(version="v2")
+   ▼
+capture + processor  (agent_forensics/capture.py, processor.py)
+   ▼  WorkflowTrace (Pydantic)
+storage              (agent_forensics/storage/)
+   ▼
+detectors            (agent_forensics/analysis/)
+   ▼  FindingBundle
+ranking + report     (agent_forensics/report/)
+   ▼  Report (markdown / JSON)
+regression cases     (agent_forensics/cases/)
+fault benchmark      (agent_forensics/faultlab/)
+```
+
+Framework coupling is supposed to stop at capture. In practice
+`capture.py` imports `langgraph.graph.state.CompiledStateGraph` and
+`langgraph.types.Command`; `faultlab/` imports LangChain/LangGraph directly.
+`analysis/`, `report/`, and `storage/` operate on the internal `events.py`
+models only (verified by imports).
+
+## Capture layer
+
+### `agent_forensics/capture.py`
+
+`LangGraphCapture(graph, checkpointer_config=None, raise_on_error=False)`.
+
+- `ainvoke(input, config=None, **kwargs) -> WorkflowTrace`:
+  1. Creates `WorkflowTrace` with a fresh UUID and encodes the input.
+  2. Records the latest checkpoint id before the run.
+  3. Streams `graph.astream_events(..., version="v2")` into `EventProcessor`.
+  4. On a stream exception, attaches an `ErrorRecord` to the innermost open
+     tool / LLM / node (`_record_stream_exception`).
+  5. When a checkpointer is configured, slices `aget_state_history` at the
+     pre-run checkpoint, stores `StateSnapshot`s, final state, and node
+     `state_before` / `state_after`.
+  6. Stores `graph_topology` via `graph.get_graph().to_json()`.
+  7. Enriches tool records, picks `final_output`, sets `completed` / `failed`.
+- `invoke(...)` runs the async path through `anyio.run`.
+- `to_dict()` / `export_json(path)` serialize with `jsonable_encoder`.
+
+Enrichment (`_enrich_tool_records`):
+- backfills `tool_call_id` from `final_state.messages` when a `(name, args)`
+  pair maps to exactly one call id;
+- assigns 1-indexed `attempt` numbers per tool call id;
+- copies the model-visible `ToolMessage` (including an error status) from
+  final state when the callback did not supply it.
+
+State attribution (`_attach_node_states`):
+- `state_updates` comes only from `node.output` (a dict or a `Command.update`),
+  never from checkpoint diffs;
+- non-mutating / routing nodes get `state_updates={}` and
+  `state_before = state_after = node.input`.
+
+### `agent_forensics/processor.py`
+
+`EventProcessor(trace)` maps raw v2 events to models:
+`_on_chain_start/end/error`, `_on_tool_start/end/error`,
+`_on_llm_start/end/error`, plus `set_state_history`.
+
+Behavior:
+- every handler is wrapped by `process_event`; failures are logged and do not
+  abort the graph;
+- missing `data` / `serialized` are normalized to `{}`;
+- prompts are normalized from LangGraph batch shape `{"messages": [[...]]}`;
+- token usage is read from `ChatResult`, `AIMessage.usage_metadata`, or a dict;
+- model name falls back from `serialized["name"]` to `serialized["id"][-1]`
+  and to `response_metadata["model_name"]`;
+- tool outputs are classified into `output_type` and `raw_output`;
+  JSON-looking strings are parsed (documented ambiguity).
+
+## Storage
+
+### `agent_forensics/storage/models.py`
+
+SQLAlchemy 2.0 declarative tables:
+
+| Table | Row meaning | Key |
+| --- | --- | --- |
+| `workflow_runs` | one `WorkflowTrace` | `id` = trace.run_id |
+| `node_executions` | one node run | `id` = node.run_id |
+| `tool_calls` | one tool run | `id` = tool.run_id |
+| `llm_calls` | one LLM run | `id` = llm.run_id |
+| `state_snapshots` | checkpoint history | auto-increment |
+| `error_records` | all errors | `id` = error_id |
+| `schema_meta` | schema version | auto-increment |
+
+Child rows carry `workflow_run_id` FK (`ON DELETE CASCADE`) and `ordinal`.
+The reserved `metadata` attribute is exposed as `metadata_json` in Python and
+`metadata` in SQL.
+
+### `agent_forensics/storage/store.py`
+
+`SqlAlchemyStore(url)`:
+
+- `save_trace(trace, *, replace=False)`, `save_many(...)`, `delete(run_id)`
+- `load(run_id) -> WorkflowTrace`
+- `list_runs(graph_id=None, only_successful=False, limit=None)`
+- `list_successful_baselines(run_id, k)` — same `graph_id`, completed, not
+  failed, not `had_error`, ordered by start time
+- `stats()`
+
+`SCHEMA_VERSION = "1"`. No Alembic migrations are present.
+
+### `agent_forensics/storage/types.py`
+
+`UTCDateTime` (always tz-aware UTC on read/write), `UUIDType` (native UUID on
+Postgres, `VARCHAR(36)` elsewhere), `JSONType` (SQLAlchemy JSON; plain
+`json.dumps`, so values must already be JSON-serializable).
+
+`storage/ids.py:compute_graph_id(topology)` returns the first 16 hex chars of
+SHA-256 over canonical JSON of the graph topology.
+
+## Detectors
+
+All return `FindingBundle(findings, ruled_out)` defined in
+`agent_forensics/analysis/findings.py`. Every finding carries `rule_id`,
+`status`, `step_ids`, `field_paths`, `evidence`, `contradicting_evidence`,
+`how_to_verify`, and `detail`.
+
+### `analysis/llm_response.py`
+
+`detect_llm_response_anomalies(trace, store=None, config=None)`.
+
+Rules observed in the file: `empty_response`, `truncated_by_length`,
+`blocked_response`, `finish_reason_mismatch`, `reasoning_budget_exhausted`,
+`invalid_or_partial_json`, `unknown_tool_call`, `degenerate_output`,
+`empty_or_missing_generations`. Unknown provider finish reasons become
+UNRESOLVED; a CONFIRMED rule is upgraded to SUSPECTED when its value is
+consumed downstream.
+
+### `analysis/config_diff.py`
+
+`diff_config_fingerprints(failing_run, baseline_runs=None, store=None,
+config=None)`.
+
+Compares the failing run with successful baselines on: system prompt hash,
+requested model alias, served model id (`model_silent_update` when the alias
+stays the same), model parameters, called tool schemas, graph nodes, and graph
+edges. Unchanged components are summarized as `config_diff.ruled_out`.
+
+### `analysis/tool_drift.py` + `tool_profiles.py`
+
+`learn_tool_profiles(source, graph=None, config=None)` builds per-tool
+profiles from successful runs; `save_profiles` / `load_profiles` persist them.
+
+`detect_tool_output_drift(failing_run, profiles, store=None, config=None,
+baseline_runs=None)` implements: `shape_change`, `missing_field`, `new_field`,
+`type_change`, `null_change`, `enum_violation`, `possible_rename`,
+`range_or_unit_shift`, `format_change`, `emptiness_or_truncation`,
+`error_in_success`, `parse_loss`. Data-insufficiency rules emit
+`no_profile` / `insufficient_baseline`.
+
+### `analysis/prompt_diff.py`
+
+`diff_assembled_prompts(failing_run, baseline_run=None, store=None,
+config=None, node=None)`.
+
+Segments both prompts (`analysis/segments.py`), aligns LLM calls, and emits
+`segment_added`, `segment_removed`, `segment_changed`,
+`segments_reordered`, `segment_counts`, `call_count_mismatch`,
+`no_paired_calls`, `low_provenance`, and `ruled_out`.
+
+### `analysis/context_checks.py`
+
+`detect_context_issues(run, store=None, config=None, step=None)`.
+
+Rules in the file include: `missing_system_prompt`, `truncation_marker`,
+`orphan_tool_result`, `tool_call_without_result`,
+`state_message_not_in_prompt`, `duplicate_segment`, `token_budget`,
+`token_budget_total`, `supersession_marker`, `ungrounded_argument`, plus
+explicitly UNRESOLVED `message_id_gaps`, `stale_timestamp`,
+`retrieval_staleness`, `partial_chunk` because the data is not recorded.
+
+`analysis/extract.py` provides defensive accessors over `LLMCall`.
+`analysis/finish_reasons.py` normalizes provider-specific values to
+`stop | length | tool_calls | content_filter`.
+
+## Ranking and report
+
+### `agent_forensics/report/engine.py`
+
+`build_report(run_id, store, config=None, anchor=None, baseline=None,
+note=None) -> Report`.
+
+1. Load the failing trace and up to `ReportConfig.default_baseline_k` (5)
+   successful baselines unless explicit ids/traces are supplied.
+2. Resolve the anchor (`report/builders.py:resolve_anchor`): explicit LLM id,
+   else the last LLM call ending before the earliest error, else the last call.
+3. Invoke every detector independently; a crash becomes `not_run`.
+4. Build a coverage matrix (`report/builders.py:build_coverage`).
+5. Link findings into hypotheses (`link_findings`) using shared step id,
+   field path, tool name, prompt segment id, or
+   truncation + invalid JSON on the same step.
+6. Rank by the tuple in `RankTuple`: `has_confirmed_in_anchor`,
+   `min_steps_to_anchor`, `consumed_downstream`, `contradicting_count`,
+   `novelty`, `severity_class`, then `(category, rule_id, step_id)`.
+7. Emit `no_input_fault_detected` only when coverage ≥
+   `ReportConfig.coverage_threshold` (0.8) and no hard finding exists.
+8. `content_hash` hashes the report with `generated_at` and `content_hash`
+   blanked, so identical inputs produce identical hashes.
+
+Output via `report/render.py`: `render_markdown`, `render_json`,
+`validate_json`; CLI in `report/cli.py`.
+
+## Regression cases
+
+- `cases/exporter.py:export_case(...)` freezes a `decision` step or a
+  `full-run` into a case directory with `case.json`, `source_report.json`,
+  `tool_outputs.jsonl`, `profiles/`, and a generated pytest.
+- `case_id` = first 16 hex of SHA-256 over
+  `mode | source_run_id | step_id | canonical frozen inputs`; no timestamps.
+- `cases/adapter.py:RecordedToolStub` replays recorded outputs by
+  `(tool_name, args_hash)` then by tool name in call order; never calls a live
+  tool.
+- `cases/scrubbing.py` replaces secrets with stable
+  `[REDACTED_<8-hex>]` placeholders.
+- `cases/harness.py` runs `run_decision_case` / `run_full_run_case` and
+  evaluates assertions.
+- `cases/validation.py:validate_case(dir)` checks the directory contract.
+
+Recorded gap: the bound tool list per LLM call is not captured, so
+`case.json.bound_tools_complete` is `false` and "chosen tool ∈ bound list"
+assertions degrade to UNRESOLVED.
+
+## Faultlab
+
+- `faultlab/faults.py` declares 24 faults × 2 variants across
+  `llm_response` (6), `tool_output_drift` (6), `config_change` (5),
+  `context_problem` (4), `no_input_fault` (1), `benign` (2); `combination` is
+  declared but empty.
+- `faultlab/injectors.py:RunContext` + `InjectedModel` apply response/prompt
+  hooks; `fake_model.py:ScriptedChatModel` is deterministic.
+- `faultlab/runner.py:run_plan` creates baselines, faulty runs, and clean
+  controls, then analyzes each run.
+- `faultlab/metrics.py` computes per-fault detection, top-1/top-3 category
+  accuracy, false positives, Wilson intervals, and a gate.
+- `faultlab/storage.py:ResultStore` writes JSON results;
+  `faultlab/report.py` renders markdown/JSON.
+
+## Entry points and verified commands
+
+Python: 3.13 (`.python-version`). A local `.venv` exists; commands below were
+run with `.venv/Scripts/python.exe`.
+
+```
+# main CLI (verified: exit 0)
+python -m agent_forensics --help
+
+# fault catalog (verified: exit 0)
+python -m agent_forensics.faultlab.cli list
+
+# tests (verified: 107 passed, 1 failed, 1 collection error)
+python -m pytest -q
+
+# tests without the broken faultlab collection (verified: 1 failed, 107 passed)
+python -m pytest -q --ignore=tests/test_faultfab.py
+
+# standalone detector CLIs (verified to start)
+python -m agent_forensics.analysis.tool_drift_cli --help
+python -m agent_forensics.analysis.prompt_diff_cli --help
+
+# demo (verified broken: save_trace rejects non-JSON message objects)
+PYTHONPATH=. python examples/real_world_demo.py
+```
+
+No linter is configured: `pyproject.toml` contains only project metadata,
+there is no `[tool.ruff]` / `[tool.black]` / pytest section, and no lint
+dependency is declared.
+
+## Known gaps and open questions
+
+1. `tests/test_faultfab.py` and `faultlab/runner.py` import top-level
+   `faultlab`, but the package is `agent_forensics.faultlab`. Running from the
+   repository root fails at collection / run time.
+2. `tests/test_state_attribution.py::test_routing_raises_exception` fails under
+   the installed LangGraph version: the agent node's `state_updates` is `{}`.
+3. `pyproject.toml` declares no dependencies despite runtime imports of
+   `langgraph`, `langchain-core`, `sqlalchemy`, and `pydantic`.
+4. `SqlAlchemyStore.save_trace` does not run `jsonable_encoder`; traces whose
+   `final_output` / node outputs contain `HumanMessage`/`AIMessage` objects
+   fail with `TypeError: Object of type HumanMessage is not JSON serializable`.
+   The demo reproduces this on Phase 1.
+5. No migration framework; `schema_meta.version` is `"1"`.
+6. The bound tool list per LLM call is not recorded (affects cases and
+   `llm.unknown_tool` evaluation).
+7. `PROJECT_STATE.md` and parts of `README.md` describe modules/commands that
+   no longer match the tree (e.g. `agent_forensics/analysis/cli.py` does not
+   exist; README's `python -m agent_forensics.analysis.cli` cannot run).
+8. Several detector rules are intentionally UNRESOLVED because the recorder
+   does not persist the required data (message ids, fact timestamps, retrieval
+   metadata, chunk metadata).
+9. `faultlab` has declared-but-unimplemented faults (`combination.*`,
+   additional benign controls) listed as TODO comments in `faults.py`.

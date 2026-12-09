@@ -1,0 +1,461 @@
+from __future__ import annotations
+
+import json as _json
+import logging
+import traceback
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+from uuid import UUID
+
+from langchain_core.messages import ToolMessage
+
+from .events import (
+    ErrorRecord,
+    LLMCall,
+    NodeExecution,
+    StateSnapshot,
+    ToolCall,
+    WorkflowTrace,
+)
+from .utils import jsonable_encoder
+
+logger = logging.getLogger(__name__)
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _first_parent(event: Dict[str, Any]) -> Optional[UUID]:
+    parents = event.get("parent_ids") or []
+    return parents[0] if parents else None
+
+
+def _format_exception(exc: BaseException) -> str:
+    return "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+
+
+def _classify_error(exc: Optional[BaseException]) -> str:
+    """
+    Best-effort category based on the exception TYPE only.
+    A manually-raised TimeoutError gets category="timeout" — this is
+    a hint about what *kind* of failure the exception type suggests,
+    not proof that an external timeout occurred. The original
+    error_type/error_message are preserved unchanged.
+    """
+    if exc is None:
+        return "unknown"
+    try:
+        import asyncio
+
+        if isinstance(exc, asyncio.CancelledError):
+            return "cancelled"
+    except ImportError:
+        pass
+    if isinstance(exc, TimeoutError):
+        return "timeout"
+    try:
+        from json import JSONDecodeError
+
+        if isinstance(exc, JSONDecodeError):
+            return "serialization"
+    except ImportError:
+        pass
+    if isinstance(exc, UnicodeError):
+        return "serialization"
+    return "tool_execution"
+
+
+def _is_empty_output(tool: ToolCall) -> bool:
+    if tool.output is None:
+        return False
+    if tool.output_type == "none":
+        return True
+    if tool.raw_output is None and tool.output_type in ("json", "string"):
+        return True
+    if tool.raw_output == "" and tool.output_type in ("json", "string"):
+        return True
+    if isinstance(tool.raw_output, (list, dict)) and len(tool.raw_output) == 0:
+        return True
+    return False
+
+
+def _extract_model_info(event: Dict[str, Any]) -> Dict[str, Any]:
+    data = event.get("data") or {}
+    serialized = data.get("serialized") or {}
+    metadata = event.get("metadata") or {}
+    id_params = serialized.get("_identifying_params") or {}
+
+    model_name = (
+        serialized.get("name")
+        or serialized.get("model_name")
+        or serialized.get("model")
+        or id_params.get("model_name")
+        or id_params.get("model")
+        or metadata.get("ls_model_name")
+    )
+    if not model_name:
+        ids = serialized.get("id")
+        if isinstance(ids, list) and ids:
+            model_name = ids[-1]
+
+    provider = metadata.get("ls_provider")
+    if not provider:
+        ids = serialized.get("id")
+        if isinstance(ids, list) and len(ids) >= 3:
+            provider = ids[2]
+
+    return {
+        "model_name": model_name,
+        "provider": provider,
+        "llm_config": dict(id_params),
+        "temperature": id_params.get("temperature") or metadata.get("ls_temperature"),
+        "max_tokens": (
+            id_params.get("max_tokens")
+            or id_params.get("max_output_tokens")
+            or metadata.get("ls_max_tokens")
+        ),
+    }
+
+
+def _normalize_prompts(raw: Any) -> Any:
+    if not isinstance(raw, dict):
+        return jsonable_encoder(raw)
+    msgs = raw.get("messages")
+    if not isinstance(msgs, list) or not msgs:
+        return jsonable_encoder(raw)
+    if isinstance(msgs[0], list):
+        rest = {k: v for k, v in raw.items() if k != "messages"}
+        if len(msgs) == 1:
+            return {**jsonable_encoder(rest), "messages": jsonable_encoder(msgs[0])}
+        return {
+            **jsonable_encoder(rest),
+            "batches": [jsonable_encoder(b) for b in msgs],
+        }
+    return jsonable_encoder(raw)
+
+
+def _build_error_record(
+    event: Dict[str, Any],
+    component_kind: str,
+    component_name: Optional[str] = None,
+    start_time: Optional[datetime] = None,
+    input_payload: Any = None,
+) -> ErrorRecord:
+    data = event.get("data") or {}
+    exc = data.get("error")
+
+    if isinstance(exc, BaseException):
+        error_type = type(exc).__name__
+        error_message = str(exc)
+        tb = _format_exception(exc)
+    else:
+        error_type = type(exc).__name__ if exc is not None else "UnknownError"
+        error_message = str(exc) if exc is not None else "Unknown error"
+        tb = data.get("traceback") or None
+
+    known = {"error", "input", "output", "serialized", "traceback"}
+    raw_extra = {k: v for k, v in data.items() if k not in known}
+    raw_input = input_payload if input_payload is not None else data.get("input")
+
+    return ErrorRecord(
+        error_type=error_type,
+        error_message=error_message,
+        traceback=tb,
+        event_type=event.get("event", "unknown"),
+        category=_classify_error(exc),
+        run_id=event["run_id"],
+        parent_run_id=_first_parent(event),
+        component_name=component_name or event.get("name"),
+        component_kind=component_kind,
+        start_time=start_time,
+        input=jsonable_encoder(raw_input),
+        metadata=jsonable_encoder(event.get("metadata") or {}),
+        tags=event.get("tags") or [],
+        extra=jsonable_encoder(raw_extra),
+    )
+
+
+class EventProcessor:
+    def __init__(self, trace: WorkflowTrace):
+        self.trace = trace
+        self._run_stack: List[UUID] = []
+        self._node_runs: Dict[UUID, NodeExecution] = {}
+        self._tool_runs: Dict[UUID, ToolCall] = {}
+        self._llm_runs: Dict[UUID, LLMCall] = {}
+
+    def _resolve_parent(self, event: Dict[str, Any]) -> Optional[UUID]:
+        if self._run_stack:
+            return self._run_stack[-1]
+        return _first_parent(event)
+
+    def _push(self, run_id: UUID) -> None:
+        self._run_stack.append(run_id)
+
+    def _pop(self, run_id: UUID) -> None:
+        if run_id in self._run_stack:
+            self._run_stack.remove(run_id)
+
+    def process_event(self, event: Dict[str, Any]) -> None:
+        try:
+            self._process_event(event)
+        except Exception:
+            logger.exception(
+                "processor failed on event=%s name=%s",
+                event.get("event"),
+                event.get("name"),
+            )
+
+    def _process_event(self, event: Dict[str, Any]) -> None:
+        kind = event.get("event")
+        if kind == "on_chain_start":
+            self._on_chain_start(event)
+        elif kind == "on_chain_end":
+            self._on_chain_end(event)
+        elif kind == "on_tool_start":
+            self._on_tool_start(event)
+        elif kind == "on_tool_end":
+            self._on_tool_end(event)
+        elif kind in ("on_llm_start", "on_chat_model_start"):
+            self._on_llm_start(event)
+        elif kind in ("on_llm_end", "on_chat_model_end"):
+            self._on_llm_end(event)
+        elif kind == "on_chain_error":
+            self._on_chain_error(event)
+        elif kind == "on_tool_error":
+            self._on_tool_error(event)
+        elif kind == "on_llm_error":
+            self._on_llm_error(event)
+
+    def _on_chain_start(self, event: Dict[str, Any]) -> None:
+        parent = self._resolve_parent(event)
+        self._push(event["run_id"])
+        data = event.get("data") or {}
+        node = NodeExecution(
+            name=event.get("name", "unknown"),
+            run_id=event["run_id"],
+            parent_run_id=parent,
+            start_time=_now(),
+            input=data.get("input"),
+            metadata=event.get("metadata") or {},
+            tags=event.get("tags") or [],
+        )
+        self._node_runs[event["run_id"]] = node
+        self.trace.nodes.append(node)
+
+    def _on_chain_end(self, event: Dict[str, Any]) -> None:
+        self._pop(event["run_id"])
+        data = event.get("data") or {}
+        node = self._node_runs.get(event["run_id"])
+        if not node:
+            return
+        node.end_time = _now()
+        node.output = data.get("output")
+
+    def _on_chain_error(self, event: Dict[str, Any]) -> None:
+        self._pop(event["run_id"])
+        node = self._node_runs.get(event["run_id"])
+        record = _build_error_record(
+            event,
+            component_kind="node",
+            component_name=node.name if node else event.get("name"),
+            start_time=node.start_time if node else None,
+            input_payload=node.input if node else None,
+        )
+        if node:
+            node.errors.append(record)
+            node.end_time = record.error_time
+        self.trace.errors.append(record)
+        self.trace.had_error = True
+
+    def _on_tool_start(self, event: Dict[str, Any]) -> None:
+        parent = self._resolve_parent(event)
+        self._push(event["run_id"])
+        data = event.get("data") or {}
+        serialized = data.get("serialized") or {}
+        input_data = data.get("input")
+        metadata = event.get("metadata") or {}
+        tool_call_id = (
+            input_data.get("tool_call_id") if isinstance(input_data, dict) else None
+        ) or metadata.get("tool_call_id")
+        tool = ToolCall(
+            tool_name=serialized.get("name") or event.get("name", "unknown"),
+            tool_call_id=tool_call_id,
+            run_id=event["run_id"],
+            parent_run_id=parent,
+            start_time=_now(),
+            input=input_data,
+            tool_metadata=serialized,
+            status="unknown",
+            attempt=1,
+        )
+        self._tool_runs[event["run_id"]] = tool
+        self.trace.tool_calls.append(tool)
+
+    def _on_tool_end(self, event: Dict[str, Any]) -> None:
+        self._pop(event["run_id"])
+        data = event.get("data") or {}
+        tool = self._tool_runs.get(event["run_id"])
+        if not tool:
+            return
+        tool.end_time = _now()
+        if tool.start_time:
+            tool.duration_ms = int(
+                (tool.end_time - tool.start_time).total_seconds() * 1000
+            )
+        tool.output = data.get("output")
+        if isinstance(tool.output, ToolMessage) and not tool.tool_call_id:
+            tool.tool_call_id = tool.output.tool_call_id
+        self._classify_tool_output(tool)
+
+    def _classify_tool_output(self, tool: ToolCall) -> None:
+        if tool.output is None:
+            if tool.errors:
+                tool.status = "failed"
+            return
+
+        tool.model_visible_output = jsonable_encoder(tool.output)
+
+        if isinstance(tool.output, ToolMessage):
+            content = tool.output.content
+            if isinstance(content, str):
+                try:
+                    tool.raw_output = _json.loads(content)
+                    tool.output_type = "json"
+                except (_json.JSONDecodeError, TypeError):
+                    tool.raw_output = content
+                    tool.output_type = "string"
+            elif content is None:
+                tool.raw_output = None
+                tool.output_type = "none"
+            else:
+                tool.raw_output = jsonable_encoder(content)
+                tool.output_type = type(content).__name__
+        else:
+            tool.raw_output = jsonable_encoder(tool.output)
+            tool.output_type = type(tool.output).__name__
+
+        tool.status = "empty" if _is_empty_output(tool) else "success"
+
+    def _on_tool_error(self, event: Dict[str, Any]) -> None:
+        self._pop(event["run_id"])
+        tool = self._tool_runs.get(event["run_id"])
+        record = _build_error_record(
+            event,
+            component_kind="tool",
+            component_name=tool.tool_name if tool else event.get("name"),
+            start_time=tool.start_time if tool else None,
+            input_payload=(
+                tool.input if tool else (event.get("data") or {}).get("input")
+            ),
+        )
+        if tool:
+            tool.status = "failed"
+            tool.errors.append(record)
+            tool.end_time = record.error_time
+            if tool.start_time:
+                tool.duration_ms = int(
+                    (record.error_time - tool.start_time).total_seconds() * 1000
+                )
+        self.trace.errors.append(record)
+        self.trace.had_error = True
+
+    def _on_llm_start(self, event: Dict[str, Any]) -> None:
+        parent = self._resolve_parent(event)
+        self._push(event["run_id"])
+        data = event.get("data") or {}
+        info = _extract_model_info(event)
+        raw_prompts = data.get("input") or event.get("input")
+        call = LLMCall(
+            model_name=info["model_name"],
+            provider=info["provider"],
+            llm_config=info["llm_config"],
+            temperature=info["temperature"],
+            max_tokens=info["max_tokens"],
+            run_id=event["run_id"],
+            parent_run_id=parent,
+            start_time=_now(),
+            prompts=_normalize_prompts(raw_prompts),
+        )
+        self._llm_runs[event["run_id"]] = call
+        self.trace.llm_calls.append(call)
+
+    def _on_llm_end(self, event: Dict[str, Any]) -> None:
+        self._pop(event["run_id"])
+        data = event.get("data") or {}
+        call = self._llm_runs.get(event["run_id"])
+        if not call:
+            return
+        call.end_time = _now()
+        output = data.get("output")
+        call.responses = jsonable_encoder(output)
+
+        gen_info: Dict[str, Any] = {}
+        usage: Optional[Dict[str, Any]] = None
+        served_model: Optional[str] = None
+
+        if hasattr(output, "generations"):
+            try:
+                gens = output.generations
+                gen = gens[0][0] if gens and isinstance(gens[0], list) else gens[0]
+                gen_info = dict(getattr(gen, "generation_info", {}) or {})
+                msg = getattr(gen, "message", None)
+                if msg is not None:
+                    usage = getattr(msg, "usage_metadata", None) or (
+                        getattr(msg, "response_metadata", None) or {}
+                    ).get("token_usage")
+                    rm = getattr(msg, "response_metadata", None) or {}
+                    served_model = rm.get("model_name") or rm.get("model")
+                llm_out = getattr(output, "llm_output", None) or {}
+                served_model = (
+                    served_model or llm_out.get("model_name") or llm_out.get("model")
+                )
+            except (IndexError, AttributeError):
+                pass
+
+        if usage is None and hasattr(output, "usage_metadata"):
+            usage = getattr(output, "usage_metadata", None)
+            rm = getattr(output, "response_metadata", None) or {}
+            if usage is None:
+                usage = rm.get("token_usage") or rm.get("usage_metadata")
+            served_model = served_model or rm.get("model_name") or rm.get("model")
+
+        if usage is None and isinstance(output, dict):
+            gen_info = output.get("generation_info") or {}
+            rm = output.get("response_metadata") or {}
+            usage = (
+                gen_info.get("token_usage")
+                or gen_info.get("usage_metadata")
+                or output.get("usage_metadata")
+                or rm.get("token_usage")
+            )
+            served_model = served_model or rm.get("model_name") or rm.get("model")
+
+        call.generation_info = gen_info
+        if usage:
+            call.token_usage = {
+                k: int(v) for k, v in usage.items() if isinstance(v, (int, float))
+            }
+        if served_model:
+            call.model_name = served_model
+
+    def _on_llm_error(self, event: Dict[str, Any]) -> None:
+        self._pop(event["run_id"])
+        call = self._llm_runs.get(event["run_id"])
+        record = _build_error_record(
+            event,
+            component_kind="llm",
+            component_name=call.model_name if call else event.get("name"),
+            start_time=call.start_time if call else None,
+            input_payload=(
+                call.prompts if call else (event.get("data") or {}).get("input")
+            ),
+        )
+        if call:
+            call.errors.append(record)
+            call.end_time = record.error_time
+        self.trace.errors.append(record)
+        self.trace.had_error = True
+
+    def set_state_history(self, snapshots: List[StateSnapshot]) -> None:
+        self.trace.state_history = snapshots

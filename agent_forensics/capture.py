@@ -1,0 +1,418 @@
+from __future__ import annotations
+
+import contextlib
+import json
+import logging
+import traceback
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+from uuid import uuid4
+
+from langgraph.graph.state import CompiledStateGraph
+
+from .events import ErrorRecord, StateSnapshot, ToolCall, WorkflowTrace
+from .processor import EventProcessor
+from .utils import jsonable_encoder
+
+try:
+    from langgraph.types import Command as _LGCommand
+except ImportError:
+    _LGCommand = None
+
+logger = logging.getLogger(__name__)
+
+_SENTINELS = {"__end__", "__start__"}
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _summarize_message(m: Any) -> Dict[str, Any]:
+    if isinstance(m, dict):
+        return {
+            "type": m.get("type"),
+            "name": m.get("name"),
+            "tool_call_id": m.get("tool_call_id"),
+            "content_preview": str(m.get("content", ""))[:120],
+        }
+    return {
+        "type": getattr(m, "type", type(m).__name__),
+        "name": getattr(m, "name", None),
+        "tool_call_id": getattr(m, "tool_call_id", None),
+        "content_preview": str(getattr(m, "content", ""))[:120],
+    }
+
+
+def _state_mutating_payload(output: Any) -> Optional[Dict[str, Any]]:
+    if _LGCommand is not None and isinstance(output, _LGCommand):
+        upd = getattr(output, "update", None)
+        if isinstance(upd, dict) and upd:
+            return upd
+        return None
+    if isinstance(output, dict):
+        return output
+    return None
+
+
+def _state_updates_from_output(output: Any) -> Dict[str, Any]:
+    payload = _state_mutating_payload(output)
+    if payload is None:
+        return {}
+
+    updates: Dict[str, Any] = {}
+    for k, v in payload.items():
+        if k == "messages" and isinstance(v, list):
+            try:
+                from langchain_core.messages import RemoveMessage
+
+                removals = sum(1 for m in v if isinstance(m, RemoveMessage))
+            except ImportError:
+                removals = 0
+            if removals:
+                updates[k] = {
+                    "operation": "modify",
+                    "removals": removals,
+                    "additions": len(v) - removals,
+                    "items": [_summarize_message(m) for m in v],
+                }
+            else:
+                updates[k] = {
+                    "operation": "append",
+                    "count": len(v),
+                    "items": [_summarize_message(m) for m in v],
+                }
+        elif isinstance(v, list):
+            updates[k] = {"operation": "set", "type": "list", "count": len(v)}
+        elif isinstance(v, dict):
+            updates[k] = {"operation": "set", "type": "dict", "keys": list(v.keys())}
+        else:
+            updates[k] = {
+                "operation": "set",
+                "type": type(v).__name__,
+                "value_preview": str(v)[:120],
+            }
+    return updates
+
+
+def _pick_output(trace: WorkflowTrace) -> Optional[Any]:
+    root = next(
+        (
+            n
+            for n in trace.nodes
+            if n.parent_run_id is None and n.output is not None and not n.errors
+        ),
+        None,
+    )
+    if root is not None:
+        return root.output
+
+    for n in reversed(trace.nodes):
+        if n.output is None or n.errors:
+            continue
+        if isinstance(n.output, str) and n.output in _SENTINELS:
+            continue
+        return n.output
+
+    return None
+
+
+def _jsonkey(value: Any) -> str:
+    try:
+        return json.dumps(value, sort_keys=True, default=str)
+    except Exception:
+        return repr(value)
+
+
+class LangGraphCapture:
+    def __init__(
+        self,
+        graph: CompiledStateGraph,
+        checkpointer_config: Optional[Dict[str, Any]] = None,
+        raise_on_error: bool = False,
+    ):
+        self.graph = graph
+        self.checkpointer_config = checkpointer_config or {}
+        self.raise_on_error = raise_on_error
+        self.trace: Optional[WorkflowTrace] = None
+
+    async def ainvoke(
+        self,
+        input: Any,
+        config: Optional[Dict[str, Any]] = None,
+        **kwargs: Any,
+    ) -> WorkflowTrace:
+        config = dict(config or {})
+        trace = WorkflowTrace(
+            run_id=uuid4(),
+            start_time=_now(),
+            input=jsonable_encoder(input),
+        )
+        processor = EventProcessor(trace)
+
+        pre_run_ckpt = await self._latest_checkpoint_id()
+
+        caught: Optional[BaseException] = None
+        stream = self.graph.astream_events(input, config=config, version="v2", **kwargs)
+        try:
+            async for event in stream:
+                processor.process_event(event)
+        except BaseException as exc:
+            caught = exc
+            self._record_stream_exception(trace, exc)
+        finally:
+            with contextlib.suppress(Exception):
+                await stream.aclose()
+
+        trace.end_time = _now()
+
+        if self.checkpointer_config:
+            await self._enrich_state(trace, processor, pre_run_ckpt)
+            try:
+                final = await self.graph.aget_state(self.checkpointer_config)
+                trace.final_state = jsonable_encoder(final.values)
+            except Exception as exc:
+                logger.warning("Could not retrieve final state: %s", exc)
+
+        try:
+            trace.graph_topology = jsonable_encoder(self.graph.get_graph().to_json())
+        except Exception as exc:
+            logger.warning("Could not extract graph topology: %s", exc)
+
+        self._enrich_tool_records(trace)
+
+        trace.final_output = _pick_output(trace)
+        trace.output = trace.final_output
+
+        root = next((n for n in trace.nodes if n.parent_run_id is None), None)
+        trace.completed = (
+            root is not None and root.end_time is not None and not root.errors
+        )
+        trace.failed = not trace.completed
+
+        self.trace = trace
+
+        if caught is not None and self.raise_on_error:
+            raise caught.with_traceback(caught.__traceback__)
+
+        return trace
+
+    # ------------------------------------------------------------------
+    # Tool-record enrichment (call after final_state is available)
+    # ------------------------------------------------------------------
+    def _enrich_tool_records(self, trace: WorkflowTrace) -> None:
+        """
+        Post-hoc enrichment for failed tools. Solves three problems that
+        cannot be solved at callback time:
+
+          1. tool_call_id is not in `on_tool_start.input` for plain tools;
+             it comes from the ToolMessage on success. Failed tools never
+             reach on_tool_end, so we recover it from final_state.messages.
+          2. Retries fire fresh on_tool_start events with the same tool_call_id.
+             We group by tool_call_id and assign 1-indexed attempt numbers.
+          3. Failed tools have no model_visible_output; the error ToolMessage
+             LangGraph creates (handle_tool_errors=True) lives only in state.
+        """
+        # Build (name, args) -> list[tool_call_id] from final_state AIMessages
+        ai_to_ids: Dict[str, List[str]] = {}
+        if trace.final_state:
+            for msg in trace.final_state.get("messages", []) or []:
+                if isinstance(msg, dict) and msg.get("type") == "ai":
+                    for tc in msg.get("tool_calls") or []:
+                        key = _jsonkey((tc.get("name"), tc.get("args")))
+                        ai_to_ids.setdefault(key, []).append(tc.get("id"))
+
+        # 1. Backfill missing tool_call_id (unambiguous only)
+        for tool in trace.tool_calls:
+            if tool.tool_call_id:
+                continue
+            key = _jsonkey((tool.tool_name, tool.input))
+            ids = ai_to_ids.get(key) or []
+            if len(ids) == 1:
+                tool.tool_call_id = ids[0]
+
+        # 2. Assign attempt numbers within each tool_call_id group
+        groups: Dict[str, List[ToolCall]] = {}
+        for tool in trace.tool_calls:
+            if not tool.tool_call_id:
+                continue
+            groups.setdefault(tool.tool_call_id, []).append(tool)
+        for group in groups.values():
+            for idx, tool in enumerate(
+                sorted(group, key=lambda t: t.start_time), start=1
+            ):
+                tool.attempt = idx
+
+        # 3. Enrich model_visible_output from final_state messages
+        if trace.final_state:
+            for tool in trace.tool_calls:
+                if tool.model_visible_output is not None:
+                    continue
+                if not tool.tool_call_id:
+                    continue
+                for msg in trace.final_state.get("messages", []) or []:
+                    if (
+                        isinstance(msg, dict)
+                        and msg.get("tool_call_id") == tool.tool_call_id
+                    ):
+                        tool.model_visible_output = msg
+                        if msg.get("status") == "error" and tool.status == "unknown":
+                            tool.status = "failed"
+                        break
+
+    # ------------------------------------------------------------------
+    async def _latest_checkpoint_id(self) -> Optional[str]:
+        if not self.checkpointer_config:
+            return None
+        try:
+            snap = await self.graph.aget_state(self.checkpointer_config)
+            return (snap.config or {}).get("configurable", {}).get("checkpoint_id")
+        except Exception:
+            return None
+
+    def _record_stream_exception(
+        self, trace: WorkflowTrace, exc: BaseException
+    ) -> None:
+        if trace.errors:
+            trace.had_error = True
+            return
+
+        open_tool = next(
+            (t for t in reversed(trace.tool_calls) if t.end_time is None), None
+        )
+        open_llm = next(
+            (c for c in reversed(trace.llm_calls) if c.end_time is None), None
+        )
+        open_node = next((n for n in reversed(trace.nodes) if n.end_time is None), None)
+        target = open_tool or open_llm or open_node
+
+        if target is open_tool:
+            kind, name = "tool", target.tool_name
+            target.status = "failed"
+        elif target is open_llm:
+            kind, name = "llm", target.model_name
+        elif target is open_node:
+            kind, name = "node", target.name
+        else:
+            kind, name = "workflow", None
+
+        record = ErrorRecord(
+            error_type=type(exc).__name__,
+            error_message=str(exc),
+            traceback="".join(
+                traceback.format_exception(type(exc), exc, exc.__traceback__)
+            ),
+            event_type="stream_exception",
+            category="unknown",
+            run_id=target.run_id if target else trace.run_id,
+            parent_run_id=getattr(target, "parent_run_id", None),
+            component_kind=kind,
+            component_name=name,
+            error_time=_now(),
+        )
+        trace.errors.append(record)
+        if target is not None:
+            target.errors.append(record)
+            target.end_time = record.error_time
+        trace.had_error = True
+
+    async def _enrich_state(
+        self,
+        trace: WorkflowTrace,
+        processor: EventProcessor,
+        pre_run_ckpt: Optional[str],
+    ) -> None:
+        try:
+            snapshots: List[StateSnapshot] = []
+            async for snap in self.graph.aget_state_history(self.checkpointer_config):
+                ckpt_id = (
+                    (snap.config or {}).get("configurable", {}).get("checkpoint_id")
+                )
+                if ckpt_id and ckpt_id == pre_run_ckpt:
+                    break
+                snapshots.append(
+                    StateSnapshot(
+                        step=snap.metadata.get("step"),
+                        source=snap.metadata.get("source"),
+                        values=jsonable_encoder(snap.values),
+                        next_nodes=snap.next or [],
+                        checkpoint_id=ckpt_id,
+                        timestamp=getattr(snap, "created_at", None),
+                    )
+                )
+            processor.set_state_history(snapshots)
+            self._attach_node_states(trace, snapshots)
+            self._attach_error_snapshots(trace, snapshots)
+        except Exception as exc:
+            logger.warning("Could not retrieve state history: %s", exc)
+
+    def _attach_node_states(
+        self, trace: WorkflowTrace, snapshots: List[StateSnapshot]
+    ) -> None:
+        by_step: Dict[int, StateSnapshot] = {
+            s.step: s for s in snapshots if s.step is not None
+        }
+        for node in trace.nodes:
+            if node.parent_run_id is None:
+                node.state_updates = {}
+                continue
+
+            if _state_mutating_payload(node.output) is not None:
+                node.state_updates = _state_updates_from_output(node.output)
+                step = node.metadata.get("langgraph_step")
+                if step is not None:
+                    before = by_step.get(step - 1)
+                    after = by_step.get(step)
+                    if before is not None and node.state_before is None:
+                        node.state_before = before.values
+                    if after is not None and node.state_after is None:
+                        node.state_after = after.values
+            else:
+                node.state_updates = {}
+                if isinstance(node.input, dict):
+                    if node.state_before is None:
+                        node.state_before = node.input
+                    if node.state_after is None:
+                        node.state_after = node.input
+
+    def _attach_error_snapshots(
+        self, trace: WorkflowTrace, snapshots: List[StateSnapshot]
+    ) -> None:
+        if not trace.errors or not snapshots:
+            return
+        for err in trace.errors:
+            if err.state_snapshot is not None:
+                continue
+            step = err.metadata.get("langgraph_step")
+            match = None
+            if step is not None:
+                match = next((s for s in snapshots if s.step == step - 1), None)
+            if match is None and err.component_name:
+                match = next(
+                    (
+                        s
+                        for s in snapshots
+                        if err.component_name in (s.next_nodes or [])
+                    ),
+                    None,
+                )
+            err.state_snapshot = (match or snapshots[0]).values
+
+    def invoke(
+        self,
+        input: Any,
+        config: Optional[Dict[str, Any]] = None,
+        **kwargs: Any,
+    ) -> WorkflowTrace:
+        import anyio
+
+        return anyio.run(self.ainvoke, input, config, **kwargs)
+
+    def to_dict(self) -> Dict[str, Any]:
+        if not self.trace:
+            raise RuntimeError("No trace available. Run invoke() first.")
+        return jsonable_encoder(self.trace)
+
+    def export_json(self, path: str) -> None:
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(self.to_dict(), fh, indent=2, default=str)

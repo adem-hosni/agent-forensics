@@ -244,7 +244,48 @@ def category_of(finding: Finding) -> str:
 
 
 def detector_of(finding: Finding) -> str:
-    return finding.rule_id.split(".", 1)[0]
+    """Detector name behind a rule id.
+
+    `llm_response` emits bare rule ids ("empty_response"), every other detector
+    namespaces them ("config_diff.tools.removed.list_orders"), so the bare set
+    must be mapped explicitly instead of defaulting to the raw rule id.
+    """
+    rid = finding.rule_id
+    if rid in _LLM_RESPONSE_BARE_RULES or rid.startswith("llm_response."):
+        return "llm_response"
+    return rid.split(".", 1)[0]
+
+
+_STATUS_ORDER = {
+    FindingStatus.CONFIRMED: 0,
+    FindingStatus.SUSPECTED: 1,
+    FindingStatus.UNRESOLVED: 2,
+    FindingStatus.RULED_OUT: 3,
+}
+
+
+def order_group(
+    findings: list[Finding], severity_classes: dict[str, int]
+) -> list[Finding]:
+    """Order a linked group so its lead finding is the most decisive one.
+
+    The group is a set; the hypothesis title, category and supporting-evidence
+    order are taken from its first member, so the lead must be chosen
+    deterministically. Detector severity comes first (it encodes how strongly a
+    rule class points at a root cause), then finding status (CONFIRMED before
+    SUSPECTED), then rule id and step id for stability.
+    """
+
+    def key(f: Finding):
+        return (
+            severity_classes.get(detector_of(f), 9),
+            _STATUS_ORDER.get(f.status, 9),
+            f.rule_id,
+            f.step_ids[0] if f.step_ids else "",
+        )
+
+    return sorted(findings, key=key)
+
 
 
 # ------------------------------------------------------------------ anchor / downstream checks
@@ -395,8 +436,17 @@ def explain_rank(rt: RankTuple) -> str:
 def build_coverage(
     detector_results: dict[str, Optional[FindingBundle]],
 ) -> CoverageMatrix:
+    """Summarize what each detector could decide.
+
+    `coverage_percent` is the fraction of detectors that produced a decisive
+    result (ran clean OR emitted a hard finding) — a detector that only emitted
+    UNRESOLVED findings, or that crashed, is a gap. `clean_percent` is the
+    narrower fraction that came back clean; only that one justifies the
+    'no_input_fault_detected' elimination.
+    """
     rows: list[CoverageRow] = []
     clean = 0
+    found = 0
     total = len(detector_results)
     for name in sorted(detector_results):
         bundle = detector_results[name]
@@ -423,6 +473,7 @@ def build_coverage(
                     ruled_out_count=len(bundle.ruled_out),
                 )
             )
+            found += 1
         elif has_unresolved:
             rows.append(
                 CoverageRow(
@@ -449,11 +500,14 @@ def build_coverage(
                 )
             )
 
+    decisive = found + clean
     return CoverageMatrix(
         rows=rows,
+        found_count=found,
         clean_count=clean,
         total_count=total,
-        coverage_percent=(100.0 * clean / total) if total else 0.0,
+        coverage_percent=(100.0 * decisive / total) if total else 0.0,
+        clean_percent=(100.0 * clean / total) if total else 0.0,
         detectors_run=sorted(n for n, b in detector_results.items() if b is not None),
         detectors_not_run=sorted(n for n, b in detector_results.items() if b is None),
     )

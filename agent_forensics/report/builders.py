@@ -238,6 +238,8 @@ def category_of(finding: Finding) -> str:
         return "config_change"
     if rule.startswith("llm_response.") or rule in _LLM_RESPONSE_BARE_RULES:
         return "llm_response_anomaly"
+    if rule.startswith("tool_selection."):
+        return "wrong_tool_selection"
     if rule.startswith("context_checks.") or rule.startswith("prompt_diff."):
         return "context_problem"
     return "no_input_fault_detected"

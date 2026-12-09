@@ -12,6 +12,7 @@ from ..analysis import (
     DETECTORS,
     PromptDiffConfig,
     ToolDriftConfig,
+    ToolSelectionConfig,
 )
 from ..analysis.findings import Finding, FindingBundle, FindingStatus
 from ..analysis.tool_profiles import learn_tool_profiles
@@ -49,6 +50,7 @@ _DETECTOR_ORDER = (
     "tool_drift",
     "prompt_diff",
     "context_checks",
+    "tool_selection",
 )
 
 
@@ -116,6 +118,17 @@ def _invoke_detectors(
     except Exception:
         logger.exception("context_checks failed")
         results["context_checks"] = None
+
+    try:
+        results["tool_selection"] = DETECTORS["tool_selection"](
+            trace,
+            baselines,
+            store=store,
+            config=ToolSelectionConfig(),
+        )
+    except Exception:
+        logger.exception("tool_selection failed")
+        results["tool_selection"] = None
 
     return results
 

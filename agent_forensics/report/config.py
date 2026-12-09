@@ -13,6 +13,7 @@ class ReportConfig(BaseModel):
     severity_classes: dict[str, int] = Field(
         default_factory=lambda: {
             "llm_response": 1,
+            "tool_selection": 1,
             "tool_drift": 2,
             "config_diff": 2,
             "context_checks": 3,

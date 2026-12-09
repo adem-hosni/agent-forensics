@@ -205,6 +205,24 @@ explicitly UNRESOLVED `message_id_gaps`, `stale_timestamp`,
 `analysis/finish_reasons.py` normalizes provider-specific values to
 `stop | length | tool_calls | content_filter`.
 
+### `analysis/tool_selection.py`
+
+`detect_wrong_tool_selection(trace, baselines=None, store=None, config=None)` —
+failure class 2 (wrong tool selection). Reads the model's `tool_calls` from each
+LLM response and the per-call `bound_tools` (name + `args_schema`) from the
+recorder. Rules:
+
+- `tool_args_violate_schema` (CONFIRMED): the arguments for a tool with a
+  recorded schema break it — missing required key, wrong declared type, or an
+  unknown key when `additionalProperties: false` (or `flag_unknown_keys`).
+- `tool_mismatch_vs_baseline` (SUSPECTED): at the same call position, the
+  successful baseline(s) agree on a different tool than the failing run. The
+  baseline choice is attached as contradicting evidence pointing at the
+  baseline run; disagreement across baselines suppresses the finding.
+
+A cheap schema/one-baseline check only — no LLM call. `analysis/tool_selection_config.py`
+holds `ToolSelectionConfig`.
+
 ## Ranking and report
 
 ### `agent_forensics/report/engine.py`

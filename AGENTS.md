@@ -204,8 +204,8 @@ python -m agent_forensics.faultlab.cli list              # exit 0
 python -m agent_forensics.analysis.tool_drift_cli --help # exit 0
 python -m agent_forensics.analysis.prompt_diff_cli --help# exit 0
 python -m pytest -q                                      # exit 2 (faultlab import error)
-python -m pytest -q --ignore=tests/test_faultfab.py      # exit 1: 107 passed, 1 failed
-PYTHONPATH=. python examples/real_world_demo.py          # exit 1 (serialization bug)
+python -m pytest -q --ignore=tests/test_faultfab.py      # exit 1: 108 passed, 1 failed
+PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 ```
 
 - Run: `python -m agent_forensics <command>` (ingest, list, show, delete,
@@ -223,9 +223,6 @@ PYTHONPATH=. python examples/real_world_demo.py          # exit 1 (serialization
   installed LangGraph version (`state_updates` is `{}`).
 - `pyproject.toml` lists no runtime or test dependencies despite importing
   langgraph, langchain-core, sqlalchemy, and pydantic.
-- `SqlAlchemyStore.save_trace` stores message objects without encoding;
-  `examples/real_world_demo.py` fails with
-  `TypeError: Object of type HumanMessage is not JSON serializable`.
 - The bound tool list per LLM call is not recorded, so case assertions about
   tool availability and `llm.unknown_tool` stay UNRESOLVED.
 - `README.md` references `python -m agent_forensics.analysis.cli`, which does

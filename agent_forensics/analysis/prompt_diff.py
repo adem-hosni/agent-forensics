@@ -8,6 +8,7 @@ from typing import Optional
 from ..events import LLMCall, NodeExecution, WorkflowTrace
 from .context_config import PromptDiffConfig
 from .findings import Evidence, Finding, FindingBundle, FindingStatus
+from .refs import finalize_findings
 from .segments import Segment, count_by_category, segment_call
 
 # ------------------------------------------------------------------ alignment
@@ -205,9 +206,10 @@ def _diff_findings(
                     field_paths=[f"llm_calls[].prompts.messages[{idx}]"],
                     evidence=[
                         Evidence(
-                            step_id=seg.id,
-                            field_path=f"messages[{idx}] ({seg.category})",
+                            step_id=str(f_call.run_id),
+                            field_path=f"prompts.messages[{seg.index}]",
                             excerpt=seg.content[: cfg.max_evidence_chars],
+                            locator=f"segment[{idx}] ({seg.category})",
                         )
                     ],
                     contradicting_evidence=[],
@@ -229,9 +231,10 @@ def _diff_findings(
                     field_paths=[f"llm_calls[].prompts.messages[{idx}] (baseline)"],
                     evidence=[
                         Evidence(
-                            step_id=seg.id,
-                            field_path=f"baseline.messages[{idx}] ({seg.category})",
+                            step_id=str(b_call.run_id),
+                            field_path=f"prompts.messages[{seg.index}]",
                             excerpt=seg.content[: cfg.max_evidence_chars],
+                            locator=f"baseline segment[{idx}] ({seg.category})",
                         )
                     ],
                     contradicting_evidence=[],
@@ -253,10 +256,17 @@ def _diff_findings(
                     field_paths=[f"llm_calls[].prompts.messages[{f_idx}]"],
                     evidence=[
                         Evidence(
-                            step_id=f_seg.id,
-                            field_path=f"failing.messages[{f_idx}]",
+                            step_id=str(f_call.run_id),
+                            field_path=f"prompts.messages[{f_seg.index}]",
                             excerpt=_format_diff(f_seg.content, b_seg.content, cfg),
-                        )
+                            locator=f"segment[{f_idx}]",
+                        ),
+                        Evidence(
+                            step_id=str(b_call.run_id),
+                            field_path=f"prompts.messages[{b_seg.index}]",
+                            excerpt=b_seg.content[: cfg.max_evidence_chars],
+                            locator=f"baseline segment[{b_idx}]",
+                        ),
                     ],
                     contradicting_evidence=[],
                     how_to_verify="Inspect the unified diff between the two segments.",
@@ -414,4 +424,21 @@ def diff_assembled_prompts(
         )
 
     findings.sort(key=lambda f: (f.rule_id, f.step_ids[0] if f.step_ids else ""))
+    _mark_baseline_evidence(findings, failing_run, baseline_run)
+    finalize_findings(findings, failing_run, [baseline_run])
     return FindingBundle(findings=findings, ruled_out=ruled_out)
+
+
+def _mark_baseline_evidence(
+    findings: list[Finding],
+    failing_run: WorkflowTrace,
+    baseline_run: WorkflowTrace,
+) -> None:
+    failing_ids = {str(c.run_id) for c in failing_run.llm_calls}
+    baseline_ids = {str(c.run_id) for c in baseline_run.llm_calls}
+    for finding in findings:
+        for ev in [*finding.evidence, *finding.contradicting_evidence]:
+            if ev.step_id in failing_ids:
+                ev.run_id = str(failing_run.run_id)
+            elif ev.step_id in baseline_ids:
+                ev.baseline_run_id = str(baseline_run.run_id)

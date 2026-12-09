@@ -10,6 +10,12 @@ from typing import Any, Optional
 
 from ..events import ToolCall, WorkflowTrace
 from .findings import Evidence, Finding, FindingBundle, FindingStatus
+from .refs import (
+    EvidenceResolutionError,
+    finalize_findings,
+    index_path,
+    resolve_evidence,
+)
 from .tool_drift_config import ToolDriftConfig
 from .tool_profiles import (
     ToolProfile,
@@ -1216,4 +1222,79 @@ def detect_tool_output_drift(
         )
 
     findings.sort(key=lambda f: (f.rule_id, f.step_ids[0] if f.step_ids else ""))
+    _rebind_baseline_evidence(findings, failing_run, baseline_runs or [])
+    _collapse_absent_field_evidence(findings, failing_run, baseline_runs or [])
+    finalize_findings(findings, failing_run, baseline_runs or [])
     return FindingBundle(findings=findings, ruled_out=ruled_out)
+
+
+def _collapse_absent_field_evidence(
+    findings: list[Finding],
+    failing_run: WorkflowTrace,
+    baseline_runs: list[WorkflowTrace],
+) -> None:
+    """Evidence for an *absent* field must cite the container, not a path.
+
+    Rules such as ``missing_field`` and ``possible_rename`` describe a value
+    that is not present; pointing evidence at the missing sub-path would be an
+    unresolvable reference. Collapse it to the recorded container and keep the
+    intended path in ``locator``.
+    """
+    runs = [failing_run, *baseline_runs]
+    for finding in findings:
+        for ev in [*finding.evidence, *finding.contradicting_evidence]:
+            if not ev.field_path.startswith("tool_calls[]"):
+                continue
+            target = next(
+                (
+                    r
+                    for r in runs
+                    if str(r.run_id)
+                    == str(ev.baseline_run_id or ev.run_id or failing_run.run_id)
+                ),
+                failing_run,
+            )
+            probe = ev.model_copy(deep=True)
+            try:
+                probe.field_path = index_path(target, probe.step_id, probe.field_path)
+                resolve_evidence(probe, failing_run, baseline_runs)
+            except EvidenceResolutionError:
+                ev.locator = f"absent field path: {ev.field_path}"
+                ev.field_path = "tool_calls[].raw_output"
+
+
+def _rebind_baseline_evidence(
+    findings: list[Finding],
+    failing_run: WorkflowTrace,
+    baseline_runs: list[WorkflowTrace],
+) -> None:
+    """Point profile-level contradiction evidence at a real baseline call.
+
+    Shape-change findings may note that the baseline profile was multi-shape.
+    That fact comes from learned profiles, not a single call, so the evidence
+    is rebound to a representative baseline tool call of the same tool and the
+    locator records the aggregate nature.
+    """
+    by_step = {str(tc.run_id): tc for tc in failing_run.tool_calls}
+    for finding in findings:
+        failing_tc = by_step.get(finding.step_ids[0]) if finding.step_ids else None
+        if failing_tc is None:
+            continue
+        for ev in finding.contradicting_evidence:
+            if ev.step_id != "baseline":
+                continue
+            for base in baseline_runs:
+                base_tc = next(
+                    (
+                        tc
+                        for tc in base.tool_calls
+                        if tc.tool_name == failing_tc.tool_name
+                    ),
+                    None,
+                )
+                if base_tc is None:
+                    continue
+                ev.baseline_run_id = str(base.run_id)
+                ev.step_id = str(base_tc.run_id)
+                ev.locator = "baseline profile (learned across baseline calls)"
+                break

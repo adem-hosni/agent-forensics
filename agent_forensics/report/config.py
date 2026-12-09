@@ -3,7 +3,8 @@ from pydantic import BaseModel, Field
 
 
 class ReportConfig(BaseModel):
-    schema_version: str = "1.0.0"
+    # 2.x adds run_id / baseline_run_id / locator to evidence references.
+    schema_version: str = "2.0.0"
     coverage_threshold: float = Field(
         default=0.8,
         description="Fraction of detectors that must run clean to emit the "

@@ -11,6 +11,7 @@ from typing import Any, Optional
 from ..events import LLMCall, WorkflowTrace
 from .context_config import ContextChecksConfig
 from .findings import Evidence, Finding, FindingBundle, FindingStatus
+from .refs import finalize_findings
 from .segments import Segment, count_by_category, segment_call
 
 _REDACT_RE = re.compile(
@@ -154,9 +155,10 @@ def _rule_truncation_or_dropped(
                 field_paths=["llm_calls[].prompts.messages"],
                 evidence=[
                     Evidence(
-                        step_id=s.id,
-                        field_path=f"messages[{s.index}] ({s.category})",
+                        step_id=s.call_run_id,
+                        field_path=f"prompts.messages[{s.index}]",
                         excerpt=_redact(s.content, cfg),
+                        locator=f"segment[{s.index}] ({s.category})",
                     )
                     for s in truncated[:3]
                 ],
@@ -202,8 +204,9 @@ def _rule_truncation_or_dropped(
                 evidence=[
                     Evidence(
                         step_id=step_id,
-                        field_path="messages[tool_call_id]",
+                        field_path="prompts.messages",
                         excerpt=f"orphan tool_call_id={tid}",
+                        locator=f"tool_call_id={tid}",
                     )
                     for tid in sorted(orphans)[:5]
                 ],
@@ -223,8 +226,9 @@ def _rule_truncation_or_dropped(
                 evidence=[
                     Evidence(
                         step_id=step_id,
-                        field_path="messages[tool_calls]",
+                        field_path="prompts.messages",
                         excerpt=f"missing tool_call_id={tid}",
+                        locator=f"tool_call_id={tid}",
                     )
                     for tid in sorted(unmatched)[:5]
                 ],
@@ -477,7 +481,10 @@ def _rule_stale_context(
                 field_paths=[f"prompts.messages[*].{k}"],
                 evidence=[
                     Evidence(
-                        step_id=seg_id, field_path=f"line:{k}", excerpt=f"{k}: {v}"
+                        step_id=seg_id.split("#")[0],
+                        field_path="prompts.messages",
+                        excerpt=f"{k}: {v}",
+                        locator=f"line:{k} (segment {seg_id})",
                     )
                     for v, seg_id in entries[:5]
                 ],
@@ -527,9 +534,10 @@ def _rule_stale_context(
                 field_paths=["llm_calls[].prompts.messages"],
                 evidence=[
                     Evidence(
-                        step_id=s.id,
-                        field_path=f"messages[{s.index}] ({s.category})",
+                        step_id=s.call_run_id,
+                        field_path=f"prompts.messages[{s.index}]",
                         excerpt=_redact(s.content, cfg),
+                        locator=f"segment[{s.index}] ({s.category})",
                     )
                     for s in marker_hits[:3]
                 ],
@@ -586,9 +594,10 @@ def _rule_contradictory_or_duplicate(
                 field_paths=["llm_calls[].prompts.messages"],
                 evidence=[
                     Evidence(
-                        step_id=s.id,
-                        field_path=f"messages[{s.index}] ({s.category})",
+                        step_id=s.call_run_id,
+                        field_path=f"prompts.messages[{s.index}]",
                         excerpt=_redact(s.content, cfg),
+                        locator=f"segment[{s.index}] ({s.category})",
                     )
                     for s in group[:3]
                 ],
@@ -639,9 +648,10 @@ def _rule_contradictory_or_duplicate(
                 field_paths=[f"prompts.messages[*].{key}"],
                 evidence=[
                     Evidence(
-                        step_id=sid,
-                        field_path=f"{cat}:{key}",
+                        step_id=sid.split("#")[0],
+                        field_path="prompts.messages",
                         excerpt=_redact(f"{key}={v}", cfg),
+                        locator=f"{cat}:{key} (segment {sid})",
                     )
                     for v, sid, cat in entries[:5]
                 ],
@@ -948,4 +958,5 @@ def detect_context_issues(
         )
 
     findings.sort(key=lambda f: (f.rule_id, f.step_ids[0] if f.step_ids else ""))
+    finalize_findings(findings, run)
     return FindingBundle(findings=findings, ruled_out=ruled_out)

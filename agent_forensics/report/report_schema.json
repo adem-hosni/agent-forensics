@@ -50,16 +50,25 @@
             "type": "array"
         },
         "confirmed_findings": {
-            "type": "array"
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/finding"
+            }
         },
         "suspected_hypotheses": {
             "type": "array"
         },
         "unresolved_findings": {
-            "type": "array"
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/finding"
+            }
         },
         "ruled_out_findings": {
-            "type": "array"
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/finding"
+            }
         },
         "data_gaps": {
             "type": "array"
@@ -75,6 +84,89 @@
                 "string",
                 "null"
             ]
+        }
+    },
+    "$defs": {
+        "finding": {
+            "type": "object",
+            "required": [
+                "rule_id",
+                "title",
+                "status",
+                "evidence"
+            ],
+            "properties": {
+                "rule_id": {
+                    "type": "string"
+                },
+                "title": {
+                    "type": "string"
+                },
+                "status": {
+                    "type": "string",
+                    "enum": [
+                        "CONFIRMED",
+                        "SUSPECTED",
+                        "UNRESOLVED",
+                        "RULED_OUT"
+                    ]
+                },
+                "step_ids": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "field_paths": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "evidence": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/evidence"
+                    }
+                },
+                "contradicting_evidence": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/$defs/evidence"
+                    }
+                }
+            }
+        },
+        "evidence": {
+            "type": "object",
+            "description": "A reference to one recorded value. run_id identifies the run; baseline_run_id is set for baseline-side values; field_path is index-qualified.",
+            "required": [
+                "field_path"
+            ],
+            "properties": {
+                "run_id": {
+                    "type": "string"
+                },
+                "baseline_run_id": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "step_id": {
+                    "type": "string"
+                },
+                "field_path": {
+                    "type": "string"
+                },
+                "locator": {
+                    "type": [
+                        "string",
+                        "null"
+                    ]
+                },
+                "excerpt": {}
+            }
         }
     }
 }

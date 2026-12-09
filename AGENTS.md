@@ -112,6 +112,7 @@ agent_forensics/          # importable package
 │   └── ids.py            # compute_graph_id (topology hash)
 ├── analysis/             # deterministic detectors
 │   ├── findings.py       # Finding, Evidence, FindingBundle, FindingStatus
+│   ├── refs.py           # evidence indexing, finalize, resolve
 │   ├── config.py         # AnomalyConfig (llm_response thresholds)
 │   ├── extract.py        # safe accessors over LLMCall.responses
 │   ├── finish_reasons.py # provider finish-reason normalization
@@ -170,6 +171,8 @@ trace_*.json              # recorded trace fixtures
 | `agent_forensics/events.py` | Internal trace schema | `WorkflowTrace`, `NodeExecution`, `ToolCall`, `LLMCall`, `StateSnapshot`, `ErrorRecord` | pydantic |
 | `agent_forensics/storage/store.py` | Persist and query runs | `SqlAlchemyStore.save_trace/load/list_runs/list_successful_baselines` | sqlalchemy, events, models |
 | `agent_forensics/analysis/llm_response.py` | Detect malformed/empty/blocked model output | `detect_llm_response_anomalies` | events, findings, extract |
+| `agent_forensics/analysis/findings.py` | Detector output models | `Finding`, `Evidence`, `FindingBundle`, `FindingStatus` | pydantic |
+| `agent_forensics/analysis/refs.py` | Index, finalize and resolve evidence references | `finalize_findings`, `resolve_evidence`, `index_path` | events, findings |
 | `agent_forensics/analysis/config_diff.py` | Compare failing run config to baselines | `diff_config_fingerprints` | events, findings |
 | `agent_forensics/analysis/tool_drift.py` | Flag tool-output shape/type/range changes | `detect_tool_output_drift` | events, findings, tool_profiles |
 | `agent_forensics/analysis/prompt_diff.py` | Diff assembled prompt segments vs baseline | `diff_assembled_prompts` | events, findings, segments |
@@ -211,6 +214,7 @@ trace_*.json              # recorded trace fixtures
 | `StateSnapshot` | `agent_forensics/events.py` | One checkpoint state |
 | `ErrorRecord` | `agent_forensics/events.py` | One captured error |
 | `Finding`, `FindingBundle`, `FindingStatus` | `agent_forensics/analysis/findings.py` | Detector output |
+| `Evidence` | `agent_forensics/analysis/findings.py` | Resolvable reference to one recorded value |
 | `Report`, `Hypothesis`, `RankTuple` | `agent_forensics/report/model.py` | Ranked output |
 | ORM tables | `agent_forensics/storage/models.py` | Persistence schema |
 
@@ -238,10 +242,11 @@ PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 
 ### Known gaps and open questions
 
-- Evidence references are not uniformly resolvable: `config_diff.py` emits
-  `step_id="run:<uuid>"` and `step_id="baselines:<n>"`, `prompt_diff.py` emits
-  `seg.id` (`<uuid>#<i>`), and `Evidence` has no `run_id`. `Analysis` cannot
-  resolve those strings back to a recorded record.
+- Evidence references carry `run_id` / `baseline_run_id` / indexed `field_path`
+  and are validated by `analysis/refs.py`; any detector evidence that cannot
+  resolve to a recorded value raises `EvidenceResolutionError`.
+- Report schema is `2.0.0`; `report.render.validate_json` upgrades schema-1.x
+  evidence by filling the report's run id.
 - The bound tool list per LLM call is not recorded, so the
   `llm.unknown_tool` rule always returns UNRESOLVED (`llm_response.py:489`).
 - `agent_forensics/tools.py` (`forensic_tool`, `pop_raw_output`) is never

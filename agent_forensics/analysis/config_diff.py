@@ -14,6 +14,12 @@ from ..events import LLMCall, WorkflowTrace
 from .config_diff_config import ConfigDiffConfig
 from .extract import get_primary_message
 from .findings import Evidence, Finding, FindingBundle, FindingStatus
+from .refs import (
+    EvidenceResolutionError,
+    finalize_findings,
+    index_path,
+    resolve_evidence,
+)
 
 _SECRET_RE = re.compile(
     r"api[-_]?key|token|secret|password|authorization|bearer|credential|auth",
@@ -1097,4 +1103,161 @@ def diff_config_fingerprints(
         )
 
     findings.sort(key=lambda f: (f.rule_id, f.step_ids[0] if f.step_ids else ""))
+    _normalize_refs(findings, failing, baselines)
+    finalize_findings(findings, failing, baselines)
     return FindingBundle(findings=findings, ruled_out=ruled_out)
+
+
+# ------------------------------------------------------------------ references
+
+
+def _tool_name_from_rule(rule_id: str) -> Optional[str]:
+    if ".tools." not in rule_id:
+        return None
+    return rule_id.rsplit(".", 1)[-1]
+
+
+def _root(field_path: str) -> str:
+    return field_path.split(".", 1)[0].split("[", 1)[0]
+
+
+def _pick_step(
+    run: WorkflowTrace, field_path: str, tool_name: Optional[str]
+) -> str:
+    """Pick the record id that owns ``field_path`` inside ``run``."""
+    root = _root(field_path)
+    if root == "tool_calls" or field_path.startswith("raw_output"):
+        if tool_name:
+            tc = next(
+                (t for t in run.tool_calls if t.tool_name == tool_name), None
+            )
+            if tc is not None:
+                return str(tc.run_id)
+        return str(run.tool_calls[0].run_id) if run.tool_calls else ""
+    if root == "llm_calls" or field_path.startswith(
+        ("prompts.", "responses", "llm_config.", "model_name")
+    ):
+        return str(run.llm_calls[0].run_id) if run.llm_calls else ""
+    return ""
+
+
+def _normalize_path(field_path: str) -> str:
+    if field_path.startswith("responses"):
+        return "llm_calls[].responses"
+    if field_path == "graph_topology.nodes[].id":
+        return "graph_topology.nodes"
+    if field_path == "graph_topology.edges":
+        return "graph_topology.edges"
+    return field_path
+
+
+def _container_for(field_path: str) -> str:
+    root = _root(field_path)
+    if root == "tool_calls":
+        return "tool_calls[].tool_metadata"
+    return "llm_calls[].llm_config"
+
+
+def _normalize_refs(
+    findings: list[Finding],
+    failing: WorkflowTrace,
+    baselines: list[WorkflowTrace],
+) -> None:
+    """Replace synthetic ``run:``/``baselines:`` refs with real record ids."""
+    for finding in findings:
+        tool_name = _tool_name_from_rule(finding.rule_id)
+
+        # Finding-level step ids: keep only real record ids.
+        real_steps: list[str] = []
+        for step in finding.step_ids:
+            if step.startswith(("run:", "baselines:")) or not step:
+                continue
+            if step not in real_steps:
+                real_steps.append(step)
+        if not real_steps and not finding.step_ids:
+            pass
+        elif not real_steps:
+            fallback = _pick_step(failing, "llm_calls[]", tool_name)
+            if fallback:
+                real_steps = [fallback]
+        finding.step_ids = real_steps
+
+        for ev in [*finding.evidence, *finding.contradicting_evidence]:
+            ev.field_path = _normalize_path(ev.field_path)
+            if ev.step_id.startswith("run:"):
+                ev.run_id = str(failing.run_id)
+                ev.step_id = _pick_step(failing, ev.field_path, tool_name)
+                _index_or_collapse(ev, failing, finding, baselines)
+            elif ev.step_id.startswith("baselines:"):
+                _bind_baseline(ev, finding, failing, baselines, tool_name)
+            elif ev.step_id in {str(x.run_id) for x in failing.llm_calls} | {
+                str(x.run_id) for x in failing.tool_calls
+            }:
+                ev.run_id = str(failing.run_id)
+                _index_or_collapse(ev, failing, finding, baselines)
+
+
+def _bind_baseline(
+    ev: Evidence,
+    finding: Finding,
+    failing: WorkflowTrace,
+    baselines: list[WorkflowTrace],
+    tool_name: Optional[str],
+) -> None:
+    """Bind baseline-side evidence to a real baseline record."""
+    original = ev.field_path
+    for base in baselines:
+        if tool_name and not any(t.tool_name == tool_name for t in base.tool_calls):
+            continue
+        step = _pick_step(base, original, tool_name)
+        if not step:
+            continue
+        probe = ev.model_copy(deep=True)
+        probe.baseline_run_id = str(base.run_id)
+        probe.step_id = step
+        try:
+            probe.field_path = index_path(base, step, original)
+            resolve_evidence(probe, failing, baselines)
+        except EvidenceResolutionError:
+            continue
+        ev.baseline_run_id = str(base.run_id)
+        ev.step_id = step
+        ev.field_path = probe.field_path
+        ev.locator = "baseline aggregate"
+        return
+
+    # Nothing resolved on the baseline side. For a data-gap finding, cite the
+    # baseline container honestly; otherwise the reference is a real defect.
+    if finding.status != FindingStatus.UNRESOLVED or not baselines:
+        raise EvidenceResolutionError(
+            f"baseline evidence {original!r} did not resolve on any baseline"
+        )
+    base = baselines[0]
+    step = _pick_step(base, original, tool_name)
+    ev.baseline_run_id = str(base.run_id)
+    ev.step_id = step
+    ev.locator = f"absent field path: {original}"
+    ev.field_path = _container_for(original)
+
+
+def _index_or_collapse(
+    ev: Evidence,
+    failing: WorkflowTrace,
+    finding: Finding,
+    baselines: list[WorkflowTrace],
+) -> None:
+    if not ev.step_id:
+        # Run-level path (graph_topology, final_state): must resolve as-is.
+        return
+    probe = ev.model_copy(deep=True)
+    target = failing
+    try:
+        probe.field_path = index_path(target, probe.step_id, probe.field_path)
+        resolve_evidence(probe, failing, baselines)
+        ev.field_path = probe.field_path
+    except EvidenceResolutionError:
+        if finding.status == FindingStatus.UNRESOLVED:
+            ev.locator = f"absent field path: {ev.field_path}"
+            ev.field_path = _container_for(ev.field_path)
+        else:
+            raise

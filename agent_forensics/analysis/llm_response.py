@@ -19,6 +19,7 @@ from .extract import (
 )
 from .findings import Evidence, Finding, FindingBundle, FindingStatus
 from .finish_reasons import normalize
+from .refs import finalize_findings
 
 # ---------------------------------------------------------------- helpers
 
@@ -358,7 +359,7 @@ def _rule_reasoning_budget_exhausted(
                 Evidence(step_id=_sid(call), field_path=rt_path, excerpt=rt),
                 Evidence(
                     step_id=_sid(call),
-                    field_path="llm_calls[].llm_config.max_tokens",
+                    field_path="llm_calls[].max_tokens",
                     excerpt=cap,
                 ),
                 Evidence(
@@ -405,7 +406,7 @@ def _rule_invalid_or_partial_json(
     findings: list[Finding] = []
 
     # (a) raw provider tool-call argument strings
-    for raw in get_raw_tool_argument_strings(msg):
+    for raw_index, raw in enumerate(get_raw_tool_argument_strings(msg)):
         try:
             json.loads(raw)
             continue
@@ -420,13 +421,15 @@ def _rule_invalid_or_partial_json(
                 call,
                 [
                     "llm_calls[].responses.generations[0][0].message"
-                    ".additional_kwargs.tool_calls[].function.arguments"
+                    f".additional_kwargs.tool_calls[{raw_index}]"
+                    ".function.arguments"
                 ],
                 [
                     Evidence(
                         step_id=_sid(call),
-                        field_path="llm_calls[].responses.generations[0][0].message"
-                        ".additional_kwargs.tool_calls[].function.arguments",
+                        field_path="llm_calls[].responses.generations[0][0]"
+                        f".message.additional_kwargs.tool_calls[{raw_index}]"
+                        ".function.arguments",
                         excerpt=raw[:200],
                     )
                 ],
@@ -777,4 +780,6 @@ def detect_llm_response_anomalies(
 
     findings.sort(key=_key)
     ruled_out.sort(key=lambda f: f.rule_id)
+    if trace is not None:
+        finalize_findings(findings, trace)
     return FindingBundle(findings=findings, ruled_out=ruled_out)

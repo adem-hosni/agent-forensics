@@ -35,15 +35,22 @@ def _render_hypothesis_md(h, cfg: ReportConfig) -> str:
     ]
     for ev in h.supporting_evidence[: cfg.max_hypothesis_evidence_items]:
         excerpt = _redact(str(ev.get("excerpt", "")), cfg, cfg.max_evidence_chars_md)
-        lines.append(
-            f"  - `{ev.get('rule_id')}` at steps "
-            f"`{', '.join(ev.get('step_ids') or [])}` — {excerpt}"
-        )
+        where = f"`{', '.join(ev.get('step_ids') or [])}`"
+        if ev.get("run_id"):
+            where += f" (run `{str(ev['run_id'])[:8]}`)"
+        if ev.get("locator"):
+            where += f" [{ev['locator']}]"
+        lines.append(f"  - `{ev.get('rule_id')}` at steps {where} — {excerpt}")
     if h.contradicting_evidence:
         lines.append("- **Contradicting evidence:**")
         for ev in h.contradicting_evidence:
+            where = f"step `{ev.get('step_id')}`"
+            if ev.get("baseline_run_id"):
+                where += f" in baseline `{str(ev['baseline_run_id'])[:8]}`"
+            if ev.get("locator"):
+                where += f" [{ev['locator']}]"
             lines.append(
-                f"  - `{ev.get('rule_id')}` step `{ev.get('step_id')}` — "
+                f"  - `{ev.get('rule_id')}` {where} — "
                 f"{_redact(str(ev.get('excerpt', '')), cfg, cfg.max_evidence_chars_md)}"
             )
     if h.how_to_verify:
@@ -188,5 +195,20 @@ def render_json(report: Report, config: ReportConfig | None = None) -> str:
 
 
 def validate_json(text: str) -> Report:
-    """Round-trip a rendered JSON string through the Pydantic Report model."""
-    return Report.model_validate_json(text)
+    """Round-trip a rendered JSON string through the Pydantic Report model.
+
+    Schema 1.x reports predate evidence ``run_id``; an empty ``run_id`` means
+    "the report's run", so it is filled in explicitly on load instead of
+    failing validation or being silently misread.
+    """
+    report = Report.model_validate_json(text)
+    if report.schema_version.startswith("1."):
+        for finding in [
+            *report.confirmed_findings,
+            *report.unresolved_findings,
+            *report.ruled_out_findings,
+        ]:
+            for ev in [*finding.evidence, *finding.contradicting_evidence]:
+                if not ev.run_id and not ev.baseline_run_id:
+                    ev.run_id = report.run_id
+    return report

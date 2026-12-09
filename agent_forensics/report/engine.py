@@ -191,6 +191,11 @@ def _build_hypotheses(
                 {
                     "rule_id": f.rule_id,
                     "step_ids": f.step_ids,
+                    "run_id": (f.evidence[0].run_id if f.evidence else ""),
+                    "baseline_run_id": (
+                        f.evidence[0].baseline_run_id if f.evidence else None
+                    ),
+                    "locator": (f.evidence[0].locator if f.evidence else None),
                     "excerpt": (f.evidence[0].excerpt if f.evidence else ""),
                 }
                 for f in group[: cfg.max_hypothesis_evidence_items]
@@ -199,6 +204,9 @@ def _build_hypotheses(
                 {
                     "rule_id": f.rule_id,
                     "step_id": ev.step_id,
+                    "run_id": ev.run_id,
+                    "baseline_run_id": ev.baseline_run_id,
+                    "locator": ev.locator,
                     "excerpt": ev.excerpt,
                 }
                 for f in group

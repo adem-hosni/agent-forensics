@@ -87,6 +87,8 @@ Rules:
 - No silent failures in the analysis code. Surface errors explicitly.
 - Do not add dependencies without stating why.
 - Do not add LLM calls without explicit approval.
+- Commit every change to the repository when the task or phase is complete,
+  one commit per logical change. Never push.
 
 ## 10. Codebase map (maintained by the agent)
 <!-- Agent: populate and maintain this section. Rules below. -->

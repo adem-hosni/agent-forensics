@@ -167,7 +167,9 @@ config=None, node=None)`.
 Segments both prompts (`analysis/segments.py`), aligns LLM calls, and emits
 `segment_added`, `segment_removed`, `segment_changed`,
 `segments_reordered`, `segment_counts`, `call_count_mismatch`,
-`no_paired_calls`, `low_provenance`, and `ruled_out`.
+`no_paired_calls`, `low_provenance`, and `ruled_out`. `segment_counts` is
+quantitative context only: it is emitted solely when a structural diff was
+detected, so an identical pair yields no CONFIRMED finding.
 
 ### `analysis/context_checks.py`
 
@@ -196,14 +198,19 @@ note=None) -> Report`.
 2. Resolve the anchor (`report/builders.py:resolve_anchor`): explicit LLM id,
    else the last LLM call ending before the earliest error, else the last call.
 3. Invoke every detector independently; a crash becomes `not_run`.
-4. Build a coverage matrix (`report/builders.py:build_coverage`).
+4. Build a coverage matrix (`report/builders.py:build_coverage`):
+   `coverage_percent` is the share of detectors that reached a decision
+   (a clean verdict or a hard finding); `clean_percent` is the share that
+   came back clean, and only that share counts toward elimination.
 5. Link findings into hypotheses (`link_findings`) using shared step id,
    field path, tool name, prompt segment id, or
-   truncation + invalid JSON on the same step.
+   truncation + invalid JSON on the same step. Within a group the lead
+   finding (title, category, evidence order) is chosen by detector severity,
+   then status, then rule id — see `order_group`.
 6. Rank by the tuple in `RankTuple`: `has_confirmed_in_anchor`,
    `min_steps_to_anchor`, `consumed_downstream`, `contradicting_count`,
    `novelty`, `severity_class`, then `(category, rule_id, step_id)`.
-7. Emit `no_input_fault_detected` only when coverage ≥
+7. Emit `no_input_fault_detected` only when `clean_percent` ≥
    `ReportConfig.coverage_threshold` (0.8) and no hard finding exists.
 8. `content_hash` hashes the report with `generated_at` and `content_hash`
    blanked, so identical inputs produce identical hashes.

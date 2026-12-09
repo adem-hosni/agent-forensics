@@ -356,6 +356,79 @@ def test_hypothesis_lead_is_most_severe_finding(store, monkeypatch):
     assert top.rank_tuple.severity_class == 1
 
 
+def test_confirmed_finding_not_consumed_is_confirmed_hypothesis(store, monkeypatch):
+    """A confirmed input-side fault that was not consumed downstream must be
+    reported as a CONFIRMED hypothesis, not hidden as UNRESOLVED."""
+    from agent_forensics.report import engine
+
+    for name in ("config_diff", "tool_drift", "prompt_diff", "context_checks"):
+        monkeypatch.setitem(engine.DETECTORS, name, lambda *a, **k: _clean_bundle())
+
+    def bundle(*a, **k):
+        return FindingBundle(
+            findings=[
+                Finding(
+                    rule_id="llm_response.empty_response",
+                    title="LLM response is empty",
+                    status=FindingStatus.CONFIRMED,
+                    step_ids=["S1"],
+                    field_paths=[],
+                    evidence=[
+                        Evidence(step_id="S1", field_path="responses.content", excerpt="")
+                    ],
+                    contradicting_evidence=[],
+                    how_to_verify="v",
+                )
+            ],
+            ruled_out=[],
+        )
+
+    monkeypatch.setitem(engine.DETECTORS, "llm_response", bundle)
+
+    _save_two_runs(store)
+    fail = store.list_runs(only_successful=False)[-1]
+    report = build_report(fail.run_id, store, baseline=[])
+
+    assert len(report.confirmed_hypotheses) == 1
+    assert report.confirmed_hypotheses[0].status == FindingStatus.CONFIRMED
+    assert report.suspected_hypotheses == []
+
+
+def test_suspected_never_reported_confirmed(store, monkeypatch):
+    """A finding already downgraded to SUSPECTED (consumed downstream) must
+    never surface as a CONFIRMED hypothesis."""
+    from agent_forensics.report import engine
+
+    for name in ("config_diff", "tool_drift", "prompt_diff", "context_checks"):
+        monkeypatch.setitem(engine.DETECTORS, name, lambda *a, **k: _clean_bundle())
+
+    def bundle(*a, **k):
+        return FindingBundle(
+            findings=[
+                Finding(
+                    rule_id="llm_response.empty_response",
+                    title="LLM response is empty",
+                    status=FindingStatus.SUSPECTED,
+                    step_ids=["S1"],
+                    field_paths=[],
+                    evidence=[],
+                    contradicting_evidence=[],
+                    how_to_verify="v",
+                )
+            ],
+            ruled_out=[],
+        )
+
+    monkeypatch.setitem(engine.DETECTORS, "llm_response", bundle)
+
+    _save_two_runs(store)
+    fail = store.list_runs(only_successful=False)[-1]
+    report = build_report(fail.run_id, store, baseline=[])
+
+    assert report.confirmed_hypotheses == []
+    assert all(h.status == FindingStatus.SUSPECTED for h in report.hypotheses)
+
+
 def test_missing_detector_reported_as_not_run(monkeypatch):
     from agent_forensics.report import engine
 

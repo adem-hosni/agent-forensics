@@ -128,6 +128,15 @@ def render_markdown(report: Report, config: ReportConfig | None = None) -> str:
             )
     out.append("")
 
+    out.append("## Confirmed Causes")
+    out.append("")
+    if not report.confirmed_hypotheses:
+        out.append("_none_")
+    else:
+        for h in report.confirmed_hypotheses:
+            out.append(f"- **#{h.rank}** {h.title} — {h.rank_reason}")
+    out.append("")
+
     out.append("## Suspected Causes")
     out.append("")
     if not report.suspected_hypotheses:

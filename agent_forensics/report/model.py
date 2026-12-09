@@ -86,6 +86,7 @@ class Report(BaseModel):
     coverage: CoverageMatrix
     hypotheses: list[Hypothesis]
     confirmed_findings: list[Finding]
+    confirmed_hypotheses: list[Hypothesis] = Field(default_factory=list)
     suspected_hypotheses: list[Hypothesis]
     unresolved_findings: list[Finding]
     ruled_out_findings: list[Finding]

@@ -129,6 +129,7 @@ def _hypothesis_status(
 ) -> FindingStatus:
     from .builders import is_consumed_downstream, is_in_anchor
 
+    confirmed_any = False
     for f in findings:
         # A detector may have already upgraded a CONFIRMED finding to SUSPECTED
         # (because it verified downstream consumption). Preserve that verdict.
@@ -136,10 +137,18 @@ def _hypothesis_status(
             return FindingStatus.SUSPECTED
         if f.status != FindingStatus.CONFIRMED:
             continue
+        confirmed_any = True
+        # A confirmed finding whose fault was already consumed downstream (or
+        # that lives in the anchor prompt) is consistent with, but not the
+        # demonstrated root cause: keep it SUSPECTED.
         if is_in_anchor(f, anchor, anchor_text, cfg.min_downstream_needle_len):
             return FindingStatus.SUSPECTED
         if is_consumed_downstream(f, trace, cfg.min_downstream_needle_len):
             return FindingStatus.SUSPECTED
+    # A confirmed finding that was not consumed is the directly demonstrated
+    # cause the contract allows to be reported as CONFIRMED.
+    if confirmed_any:
+        return FindingStatus.CONFIRMED
     return FindingStatus.UNRESOLVED
 
 
@@ -360,6 +369,7 @@ def build_report(
 
     confirmed = [f for f in all_findings if f.status == FindingStatus.CONFIRMED]
     unresolved = [f for f in all_findings if f.status == FindingStatus.UNRESOLVED]
+    confirmed_hyps = [h for h in hypotheses if h.status == FindingStatus.CONFIRMED]
     suspected = [h for h in hypotheses if h.status == FindingStatus.SUSPECTED]
     gaps = _build_data_gaps(all_findings)
     elimination = _build_elimination(
@@ -377,6 +387,7 @@ def build_report(
         coverage=coverage,
         hypotheses=hypotheses,
         confirmed_findings=confirmed,
+        confirmed_hypotheses=confirmed_hyps,
         suspected_hypotheses=suspected,
         unresolved_findings=unresolved,
         ruled_out_findings=all_ruled,

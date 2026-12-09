@@ -73,12 +73,13 @@ Rules:
 - Done: the trace recorder (capture, processor, storage), five deterministic
   detectors (`llm_response`, `config_diff`, `tool_drift`, `prompt_diff`,
   `context_checks`), the ranking/report layer, replayable regression cases, and
-  the faultlab benchmark.
-- Next: harden evidence references so every evidence item resolves to a
-  recorded record; see `docs/eval-report.md`.
-- Not started: framework adapters other than LangGraph; detectors for wrong tool
-  selection (class 2), behavioral wrongness (class 1), and reasoning errors
-  (class 5).
+  the faultlab benchmark. Evidence references resolve to recorded records
+  (`analysis/refs.py`), and a confirmed finding that was not consumed
+  downstream yields a `CONFIRMED` hypothesis (`Report.confirmed_hypotheses`).
+- Next: detectors for behavioral wrongness (class 1) and reasoning errors
+  (class 5); see `docs/eval-report.md`.
+- Not started: framework adapters other than LangGraph; detector for wrong tool
+  selection beyond the `unknown_tool` rule (class 2).
 
 ## 9. Conventions
 
@@ -227,8 +228,8 @@ python -m agent_forensics --help                         # exit 0
 python -m agent_forensics.faultlab.cli list              # exit 0
 python -m agent_forensics.analysis.tool_drift_cli --help # exit 0
 python -m agent_forensics.analysis.prompt_diff_cli --help# exit 0
-python -m pytest -q                                      # exit 0: 138 passed
-python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 131 passed
+python -m pytest -q                                      # exit 0: 140 passed
+python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 133 passed
 PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 .venv/Scripts/python.exe examples/complex_support_agent.py  # exit 0 (capture -> report)
 ```

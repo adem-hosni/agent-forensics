@@ -58,6 +58,9 @@
         "suspected_hypotheses": {
             "type": "array"
         },
+        "confirmed_hypotheses": {
+            "type": "array"
+        },
         "unresolved_findings": {
             "type": "array",
             "items": {

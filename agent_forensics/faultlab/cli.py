@@ -114,6 +114,12 @@ def _cmd_report(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # The benchmark report uses non-ASCII glyphs (×, →); the Windows console
+    # defaults to cp1252 and would crash on print. Force UTF-8 when possible.
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[attr-defined]
+    except (AttributeError, ValueError):
+        pass
     argv = sys.argv[1:] if argv is None else list(argv)
     p = argparse.ArgumentParser(prog="faultlab")
     sub = p.add_subparsers(dest="cmd", required=True)

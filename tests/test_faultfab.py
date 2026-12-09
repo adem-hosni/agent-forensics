@@ -73,6 +73,33 @@ def test_scenario_metrics_shape(store):
     assert not res.harness_error
 
 
+@pytest.mark.parametrize(
+    "fault_id,expected_rule",
+    [
+        ("toolsel.bad_args", "tool_args_violate_schema"),
+        ("toolsel.wrong_choice", "tool_mismatch_vs_baseline"),
+        ("behavioral.contradicts_status", "final_answer_contradicts_tool_status"),
+        ("behavioral.placeholder_answer", "final_answer_unusable"),
+    ],
+)
+def test_new_detector_faults_are_detected(fault_id, expected_rule):
+    """Each new class-2/class-1 fault must surface its expected rule end-to-end."""
+    store = SqlAlchemyStore("sqlite://")
+    baselines = [_run_one(store=store, seed=1_000_000 + i)[0] for i in range(2)]
+    fault = get_fault(fault_id)
+    res = run_scenario(
+        store=store,
+        seed=1,
+        fault=fault,
+        variant=fault.variants[0],
+        baseline_run_ids=baselines,
+    )
+    assert res.harness_error is None
+    assert res.applied is True
+    assert res.detected_rule is not None, f"{fault_id} produced no detected finding"
+    assert res.detected_rule.split(".")[-1] == expected_rule
+
+
 def test_gate_exit_logic():
     # Build a trivially-passing metrics dict
     metrics = {

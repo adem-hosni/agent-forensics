@@ -179,6 +179,10 @@ def _select(value: Any, selector: str, path: str) -> Any:
         key, want = selector.split("=", 1)
         for item in value:
             got = item.get(key) if isinstance(item, dict) else getattr(item, key, None)
+            # Recorded LangChain messages carry ``type`` (system/human/ai) rather
+            # than ``role``; a ``role=system`` selector must still resolve.
+            if got is None and key == "role" and isinstance(item, dict):
+                got = item.get("type")
             if got == want:
                 return item
         raise EvidenceResolutionError(

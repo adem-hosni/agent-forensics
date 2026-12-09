@@ -416,6 +416,102 @@ def _context_ungrounded_argument(ctx: RunContext, variant: int) -> None:
     _mutate_first_response(ctx, mutator)
 
 
+# ================================================================== Tool-selection faults
+
+
+def _tool_bad_args(ctx: RunContext, variant: int) -> None:
+    """Give a tool an argument that violates its recorded schema.
+
+    The reference script calls ``lookup_customer`` then ``get_orders``. We
+    mutate the *get_orders* call's ``limit`` (declared ``integer``) to a bool,
+    which is a schema violation but executes safely (``range(min(limit, 3))``
+    works for a bool), so the run stays healthy apart from the wrong arguments.
+    """
+    seen = {"n": 0}
+
+    def hook(msg: AIMessage) -> AIMessage:
+        if not getattr(msg, "tool_calls", None):
+            return msg
+        idx = seen["n"]
+        seen["n"] += 1
+        if idx != 1:  # second tool-calling response == get_orders
+            return msg
+        tc = msg.tool_calls[0]
+        args = dict(tc.get("args") or {})
+        args["limit"] = True if variant == 1 else False
+        _record_hit(ctx)
+        return AIMessage(
+            content=msg.content,
+            tool_calls=[{**tc, "args": args}],
+            usage_metadata=msg.usage_metadata,
+        )
+
+    ctx.model_response_hooks.append(hook)
+
+
+def _tool_wrong_choice(ctx: RunContext, variant: int) -> None:
+    """Pick a different (still valid) tool than the successful baseline.
+
+    The baseline's first call is ``lookup_customer``; this swaps it for
+    ``get_orders`` (variant 1) or ``search_kb`` (variant 2), both bound and
+    executable, so the choice diverges from the baseline at the same step.
+    """
+
+    def mutator(msg: AIMessage) -> AIMessage:
+        tcs = getattr(msg, "tool_calls", None)
+        if not tcs:
+            return msg
+        tc = tcs[0]
+        cid = (tc.get("args") or {}).get("customer_id", "C-001")
+        if variant == 1:
+            name, args = "get_orders", {"customer_id": cid, "limit": 1}
+        else:
+            name, args = "search_kb", {"query": "refund policy"}
+        _record_hit(ctx)
+        return AIMessage(
+            content=msg.content,
+            tool_calls=[{**tc, "name": name, "args": args}],
+            usage_metadata=msg.usage_metadata,
+        )
+
+    _mutate_first_response(ctx, mutator)
+
+
+# ================================================================== Behavioral faults
+
+
+def _behavioral_contradiction(ctx: RunContext, variant: int) -> None:
+    """Make the final answer contradict a status the run itself fetched."""
+    text = (
+        "The customer's account is currently suspended."
+        if variant == 1
+        else "Their most recent order is still pending."
+    )
+
+    def mutator(msg: AIMessage) -> AIMessage:
+        return AIMessage(
+            content=text,
+            tool_calls=[],
+            usage_metadata=msg.usage_metadata,
+        )
+
+    _mutate_last_response(ctx, mutator)
+
+
+def _behavioral_placeholder(ctx: RunContext, variant: int) -> None:
+    """Replace the final answer with a non-answer placeholder."""
+    text = "[no answer]" if variant == 1 else "I don't know"
+
+    def mutator(msg: AIMessage) -> AIMessage:
+        return AIMessage(
+            content=text,
+            tool_calls=[],
+            usage_metadata=msg.usage_metadata,
+        )
+
+    _mutate_last_response(ctx, mutator)
+
+
 # ================================================================== Benign
 
 
@@ -695,6 +791,52 @@ FAULTS: list[Fault] = [
         expected_status="CONFIRMED",
         variants=[_v1(_context_ungrounded_argument), _v2(_context_ungrounded_argument)],
     ),
+    # ---------------- Wrong tool selection (class 2) ----------------
+    Fault(
+        id="toolsel.bad_args",
+        family="wrong_tool_selection",
+        name="tool_args_violate_schema",
+        injection_point="model_response",
+        expected_detector="tool_selection",
+        expected_rule="tool_args_violate_schema",
+        expected_category="wrong_tool_selection",
+        expected_status="SUSPECTED",
+        variants=[_v1(_tool_bad_args), _v2(_tool_bad_args)],
+    ),
+    Fault(
+        id="toolsel.wrong_choice",
+        family="wrong_tool_selection",
+        name="tool_choice_mismatch",
+        injection_point="model_response",
+        expected_detector="tool_selection",
+        expected_rule="tool_mismatch_vs_baseline",
+        expected_category="wrong_tool_selection",
+        expected_status="SUSPECTED",
+        variants=[_v1(_tool_wrong_choice), _v2(_tool_wrong_choice)],
+    ),
+    # ---------------- Behavioral (class 1 / 5) ----------------
+    Fault(
+        id="behavioral.contradicts_status",
+        family="behavioral_failure",
+        name="answer_contradicts_fetched_status",
+        injection_point="model_response",
+        expected_detector="behavioral",
+        expected_rule="final_answer_contradicts_tool_status",
+        expected_category="behavioral_failure",
+        expected_status="SUSPECTED",
+        variants=[_v1(_behavioral_contradiction), _v2(_behavioral_contradiction)],
+    ),
+    Fault(
+        id="behavioral.placeholder_answer",
+        family="behavioral_failure",
+        name="unusable_final_answer",
+        injection_point="model_response",
+        expected_detector="behavioral",
+        expected_rule="final_answer_unusable",
+        expected_category="behavioral_failure",
+        expected_status="CONFIRMED",
+        variants=[_v1(_behavioral_placeholder), _v2(_behavioral_placeholder)],
+    ),
     # ---------------- No-input fault ----------------
     Fault(
         id="nofault.wrong_decision",
@@ -760,6 +902,8 @@ FAMILIES = [
     "tool_output_drift",
     "config_change",
     "context_problem",
+    "wrong_tool_selection",
+    "behavioral_failure",
     "no_input_fault",
     "benign",
     "combination",

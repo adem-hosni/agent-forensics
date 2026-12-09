@@ -295,10 +295,10 @@ assertions degrade to UNRESOLVED.
 
 ## Faultlab
 
-- `faultlab/faults.py` declares 24 faults × 2 variants across
+- `faultlab/faults.py` declares 28 faults × 2 variants across
   `llm_response` (6), `tool_output_drift` (6), `config_change` (5),
-  `context_problem` (4), `no_input_fault` (1), `benign` (2); `combination` is
-  declared but empty.
+  `context_problem` (4), `wrong_tool_selection` (2), `behavioral_failure` (2),
+  `no_input_fault` (1), `benign` (2); `combination` is declared but empty.
 - `faultlab/injectors.py:RunContext` + `InjectedModel` apply response/prompt
   hooks; `fake_model.py:ScriptedChatModel` is deterministic.
 - `faultlab/runner.py:run_plan` creates baselines, faulty runs, and clean

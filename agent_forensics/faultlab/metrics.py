@@ -28,8 +28,10 @@ def _matches_expected(r: dict) -> bool:
         short = lambda x: x.split(".", 1)[1] if "." in x else x
         if short(r["detected_rule"]) != short(r["expected_rule"]):
             return False
-    # Status must be at least the expected severity
-    sev = {"CONFIRMED": 2, "SUSPECTED": 3, "UNRESOLVED": 1, "RULED_OUT": 0}
+    # Status must be at least the expected severity. Order:
+    # RULED_OUT < UNRESOLVED < SUSPECTED < CONFIRMED (CONFIRMED is strongest,
+    # so a CONFIRMED detection satisfies an expected-SUSPECTED check).
+    sev = {"RULED_OUT": 0, "UNRESOLVED": 1, "SUSPECTED": 2, "CONFIRMED": 3}
     return sev.get(r["detected_status"], -1) >= sev.get(r["expected_status"], 0)
 
 
@@ -95,6 +97,8 @@ def compute(results: list[dict], baseline_fpr: int = 20) -> dict:
         prefix_map = {
             "llm": "llm_response",
             "tool": "tool_output_drift",
+            "toolsel": "wrong_tool_selection",
+            "behavioral": "behavioral_failure",
             "config": "config_change",
             "context": "context_problem",
             "nofault": "no_input_fault",

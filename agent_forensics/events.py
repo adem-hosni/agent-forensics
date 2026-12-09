@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 def _now() -> datetime:
@@ -73,10 +73,19 @@ class ToolCall(BaseModel):
     input: Any = None
     output: Any = None
     raw_output: Optional[Any] = None
+    raw_tool_output: Optional[Any] = None  # exact return value before parsing
+    parsed_output: Optional[Any] = None  # structured parse of raw_output
     model_visible_output: Optional[Any] = None
     output_type: Optional[str] = None
     tool_metadata: Dict[str, Any] = Field(default_factory=dict)
     errors: List[ErrorRecord] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _default_parsed_output(self) -> "ToolCall":
+        # Old traces (schema 1) carry only raw_output; it was already parsed.
+        if self.parsed_output is None and self.raw_output is not None:
+            self.parsed_output = self.raw_output
+        return self
 
 
 class LLMCall(BaseModel):
@@ -91,6 +100,8 @@ class LLMCall(BaseModel):
     end_time: Optional[datetime] = None
     prompts: Any = None
     responses: Any = None
+    bound_tools: List[Dict[str, Any]] = Field(default_factory=list)
+    bound_tools_source: str = "unrecorded"  # explicit | graph_tool_node | unrecorded
     token_usage: Dict[str, int] = Field(default_factory=dict)
     generation_info: Dict[str, Any] = Field(default_factory=dict)
     errors: List[ErrorRecord] = Field(default_factory=list)
@@ -110,6 +121,9 @@ class WorkflowTrace(BaseModel):
     state_history: List[StateSnapshot] = Field(default_factory=list)
     graph_topology: Dict[str, Any] = Field(default_factory=dict)
     errors: List[ErrorRecord] = Field(default_factory=list)
+    raw_events: List[Dict[str, Any]] = Field(default_factory=list)
+    state_capture_status: str = "unknown"  # ok | no_checkpointer | failed | unknown
+    state_capture_error: Optional[str] = None
     had_error: bool = False  # any error was recorded anywhere
     completed: bool = False  # NEW: graph ran to completion
     failed: bool = False  # NEW: graph terminated with an exception

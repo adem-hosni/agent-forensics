@@ -68,6 +68,10 @@ class WorkflowRun(Base):
     completed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     failed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     had_error: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    state_capture_status: Mapped[Optional[str]] = mapped_column(
+        String(32), nullable=True, default="unknown"
+    )
+    state_capture_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime, nullable=False, default=_utc_now
@@ -98,6 +102,11 @@ class WorkflowRun(Base):
         cascade="all, delete-orphan",
         order_by="ErrorRecord.ordinal",
         foreign_keys="ErrorRecord.workflow_run_id",
+    )
+    raw_events: Mapped[list["RawEvent"]] = relationship(
+        back_populates="workflow_run",
+        cascade="all, delete-orphan",
+        order_by="RawEvent.ordinal",
     )
 
     __table_args__ = (
@@ -185,6 +194,8 @@ class ToolCall(Base):
     input: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)
     output: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)
     raw_output: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)
+    raw_tool_output: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)
+    parsed_output: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)
     model_visible_output: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)
     output_type: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     tool_metadata: Mapped[dict] = mapped_column(JSONType, nullable=False, default=dict)
@@ -232,6 +243,8 @@ class LlmCall(Base):
 
     prompts: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)
     responses: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)
+    bound_tools: Mapped[Optional[list]] = mapped_column(JSONType, nullable=True)
+    bound_tools_source: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     token_usage: Mapped[dict] = mapped_column(JSONType, nullable=False, default=dict)
     generation_info: Mapped[dict] = mapped_column(
         JSONType, nullable=False, default=dict
@@ -378,4 +391,34 @@ class ErrorRecord(Base):
             "occurred_at",
         ),
         Index("ix_error_records_component", "component_kind", "component_name"),
+    )
+
+
+class RawEvent(Base):
+    """One raw callback event payload, untruncated.
+
+    Stored separately from the derived records so the raw stream stays the
+    source of truth (AGENTS.md section 4).
+    """
+
+    __tablename__ = "raw_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    workflow_run_id: Mapped[uuid.UUID] = mapped_column(
+        UUIDType,
+        ForeignKey(
+            "workflow_runs.id",
+            ondelete="CASCADE",
+            name="fk_raw_events_workflow_run_id",
+        ),
+        nullable=False,
+    )
+    ordinal: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    event_type: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    payload: Mapped[dict] = mapped_column(JSONType, nullable=False, default=dict)
+
+    workflow_run: Mapped[WorkflowRun] = relationship(back_populates="raw_events")
+
+    __table_args__ = (
+        Index("ix_raw_events_run_ordinal", "workflow_run_id", "ordinal"),
     )

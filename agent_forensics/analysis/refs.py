@@ -203,6 +203,22 @@ def _walk(value: Any, path: str) -> Any:
     return value
 
 
+def _walk_with_alias(record: Any, path: str) -> Any:
+    """Walk ``path``, accepting the flat response shape used by some traces.
+
+    Recorded ``responses`` is either the nested ChatResult dict
+    (``generations[0][0].message.*``) or the message dict itself. Evidence
+    names the nested form; a flat record resolves through the alias.
+    """
+    try:
+        return _walk(record, path)
+    except EvidenceResolutionError:
+        marker = "responses.generations[0][0].message."
+        if marker in path:
+            return _walk(record, path.replace(marker, "responses."))
+        raise
+
+
 def resolve_evidence(
     evidence: Evidence,
     trace: WorkflowTrace,
@@ -242,7 +258,7 @@ def resolve_evidence(
                 f"{path!r} points at {rec_id!r}, evidence names {evidence.step_id!r}"
             )
         rest = path.split(".", 1)[1] if "." in path else ""
-        return _walk(record, rest) if rest else record
+        return _walk_with_alias(record, rest) if rest else record
 
     if root in RUN_ROOTS:
         if root == "run_id":

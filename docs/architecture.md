@@ -54,6 +54,21 @@ Enrichment (`_enrich_tool_records`):
 - copies the model-visible `ToolMessage` (including an error status) from
   final state when the callback did not supply it.
 
+Raw data and tool values:
+- every raw callback payload is appended to `trace.raw_events` (encoded,
+  untruncated) before derivation, and persisted in the `raw_events` table;
+- `ToolCall.raw_tool_output` keeps the exact string returned before parsing,
+  `parsed_output` keeps the JSON parse, `raw_output` mirrors the parse;
+- the tool list bound to the model is recorded on every LLM call. It is
+  supplied explicitly (`LangGraphCapture(bound_tools=...)`) or discovered from
+  the graph's ToolNode (`bound_tools_source="graph_tool_node"`); the callback
+  API does not expose `bind_tools` arguments.
+
+State capture:
+- `state_capture_status` is `ok`, `no_checkpointer`, or `failed`;
+  `state_capture_error` carries the exception text. State is never silently
+  absent without a flag.
+
 State attribution (`_attach_node_states`):
 - `state_updates` comes only from `node.output` (a dict or a `Command.update`),
   never from checkpoint diffs;
@@ -74,8 +89,9 @@ Behavior:
 - token usage is read from `ChatResult`, `AIMessage.usage_metadata`, or a dict;
 - model name falls back from `serialized["name"]` to `serialized["id"][-1]`
   and to `response_metadata["model_name"]`;
-- tool outputs are classified into `output_type` and `raw_output`;
-  JSON-looking strings are parsed (documented ambiguity).
+- every raw event is appended to `trace.raw_events` before processing;
+- tool outputs are classified into `output_type`, exact `raw_tool_output`,
+  `parsed_output` and `raw_output`; JSON-looking strings are parsed.
 
 ## Storage
 
@@ -91,6 +107,7 @@ SQLAlchemy 2.0 declarative tables:
 | `llm_calls` | one LLM run | `id` = llm.run_id |
 | `state_snapshots` | checkpoint history | auto-increment |
 | `error_records` | all errors | `id` = error_id |
+| `raw_events` | raw callback payloads | auto-increment |
 | `schema_meta` | schema version | auto-increment |
 
 Child rows carry `workflow_run_id` FK (`ON DELETE CASCADE`) and `ordinal`.
@@ -108,7 +125,9 @@ The reserved `metadata` attribute is exposed as `metadata_json` in Python and
   failed, not `had_error`, ordered by start time
 - `stats()`
 
-`SCHEMA_VERSION = "1"`. No Alembic migrations are present.
+`SCHEMA_VERSION = "2"`. No Alembic; `_bootstrap` runs an additive
+`ALTER TABLE` migration from v1 for the new raw-event/tool/bound-tool/state-flag
+columns. New columns are nullable, so v1 rows load with explicit defaults.
 
 ### `agent_forensics/storage/types.py`
 

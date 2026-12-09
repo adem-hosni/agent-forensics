@@ -136,8 +136,8 @@ def _rule_shape_change(
     trace: WorkflowTrace,
     cfg: ToolDriftConfig,
 ) -> Optional[Finding]:
-    shape = _output_shape(tc.raw_output, tc.output_type)
-    fmt = _output_format_class(tc.raw_output, tc.output_type)
+    shape = _output_shape(tc.parsed_output, tc.output_type)
+    fmt = _output_format_class(tc.parsed_output, tc.output_type)
     sig = f"{shape}/{fmt}"
     if sig in profile.signature_counts:
         return None
@@ -150,11 +150,11 @@ def _rule_shape_change(
         title=f"Tool {tc.tool_name!r} top-level shape/format changed",
         status=FindingStatus.CONFIRMED,
         step_ids=[_sid(tc)],
-        field_paths=[f"tool_calls[].raw_output[shape={sig}]"],
+        field_paths=[f"tool_calls[].parsed_output[shape={sig}]"],
         evidence=[
             Evidence(
                 step_id=_sid(tc),
-                field_path="tool_calls[].raw_output",
+                field_path="tool_calls[].parsed_output",
                 excerpt=detail,
             )
         ],
@@ -162,7 +162,7 @@ def _rule_shape_change(
             [
                 Evidence(
                     step_id="baseline",
-                    field_path="tool_calls[].raw_output",
+                    field_path="tool_calls[].parsed_output",
                     excerpt=f"baseline is multi-shape: {known}",
                 )
             ]
@@ -183,9 +183,9 @@ def _rule_missing_field(
     trace: WorkflowTrace,
     cfg: ToolDriftConfig,
 ) -> list[Finding]:
-    if tc.raw_output is None:
+    if tc.parsed_output is None:
         return []
-    flat = _flatten(tc.raw_output)
+    flat = _flatten(tc.parsed_output)
     present_paths = set(flat.keys())
     findings: list[Finding] = []
     for path, stats in profile.fields.items():
@@ -203,11 +203,11 @@ def _rule_missing_field(
                 title=f"Tool {tc.tool_name!r} dropped required field {path!r}",
                 status=FindingStatus.CONFIRMED,
                 step_ids=[_sid(tc)],
-                field_paths=[f"tool_calls[].raw_output.{path}"],
+                field_paths=[f"tool_calls[].parsed_output.{path}"],
                 evidence=[
                     Evidence(
                         step_id=_sid(tc),
-                        field_path=f"tool_calls[].raw_output.{path}",
+                        field_path=f"tool_calls[].parsed_output.{path}",
                         excerpt=f"absent in this call; present in "
                         f"{stats.presence_rate*100:.1f}% of baseline calls",
                     )
@@ -229,9 +229,9 @@ def _rule_new_field(
     trace: WorkflowTrace,
     cfg: ToolDriftConfig,
 ) -> list[Finding]:
-    if tc.raw_output is None:
+    if tc.parsed_output is None:
         return []
-    flat = _flatten(tc.raw_output)
+    flat = _flatten(tc.parsed_output)
     findings: list[Finding] = []
     for path in flat.keys():
         if path.endswith(".__len__"):
@@ -247,11 +247,11 @@ def _rule_new_field(
                 title=f"Tool {tc.tool_name!r} added new field {path!r}",
                 status=FindingStatus.CONFIRMED,
                 step_ids=[_sid(tc)],
-                field_paths=[f"tool_calls[].raw_output.{path}"],
+                field_paths=[f"tool_calls[].parsed_output.{path}"],
                 evidence=[
                     Evidence(
                         step_id=_sid(tc),
-                        field_path=f"tool_calls[].raw_output.{path}",
+                        field_path=f"tool_calls[].parsed_output.{path}",
                         excerpt=_short(flat[path][0] if flat[path] else None, cfg),
                     )
                 ],
@@ -269,9 +269,9 @@ def _rule_type_change(
     trace: WorkflowTrace,
     cfg: ToolDriftConfig,
 ) -> list[Finding]:
-    if tc.raw_output is None:
+    if tc.parsed_output is None:
         return []
-    flat = _flatten(tc.raw_output)
+    flat = _flatten(tc.parsed_output)
     findings: list[Finding] = []
     for path, values in flat.items():
         if path.endswith(".__len__"):
@@ -292,11 +292,11 @@ def _rule_type_change(
                     title=f"Tool {tc.tool_name!r} field {path!r} type changed",
                     status=FindingStatus.CONFIRMED,
                     step_ids=[_sid(tc)],
-                    field_paths=[f"tool_calls[].raw_output.{path}"],
+                    field_paths=[f"tool_calls[].parsed_output.{path}"],
                     evidence=[
                         Evidence(
                             step_id=_sid(tc),
-                            field_path=f"tool_calls[].raw_output.{path}",
+                            field_path=f"tool_calls[].parsed_output.{path}",
                             # Raw value — enables exact downstream matching.
                             # The type pair is preserved in `detail`.
                             excerpt=v,
@@ -321,9 +321,9 @@ def _rule_null_change(
     trace: WorkflowTrace,
     cfg: ToolDriftConfig,
 ) -> list[Finding]:
-    if tc.raw_output is None:
+    if tc.parsed_output is None:
         return []
-    flat = _flatten(tc.raw_output)
+    flat = _flatten(tc.parsed_output)
     findings: list[Finding] = []
     for path, values in flat.items():
         if path.endswith(".__len__"):
@@ -343,11 +343,11 @@ def _rule_null_change(
                 title=f"Tool {tc.tool_name!r} field {path!r} became null",
                 status=FindingStatus.CONFIRMED,
                 step_ids=[_sid(tc)],
-                field_paths=[f"tool_calls[].raw_output.{path}"],
+                field_paths=[f"tool_calls[].parsed_output.{path}"],
                 evidence=[
                     Evidence(
                         step_id=_sid(tc),
-                        field_path=f"tool_calls[].raw_output.{path}",
+                        field_path=f"tool_calls[].parsed_output.{path}",
                         excerpt="null in this call",
                     )
                 ],
@@ -368,9 +368,9 @@ def _rule_enum_violation(
     trace: WorkflowTrace,
     cfg: ToolDriftConfig,
 ) -> list[Finding]:
-    if tc.raw_output is None:
+    if tc.parsed_output is None:
         return []
-    flat = _flatten(tc.raw_output)
+    flat = _flatten(tc.parsed_output)
     findings: list[Finding] = []
     for path, values in flat.items():
         if path.endswith(".__len__"):
@@ -392,11 +392,11 @@ def _rule_enum_violation(
                     title=f"Tool {tc.tool_name!r} field {path!r} outside known enum",
                     status=FindingStatus.CONFIRMED,
                     step_ids=[_sid(tc)],
-                    field_paths=[f"tool_calls[].raw_output.{path}"],
+                    field_paths=[f"tool_calls[].parsed_output.{path}"],
                     evidence=[
                         Evidence(
                             step_id=_sid(tc),
-                            field_path=f"tool_calls[].raw_output.{path}",
+                            field_path=f"tool_calls[].parsed_output.{path}",
                             excerpt=sv,
                         )
                     ],
@@ -420,9 +420,9 @@ def _rule_possible_rename(
     trace: WorkflowTrace,
     cfg: ToolDriftConfig,
 ) -> list[Finding]:
-    if tc.raw_output is None:
+    if tc.parsed_output is None:
         return []
-    flat = _flatten(tc.raw_output)
+    flat = _flatten(tc.parsed_output)
     present = set(flat.keys())
 
     dropped: list[str] = []
@@ -466,13 +466,13 @@ def _rule_possible_rename(
                     status=FindingStatus.SUSPECTED,
                     step_ids=[_sid(tc)],
                     field_paths=[
-                        f"tool_calls[].raw_output.{old}",
-                        f"tool_calls[].raw_output.{new}",
+                        f"tool_calls[].parsed_output.{old}",
+                        f"tool_calls[].parsed_output.{new}",
                     ],
                     evidence=[
                         Evidence(
                             step_id=_sid(tc),
-                            field_path=f"tool_calls[].raw_output.{new}",
+                            field_path=f"tool_calls[].parsed_output.{new}",
                             excerpt=_short(sample, cfg),
                         )
                     ],
@@ -511,11 +511,11 @@ def _rule_range_or_unit_shift(
     trace: WorkflowTrace,
     cfg: ToolDriftConfig,
 ) -> list[Finding]:
-    if tc.raw_output is None:
+    if tc.parsed_output is None:
         return []
     if profile.total_calls < cfg.min_calls_statistical:
         return []  # caller emits UNRESOLVED separately
-    flat = _flatten(tc.raw_output)
+    flat = _flatten(tc.parsed_output)
     findings: list[Finding] = []
     for path, values in flat.items():
         if path.endswith(".__len__"):
@@ -601,11 +601,11 @@ def _range_finding(
         title=f"Tool {tc.tool_name!r} field {path!r} is out of range",
         status=FindingStatus.CONFIRMED,
         step_ids=[_sid(tc)],
-        field_paths=[f"tool_calls[].raw_output.{path}"],
+        field_paths=[f"tool_calls[].parsed_output.{path}"],
         evidence=[
             Evidence(
                 step_id=_sid(tc),
-                field_path=f"tool_calls[].raw_output.{path}",
+                field_path=f"tool_calls[].parsed_output.{path}",
                 # Raw value — enables exact downstream matching.
                 excerpt=v,
             )
@@ -625,9 +625,9 @@ def _rule_format_change(
     trace: WorkflowTrace,
     cfg: ToolDriftConfig,
 ) -> list[Finding]:
-    if tc.raw_output is None:
+    if tc.parsed_output is None:
         return []
-    flat = _flatten(tc.raw_output)
+    flat = _flatten(tc.parsed_output)
     findings: list[Finding] = []
     for path, values in flat.items():
         if path.endswith(".__len__"):
@@ -649,11 +649,11 @@ def _rule_format_change(
                     title=f"Tool {tc.tool_name!r} field {path!r} string format changed",
                     status=FindingStatus.CONFIRMED,
                     step_ids=[_sid(tc)],
-                    field_paths=[f"tool_calls[].raw_output.{path}"],
+                    field_paths=[f"tool_calls[].parsed_output.{path}"],
                     evidence=[
                         Evidence(
                             step_id=_sid(tc),
-                            field_path=f"tool_calls[].raw_output.{path}",
+                            field_path=f"tool_calls[].parsed_output.{path}",
                             excerpt=_short(v, cfg),
                         )
                     ],
@@ -701,7 +701,7 @@ def _rule_emptiness_or_truncation(
     cfg: ToolDriftConfig,
 ) -> list[Finding]:
     findings: list[Finding] = []
-    raw = tc.raw_output
+    raw = tc.parsed_output
     if raw is None:
         # missing raw output → UNRESOLVED for this tool
         return [
@@ -710,7 +710,7 @@ def _rule_emptiness_or_truncation(
                 title=f"Tool {tc.tool_name!r} has no recorded raw output",
                 status=FindingStatus.UNRESOLVED,
                 step_ids=[_sid(tc)],
-                field_paths=["tool_calls[].raw_output"],
+                field_paths=["tool_calls[].parsed_output"],
                 evidence=[],
                 contradicting_evidence=[],
                 how_to_verify="Ensure on_tool_end runs and raw_output is serialized.",
@@ -733,11 +733,11 @@ def _rule_emptiness_or_truncation(
                     title=f"Tool {tc.tool_name!r} output is empty",
                     status=FindingStatus.CONFIRMED,
                     step_ids=[_sid(tc)],
-                    field_paths=["tool_calls[].raw_output"],
+                    field_paths=["tool_calls[].parsed_output"],
                     evidence=[
                         Evidence(
                             step_id=_sid(tc),
-                            field_path="tool_calls[].raw_output",
+                            field_path="tool_calls[].parsed_output",
                             excerpt=repr(raw),
                         )
                     ],
@@ -773,11 +773,11 @@ def _rule_emptiness_or_truncation(
                         ),
                         status=FindingStatus.CONFIRMED,
                         step_ids=[_sid(tc)],
-                        field_paths=[f"tool_calls[].raw_output.{path}"],
+                        field_paths=[f"tool_calls[].parsed_output.{path}"],
                         evidence=[
                             Evidence(
                                 step_id=_sid(tc),
-                                field_path=f"tool_calls[].raw_output.{path}",
+                                field_path=f"tool_calls[].parsed_output.{path}",
                                 excerpt=repr(v),
                             )
                         ],
@@ -853,12 +853,12 @@ def _emptiness_finding(tc: ToolCall, cfg: ToolDriftConfig, note: str) -> Finding
         title=f"Tool {tc.tool_name!r} output truncated or malformed",
         status=FindingStatus.CONFIRMED,
         step_ids=[_sid(tc)],
-        field_paths=["tool_calls[].raw_output"],
+        field_paths=["tool_calls[].parsed_output"],
         evidence=[
             Evidence(
                 step_id=_sid(tc),
-                field_path="tool_calls[].raw_output",
-                excerpt=_short(tc.raw_output, cfg),
+                field_path="tool_calls[].parsed_output",
+                excerpt=_short(tc.parsed_output, cfg),
             )
         ],
         contradicting_evidence=[],
@@ -873,11 +873,11 @@ def _rule_error_in_success(
     trace: WorkflowTrace,
     cfg: ToolDriftConfig,
 ) -> list[Finding]:
-    if tc.raw_output is None:
+    if tc.parsed_output is None:
         return []
     if profile.baseline_has_error_keys:
         return []
-    if not _contains_error(tc.raw_output, cfg):
+    if not _contains_error(tc.parsed_output, cfg):
         return []
     return [
         Finding(
@@ -885,12 +885,12 @@ def _rule_error_in_success(
             title=f"Tool {tc.tool_name!r} succeeded but output contains error-like content",
             status=FindingStatus.CONFIRMED,
             step_ids=[_sid(tc)],
-            field_paths=["tool_calls[].raw_output"],
+            field_paths=["tool_calls[].parsed_output"],
             evidence=[
                 Evidence(
                     step_id=_sid(tc),
-                    field_path="tool_calls[].raw_output",
-                    excerpt=_short(tc.raw_output, cfg),
+                    field_path="tool_calls[].parsed_output",
+                    excerpt=_short(tc.parsed_output, cfg),
                 )
             ],
             contradicting_evidence=[],
@@ -939,11 +939,11 @@ def _rule_parse_loss(
     except (json.JSONDecodeError, TypeError):
         return []
 
-    if parsed_content == tc.raw_output:
+    if parsed_content == tc.parsed_output:
         return []
 
     # Detect a real structural difference
-    differences = _structural_diff(parsed_content, tc.raw_output, "")
+    differences = _structural_diff(parsed_content, tc.parsed_output, "")
     if not differences:
         return []
 
@@ -953,11 +953,11 @@ def _rule_parse_loss(
             title=f"Tool {tc.tool_name!r} parsed output lost or coerced fields",
             status=FindingStatus.CONFIRMED,
             step_ids=[_sid(tc)],
-            field_paths=["tool_calls[].raw_output"],
+            field_paths=["tool_calls[].parsed_output"],
             evidence=[
                 Evidence(
                     step_id=_sid(tc),
-                    field_path="tool_calls[].raw_output",
+                    field_path="tool_calls[].parsed_output",
                     excerpt=_short(differences[:5], cfg),
                 )
             ],
@@ -1014,8 +1014,8 @@ def _change_point_note(
             if tc.tool_name != profile.tool_name:
                 continue
             sig = (
-                f"{_output_shape(tc.raw_output, tc.output_type)}/"
-                f"{_output_format_class(tc.raw_output, tc.output_type)}"
+                f"{_output_shape(tc.parsed_output, tc.output_type)}/"
+                f"{_output_format_class(tc.parsed_output, tc.output_type)}"
             )
             if sig in current_sigs:
                 first_seen = i
@@ -1260,7 +1260,7 @@ def _collapse_absent_field_evidence(
                 resolve_evidence(probe, failing_run, baseline_runs)
             except EvidenceResolutionError:
                 ev.locator = f"absent field path: {ev.field_path}"
-                ev.field_path = "tool_calls[].raw_output"
+                ev.field_path = "tool_calls[].parsed_output"
 
 
 def _rebind_baseline_evidence(

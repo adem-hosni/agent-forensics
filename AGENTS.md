@@ -102,7 +102,6 @@ agent_forensics/          # importable package
 ├── events.py             # all trace data models
 ├── exporters.py          # BaseExporter, JSONExporter, ConsoleExporter
 ├── utils.py              # jsonable_encoder (never raises, UTC ISO-8601)
-├── tools.py              # forensic_tool decorator for exact raw outputs
 ├── cli.py, __main__.py   # python -m agent_forensics command dispatch
 ├── workflow.py           # demo LangGraph used for manual capture tests
 ├── storage/              # SQLAlchemy persistence
@@ -195,7 +194,8 @@ trace_*.json              # recorded trace fixtures
 3. `capture.py` enriches the trace from checkpoint history and final state,
    then sets `graph_topology`, `final_output`, `completed`, and `failed`.
 4. `SqlAlchemyStore.save_trace` (`storage/store.py`) writes the trace to
-   `workflow_runs` plus child tables (`storage/models.py`).
+   `workflow_runs` plus child tables (`storage/models.py`), including raw
+   callback payloads in `raw_events`.
 5. A detector in `analysis/` consumes the trace plus optional baselines and
    returns a `FindingBundle` (`analysis/findings.py`).
 6. `build_report` (`report/engine.py`) runs all detectors, links findings via
@@ -227,8 +227,8 @@ python -m agent_forensics --help                         # exit 0
 python -m agent_forensics.faultlab.cli list              # exit 0
 python -m agent_forensics.analysis.tool_drift_cli --help # exit 0
 python -m agent_forensics.analysis.prompt_diff_cli --help# exit 0
-python -m pytest -q                                      # exit 0: 119 passed
-python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 112 passed
+python -m pytest -q                                      # exit 0: 138 passed
+python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 131 passed
 PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 .venv/Scripts/python.exe examples/complex_support_agent.py  # exit 0 (capture -> report)
 ```
@@ -247,17 +247,23 @@ PYTHONPATH=. python examples/real_world_demo.py          # exit 0
   resolve to a recorded value raises `EvidenceResolutionError`.
 - Report schema is `2.0.0`; `report.render.validate_json` upgrades schema-1.x
   evidence by filling the report's run id.
-- The bound tool list per LLM call is not recorded, so the
-  `llm.unknown_tool` rule always returns UNRESOLVED (`llm_response.py:489`).
-- `agent_forensics/tools.py` (`forensic_tool`, `pop_raw_output`) is never
-  imported; raw tool return values are not captured separately today.
+- The bound tool list is captured per LLM call from the graph's ToolNode
+  (`bound_tools_source="graph_tool_node"`), or from an explicit
+  `LangGraphCapture(bound_tools=...)`; the callback API itself does not expose
+  `bind_tools` arguments.
+- `raw_events` stores every raw callback payload untruncated; tool
+  `raw_tool_output` stores the exact string before parsing, and
+  `parsed_output` stores the JSON parse. Parsed output is JSON-only (no
+  schema-aware coercion).
 - Several detector rules deliberately emit UNRESOLVED because message ids,
   fact timestamps, retrieval metadata, and chunk metadata are not recorded.
 - `README.md` references `python -m agent_forensics.analysis.cli`, which does
   not exist in the tree.
 - Detector tests mostly build Pydantic models in code; only the top-level
   fixtures in `trace_*.json` are recorded traces.
-- No migration framework; `schema_meta.version` is `"1"` (`store.py:36`).
+- No migration framework; `schema_meta.version` is `"2"`. `_bootstrap` performs
+  an additive `ALTER TABLE` migration from v1 (new columns are nullable; old
+  rows load with explicit defaults).
 
 Deeper detail: `docs/architecture.md`.
 

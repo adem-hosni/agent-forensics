@@ -34,12 +34,14 @@ def _summarize_message(m: Any) -> Dict[str, Any]:
             "type": m.get("type"),
             "name": m.get("name"),
             "tool_call_id": m.get("tool_call_id"),
+            "content": jsonable_encoder(m.get("content")),
             "content_preview": str(m.get("content", ""))[:120],
         }
     return {
         "type": getattr(m, "type", type(m).__name__),
         "name": getattr(m, "name", None),
         "tool_call_id": getattr(m, "tool_call_id", None),
+        "content": jsonable_encoder(getattr(m, "content", None)),
         "content_preview": str(getattr(m, "content", ""))[:120],
     }
 
@@ -83,13 +85,24 @@ def _state_updates_from_output(output: Any) -> Dict[str, Any]:
                     "items": [_summarize_message(m) for m in v],
                 }
         elif isinstance(v, list):
-            updates[k] = {"operation": "set", "type": "list", "count": len(v)}
+            updates[k] = {
+                "operation": "set",
+                "type": "list",
+                "count": len(v),
+                "items": [jsonable_encoder(x) for x in v],
+            }
         elif isinstance(v, dict):
-            updates[k] = {"operation": "set", "type": "dict", "keys": list(v.keys())}
+            updates[k] = {
+                "operation": "set",
+                "type": "dict",
+                "keys": list(v.keys()),
+                "value": jsonable_encoder(v),
+            }
         else:
             updates[k] = {
                 "operation": "set",
                 "type": type(v).__name__,
+                "value": jsonable_encoder(v),
                 "value_preview": str(v)[:120],
             }
     return updates
@@ -130,10 +143,12 @@ class LangGraphCapture:
         graph: CompiledStateGraph,
         checkpointer_config: Optional[Dict[str, Any]] = None,
         raise_on_error: bool = False,
+        bound_tools: Optional[List[Dict[str, Any]]] = None,
     ):
         self.graph = graph
         self.checkpointer_config = checkpointer_config or {}
         self.raise_on_error = raise_on_error
+        self.bound_tools = bound_tools
         self.trace: Optional[WorkflowTrace] = None
 
     async def ainvoke(
@@ -148,7 +163,10 @@ class LangGraphCapture:
             start_time=_now(),
             input=jsonable_encoder(input),
         )
-        processor = EventProcessor(trace)
+        bound_tools, source = self._resolve_bound_tools()
+        processor = EventProcessor(
+            trace, bound_tools=bound_tools, bound_tools_source=source
+        )
 
         pre_run_ckpt = await self._latest_checkpoint_id()
 
@@ -167,12 +185,17 @@ class LangGraphCapture:
         trace.end_time = _now()
 
         if self.checkpointer_config:
-            await self._enrich_state(trace, processor, pre_run_ckpt)
+            err = await self._enrich_state(trace, processor, pre_run_ckpt)
+            trace.state_capture_status = "failed" if err else "ok"
+            trace.state_capture_error = err
             try:
                 final = await self.graph.aget_state(self.checkpointer_config)
                 trace.final_state = jsonable_encoder(final.values)
             except Exception as exc:
                 logger.warning("Could not retrieve final state: %s", exc)
+        else:
+            trace.state_capture_status = "no_checkpointer"
+            trace.state_capture_error = None
 
         try:
             trace.graph_topology = jsonable_encoder(self.graph.get_graph().to_json())
@@ -196,6 +219,52 @@ class LangGraphCapture:
             raise caught.with_traceback(caught.__traceback__)
 
         return trace
+
+    # ------------------------------------------------------------------
+    # Bound-tool discovery (adapter-side; analysis never inspects the graph)
+    # ------------------------------------------------------------------
+    def _resolve_bound_tools(self) -> tuple[List[Dict[str, Any]], str]:
+        """Return ``(tools, source)`` for the tools bound to the model.
+
+        The callback API does not expose ``bind_tools`` arguments. When the
+        tools are not supplied explicitly, the nearest recorded fact is the
+        graph's ToolNode, which is what agent graphs bind to the model.
+        """
+        if self.bound_tools is not None:
+            return jsonable_encoder(self.bound_tools), "explicit"
+
+        try:
+            nodes = getattr(self.graph, "nodes", {}) or {}
+        except Exception:
+            nodes = {}
+        for node in nodes.values():
+            bound = getattr(node, "bound", None)
+            tools_by_name = getattr(bound, "tools_by_name", None)
+            if not tools_by_name:
+                continue
+            tools: List[Dict[str, Any]] = []
+            for tool in tools_by_name.values():
+                schema = getattr(tool, "args_schema", None)
+                if isinstance(schema, type) and hasattr(schema, "model_json_schema"):
+                    try:
+                        schema = schema.model_json_schema()
+                    except Exception:
+                        schema = getattr(tool, "args", None)
+                elif hasattr(schema, "model_json_schema"):
+                    try:
+                        schema = schema.model_json_schema()
+                    except Exception:
+                        schema = getattr(tool, "args", None)
+                tools.append(
+                    {
+                        "name": getattr(tool, "name", None),
+                        "description": getattr(tool, "description", None),
+                        "args_schema": jsonable_encoder(schema),
+                    }
+                )
+            if tools:
+                return tools, "graph_tool_node"
+        return [], "unrecorded"
 
     # ------------------------------------------------------------------
     # Tool-record enrichment (call after final_state is available)
@@ -321,7 +390,7 @@ class LangGraphCapture:
         trace: WorkflowTrace,
         processor: EventProcessor,
         pre_run_ckpt: Optional[str],
-    ) -> None:
+    ) -> Optional[str]:
         try:
             snapshots: List[StateSnapshot] = []
             async for snap in self.graph.aget_state_history(self.checkpointer_config):
@@ -343,8 +412,10 @@ class LangGraphCapture:
             processor.set_state_history(snapshots)
             self._attach_node_states(trace, snapshots)
             self._attach_error_snapshots(trace, snapshots)
+            return None
         except Exception as exc:
             logger.warning("Could not retrieve state history: %s", exc)
+            return f"{type(exc).__name__}: {exc}"
 
     def _attach_node_states(
         self, trace: WorkflowTrace, snapshots: List[StateSnapshot]

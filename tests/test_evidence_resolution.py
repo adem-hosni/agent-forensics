@@ -207,6 +207,21 @@ def test_mismatched_index_raises():
         resolve_evidence(wrong, trace)
 
 
+def test_flat_response_shape_evidence_resolves():
+    """Some traces store `responses` as the message dict, not generations."""
+    call = _llm(content="")
+    call.responses = {
+        "content": "",
+        "tool_calls": [],
+        "additional_kwargs": {},
+        "response_metadata": {},
+        "usage_metadata": {},
+    }
+    trace = _trace(llm_calls=[call])
+    bundle = detect_llm_response_anomalies(trace, config=AnomalyConfig())
+    _assert_resolves(bundle.findings, trace)
+
+
 # ------------------------------------------------------------------ schema
 
 

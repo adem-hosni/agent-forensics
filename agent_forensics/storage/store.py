@@ -7,7 +7,7 @@ import uuid
 from contextlib import contextmanager
 from typing import Iterable, Iterator, Optional, Union
 
-from sqlalchemy import create_engine, event, func, select
+from sqlalchemy import create_engine, event, func, inspect, select, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -27,13 +27,29 @@ from .models import (
     ErrorRecord,
     LlmCall,
     NodeExecution,
+    RawEvent,
     SchemaMeta,
     StateSnapshot,
     ToolCall,
     WorkflowRun,
 )
 
-SCHEMA_VERSION = "1"
+SCHEMA_VERSION = "2"
+
+_MIGRATIONS = {
+    "workflow_runs": {
+        "state_capture_status": "VARCHAR(32)",
+        "state_capture_error": "TEXT",
+    },
+    "tool_calls": {
+        "raw_tool_output": "JSON",
+        "parsed_output": "JSON",
+    },
+    "llm_calls": {
+        "bound_tools": "JSON",
+        "bound_tools_source": "VARCHAR(32)",
+    },
+}
 
 # Enable SQLite FK enforcement (off by default in SQLite).
 @event.listens_for(Engine, "connect")
@@ -98,9 +114,37 @@ class SqlAlchemyStore:
     def _bootstrap(self) -> None:
         Base.metadata.create_all(self.engine)
         with self._session_factory() as session:
-            existing = session.scalar(select(SchemaMeta).limit(1))
+            existing = session.scalar(
+                select(SchemaMeta).order_by(SchemaMeta.id).limit(1)
+            )
             if existing is None:
                 session.add(SchemaMeta(version=SCHEMA_VERSION))
+                session.commit()
+                return
+            version = existing.version
+        if version != SCHEMA_VERSION:
+            self._migrate(version)
+
+    def _migrate(self, from_version: str) -> None:
+        """Additive migration for existing databases (no framework).
+
+        Schema 2 adds raw events, parsed/raw tool output, bound tools and the
+        state-capture flags. All new columns are nullable, so v1 rows load with
+        explicit defaults instead of failing.
+        """
+        inspector = inspect(self.engine)
+        with self.engine.begin() as conn:
+            for table, columns in _MIGRATIONS.items():
+                existing = {c["name"] for c in inspector.get_columns(table)}
+                for name, ddl in columns.items():
+                    if name not in existing:
+                        conn.execute(
+                            text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}")
+                        )
+        with self._session_factory() as session:
+            meta = session.scalar(select(SchemaMeta).order_by(SchemaMeta.id).limit(1))
+            if meta is not None:
+                meta.version = SCHEMA_VERSION
                 session.commit()
 
     @contextmanager
@@ -250,6 +294,8 @@ class SqlAlchemyStore:
             completed=trace.completed,
             failed=trace.failed,
             had_error=trace.had_error,
+            state_capture_status=trace.state_capture_status,
+            state_capture_error=trace.state_capture_error,
         )
 
         for i, n in enumerate(trace.nodes):
@@ -289,6 +335,8 @@ class SqlAlchemyStore:
                     input=jsonable_encoder(t.input),
                     output=jsonable_encoder(t.output),
                     raw_output=jsonable_encoder(t.raw_output),
+                    raw_tool_output=jsonable_encoder(t.raw_tool_output),
+                    parsed_output=jsonable_encoder(t.parsed_output),
                     model_visible_output=jsonable_encoder(t.model_visible_output),
                     output_type=t.output_type,
                     tool_metadata=jsonable_encoder(t.tool_metadata or {}),
@@ -311,6 +359,8 @@ class SqlAlchemyStore:
                     finished_at=c.end_time,
                     prompts=jsonable_encoder(c.prompts),
                     responses=jsonable_encoder(c.responses),
+                    bound_tools=jsonable_encoder(c.bound_tools or []),
+                    bound_tools_source=c.bound_tools_source,
                     token_usage=jsonable_encoder(c.token_usage or {}),
                     generation_info=jsonable_encoder(c.generation_info or {}),
                 )
@@ -328,6 +378,16 @@ class SqlAlchemyStore:
                     checkpoint_id=s.checkpoint_id,
                     checkpoint_at=s.timestamp,
                     retrieved_at=s.retrieved_at,
+                )
+            )
+
+        for i, event in enumerate(trace.raw_events):
+            run_row.raw_events.append(
+                RawEvent(
+                    workflow_run_id=trace.run_id,
+                    ordinal=i,
+                    event_type=(event or {}).get("event"),
+                    payload=jsonable_encoder(event or {}),
                 )
             )
 
@@ -431,6 +491,9 @@ class SqlAlchemyStore:
             state_history=snaps,
             graph_topology=row.graph_topology or {},
             errors=errors,
+            raw_events=[dict(e.payload or {}) for e in row.raw_events],
+            state_capture_status=row.state_capture_status or "unknown",
+            state_capture_error=row.state_capture_error,
             had_error=row.had_error,
             completed=row.completed,
             failed=row.failed,
@@ -467,6 +530,8 @@ class SqlAlchemyStore:
             input=row.input,
             output=row.output,
             raw_output=row.raw_output,
+            raw_tool_output=row.raw_tool_output,
+            parsed_output=row.parsed_output,
             model_visible_output=row.model_visible_output,
             output_type=row.output_type,
             tool_metadata=row.tool_metadata or {},
@@ -486,6 +551,8 @@ class SqlAlchemyStore:
             end_time=row.finished_at,
             prompts=row.prompts,
             responses=row.responses,
+            bound_tools=row.bound_tools or [],
+            bound_tools_source=row.bound_tools_source or "unrecorded",
             token_usage=row.token_usage or {},
             generation_info=row.generation_info or {},
             errors=[],

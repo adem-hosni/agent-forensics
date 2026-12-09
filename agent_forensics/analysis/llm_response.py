@@ -489,28 +489,56 @@ def _rule_unknown_tool_call(
     tcs = get_tool_calls(get_primary_message(call))
     if not tcs:
         return []
-    # The recorder does not persist the bound tool list per call.
-    return [
-        _make(
-            "unknown_tool_call",
-            "Bound tool list is not recorded on this LLM call",
-            FindingStatus.UNRESOLVED,
-            call,
-            ["llm_calls[].llm_config.tools"],
-            [
-                Evidence(
-                    step_id=_sid(call),
-                    field_path="llm_calls[].responses.generations[0][0].message.tool_calls",
-                    excerpt=[t.get("name") for t in tcs],
-                )
-            ],
-            "Extend the capture layer to persist the bound tool list per LLM call "
-            "(llm_config.tools), then re-run.",
-            "required field 'llm_config.tools' (bound tool list) is not captured; "
-            "cannot decide whether the called tool name is in the bound set",
-            trace,
+    bound_names = {
+        t.get("name")
+        for t in (call.bound_tools or [])
+        if isinstance(t, dict) and t.get("name")
+    }
+    if not bound_names:
+        # The recorder could not determine the bound tool list for this call.
+        return [
+            _make(
+                "unknown_tool_call",
+                "Bound tool list is not recorded on this LLM call",
+                FindingStatus.UNRESOLVED,
+                call,
+                ["llm_calls[].bound_tools"],
+                [],
+                "Extend the capture layer to persist the bound tool list per LLM "
+                "call (llm_calls[].bound_tools), then re-run.",
+                "required field 'llm_calls[].bound_tools' (bound tool list) is not "
+                "captured; cannot decide whether the called tool name is in the "
+                "bound set",
+                trace,
+            )
+        ]
+
+    findings: list[Finding] = []
+    for i, tc in enumerate(tcs):
+        name = tc.get("name")
+        if not name or name in bound_names:
+            continue
+        findings.append(
+            _make(
+                "unknown_tool_call",
+                f"Called tool {name!r} is not in the bound tool list",
+                FindingStatus.CONFIRMED,
+                call,
+                ["llm_calls[].responses"],
+                [
+                    Evidence(
+                        step_id=_sid(call),
+                        field_path="llm_calls[].responses",
+                        excerpt=name,
+                        locator=f"tool_calls[{i}].name (bound={sorted(bound_names)})",
+                    )
+                ],
+                "Compare the called tool name with llm_calls[].bound_tools.",
+                f"unknown tool {name!r}; bound={sorted(bound_names)}",
+                trace,
+            )
         )
-    ]
+    return findings
 
 
 def _msg_signature(call: LLMCall) -> Optional[tuple]:

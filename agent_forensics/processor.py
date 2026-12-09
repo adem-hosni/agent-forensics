@@ -67,15 +67,16 @@ def _classify_error(exc: Optional[BaseException]) -> str:
 
 
 def _is_empty_output(tool: ToolCall) -> bool:
+    value = tool.parsed_output if tool.parsed_output is not None else tool.raw_output
     if tool.output is None:
         return False
     if tool.output_type == "none":
         return True
-    if tool.raw_output is None and tool.output_type in ("json", "string"):
+    if value is None and tool.output_type in ("json", "string"):
         return True
-    if tool.raw_output == "" and tool.output_type in ("json", "string"):
+    if value == "" and tool.output_type in ("json", "string"):
         return True
-    if isinstance(tool.raw_output, (list, dict)) and len(tool.raw_output) == 0:
+    if isinstance(value, (list, dict)) and len(value) == 0:
         return True
     return False
 
@@ -177,12 +178,20 @@ def _build_error_record(
 
 
 class EventProcessor:
-    def __init__(self, trace: WorkflowTrace):
+    def __init__(
+        self,
+        trace: WorkflowTrace,
+        *,
+        bound_tools: Optional[List[Dict[str, Any]]] = None,
+        bound_tools_source: str = "unrecorded",
+    ):
         self.trace = trace
         self._run_stack: List[UUID] = []
         self._node_runs: Dict[UUID, NodeExecution] = {}
         self._tool_runs: Dict[UUID, ToolCall] = {}
         self._llm_runs: Dict[UUID, LLMCall] = {}
+        self._bound_tools = list(bound_tools or [])
+        self._bound_tools_source = bound_tools_source
 
     def _resolve_parent(self, event: Dict[str, Any]) -> Optional[UUID]:
         if self._run_stack:
@@ -197,6 +206,9 @@ class EventProcessor:
             self._run_stack.remove(run_id)
 
     def process_event(self, event: Dict[str, Any]) -> None:
+        # Raw payloads are the source of truth: keep every event, untruncated,
+        # before deriving records from it.
+        self.trace.raw_events.append(jsonable_encoder(event))
         try:
             self._process_event(event)
         except Exception:
@@ -357,21 +369,31 @@ class EventProcessor:
 
         if isinstance(tool.output, ToolMessage):
             content = tool.output.content
+            # Exact value before any parsing/serialization.
+            tool.raw_tool_output = (
+                content if isinstance(content, str) else jsonable_encoder(content)
+            )
             if isinstance(content, str):
                 try:
                     tool.raw_output = _json.loads(content)
+                    tool.parsed_output = tool.raw_output
                     tool.output_type = "json"
                 except (_json.JSONDecodeError, TypeError):
                     tool.raw_output = content
+                    tool.parsed_output = content
                     tool.output_type = "string"
             elif content is None:
                 tool.raw_output = None
+                tool.parsed_output = None
                 tool.output_type = "none"
             else:
                 tool.raw_output = jsonable_encoder(content)
+                tool.parsed_output = tool.raw_output
                 tool.output_type = type(content).__name__
         else:
+            tool.raw_tool_output = jsonable_encoder(tool.output)
             tool.raw_output = jsonable_encoder(tool.output)
+            tool.parsed_output = tool.raw_output
             tool.output_type = type(tool.output).__name__
 
         tool.status = "empty" if _is_empty_output(tool) else "success"
@@ -415,6 +437,8 @@ class EventProcessor:
             parent_run_id=parent,
             start_time=_now(),
             prompts=_normalize_prompts(raw_prompts),
+            bound_tools=list(self._bound_tools),
+            bound_tools_source=self._bound_tools_source,
         )
         self._llm_runs[event["run_id"]] = call
         self.trace.llm_calls.append(call)

@@ -131,7 +131,22 @@ def _counts_finding(
     f_segs: list[Segment],
     b_segs: list[Segment],
     cfg: PromptDiffConfig,
-) -> Finding:
+    diff: dict,
+) -> Optional[Finding]:
+    """Quantitative context for a *detected* prompt difference.
+
+    Returns None when the paired prompts are structurally identical: a
+    CONFIRMED finding means recorded data demonstrates a difference, so this
+    must never fire on a zero-delta comparison.
+    """
+    if not (
+        diff["added_idx"]
+        or diff["removed_idx"]
+        or diff["changed_idx"]
+        or diff["reordered"]
+    ):
+        return None
+
     f_counts = count_by_category(f_segs)
     b_counts = count_by_category(b_segs)
     categories = sorted(set(f_counts) | set(b_counts))
@@ -173,8 +188,9 @@ def _diff_findings(
     f_segs: list[Segment],
     b_segs: list[Segment],
     cfg: PromptDiffConfig,
+    diff: Optional[dict] = None,
 ) -> list[Finding]:
-    d = _segment_diff(f_segs, b_segs)
+    d = diff if diff is not None else _segment_diff(f_segs, b_segs)
     findings: list[Finding] = []
 
     if d["added_idx"]:
@@ -345,8 +361,11 @@ def diff_assembled_prompts(
     for f_call, b_call in pairs:
         f_segs = segment_call(f_call, cfg)
         b_segs = segment_call(b_call, cfg)
-        findings.append(_counts_finding(f_call, b_call, f_segs, b_segs, cfg))
-        findings.extend(_diff_findings(f_call, b_call, f_segs, b_segs, cfg))
+        diff = _segment_diff(f_segs, b_segs)
+        counts = _counts_finding(f_call, b_call, f_segs, b_segs, cfg, diff)
+        if counts is not None:
+            findings.append(counts)
+        findings.extend(_diff_findings(f_call, b_call, f_segs, b_segs, cfg, diff))
 
     # Mark low-provenance caveat as a single advisory finding.
     low_provenance = [

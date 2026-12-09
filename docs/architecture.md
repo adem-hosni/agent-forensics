@@ -258,17 +258,17 @@ python -m agent_forensics --help
 # fault catalog (verified: exit 0)
 python -m agent_forensics.faultlab.cli list
 
-# tests (verified: 107 passed, 1 failed, 1 collection error)
+# tests (verified: exit 2, faultlab collection error)
 python -m pytest -q
 
-# tests without the broken faultlab collection (verified: 1 failed, 107 passed)
+# tests without the broken faultlab collection (verified: 1 failed, 108 passed)
 python -m pytest -q --ignore=tests/test_faultfab.py
 
 # standalone detector CLIs (verified to start)
 python -m agent_forensics.analysis.tool_drift_cli --help
 python -m agent_forensics.analysis.prompt_diff_cli --help
 
-# demo (verified broken: save_trace rejects non-JSON message objects)
+# demo (verified: exits 0; bad adapter fails as intended)
 PYTHONPATH=. python examples/real_world_demo.py
 ```
 
@@ -285,18 +285,14 @@ dependency is declared.
    the installed LangGraph version: the agent node's `state_updates` is `{}`.
 3. `pyproject.toml` declares no dependencies despite runtime imports of
    `langgraph`, `langchain-core`, `sqlalchemy`, and `pydantic`.
-4. `SqlAlchemyStore.save_trace` does not run `jsonable_encoder`; traces whose
-   `final_output` / node outputs contain `HumanMessage`/`AIMessage` objects
-   fail with `TypeError: Object of type HumanMessage is not JSON serializable`.
-   The demo reproduces this on Phase 1.
-5. No migration framework; `schema_meta.version` is `"1"`.
-6. The bound tool list per LLM call is not recorded (affects cases and
+4. No migration framework; `schema_meta.version` is `"1"`.
+5. The bound tool list per LLM call is not recorded (affects cases and
    `llm.unknown_tool` evaluation).
-7. `PROJECT_STATE.md` and parts of `README.md` describe modules/commands that
+6. `PROJECT_STATE.md` and parts of `README.md` describe modules/commands that
    no longer match the tree (e.g. `agent_forensics/analysis/cli.py` does not
    exist; README's `python -m agent_forensics.analysis.cli` cannot run).
-8. Several detector rules are intentionally UNRESOLVED because the recorder
+7. Several detector rules are intentionally UNRESOLVED because the recorder
    does not persist the required data (message ids, fact timestamps, retrieval
    metadata, chunk metadata).
-9. `faultlab` has declared-but-unimplemented faults (`combination.*`,
+8. `faultlab` has declared-but-unimplemented faults (`combination.*`,
    additional benign controls) listed as TODO comments in `faults.py`.

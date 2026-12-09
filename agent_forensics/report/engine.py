@@ -26,6 +26,7 @@ from .builders import (
     finding_id,
     hypothesis_id,
     link_findings,
+    order_group,
     rank_sort_key,
     resolve_anchor,
 )
@@ -171,6 +172,7 @@ def _build_hypotheses(
 
     hypotheses: list[Hypothesis] = []
     for group in groups:
+        group = order_group(group, cfg.severity_classes)
         fids = [finding_id(f) for f in group]
         category = category_of(group[0])
         status = _hypothesis_status(group, trace, anchor, anchor_text, cfg)
@@ -221,7 +223,7 @@ def _build_elimination(
     missing = [row.detector for row in coverage.rows if row.status == "not_run"]
     eligible = (
         not has_hard_finding
-        and coverage.coverage_percent / 100.0 >= cfg.coverage_threshold
+        and coverage.clean_percent / 100.0 >= cfg.coverage_threshold
     )
     if eligible:
         msg = (
@@ -241,6 +243,7 @@ def _build_elimination(
     return Elimination(
         emitted=eligible,
         coverage_percent=coverage.coverage_percent,
+        clean_percent=coverage.clean_percent,
         coverage_threshold=cfg.coverage_threshold * 100.0,
         message=msg,
         covered_checks=covered,

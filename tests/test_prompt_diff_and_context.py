@@ -9,6 +9,7 @@ from agent_forensics.analysis.context_config import (
     PromptDiffConfig,
 )
 from agent_forensics.analysis.prompt_diff import diff_assembled_prompts
+from agent_forensics.analysis.findings import FindingStatus
 from agent_forensics.events import LLMCall, NodeExecution, ToolCall, WorkflowTrace
 
 BASE = datetime(2024, 1, 1, tzinfo=timezone.utc)
@@ -102,6 +103,13 @@ def test_prompt_diff_identical_segments_ruled_out():
     assert _by_rule(bundle, "prompt_diff.segment_added") == []
     assert _by_rule(bundle, "prompt_diff.segment_removed") == []
     assert _by_rule(bundle, "prompt_diff.segment_changed") == []
+    # No CONFIRMED finding may exist for a zero-delta comparison.
+    assert _by_rule(bundle, "prompt_diff.segment_counts") == []
+    assert not [
+        f
+        for f in bundle.findings
+        if f.status in (FindingStatus.CONFIRMED, FindingStatus.SUSPECTED)
+    ]
     assert bundle.ruled_out
 
 

@@ -213,8 +213,11 @@ async def test_routing_raises_exception():
     err = trace.errors[0]
     assert "RuntimeError" in err.error_type or "routing exploded" in err.error_message
 
-    # Agent's state_updates remain intact, not copied onto the router
+    # Agent's state_updates remain intact, not copied onto the router.
+    # LangGraph emits no on_chain_end for the agent when the router raises,
+    # so the recorder must recover the node output from on_chain_stream.
     agents = _nodes_named(trace, "agent")
+    assert agents[0].output is not None
     assert agents[0].state_updates.get("messages", {}).get("operation") == "append"
 
     # No router node should report the agent's AI message as its own update

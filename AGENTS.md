@@ -70,9 +70,15 @@ Rules:
 
 ## 8. Current status
 
-- Done: execution data capture (recorder).
-- Next: LLM-response-anomaly detector.
-- Not started: other detectors, ranking layer, report output, additional framework adapters.
+- Done: the trace recorder (capture, processor, storage), five deterministic
+  detectors (`llm_response`, `config_diff`, `tool_drift`, `prompt_diff`,
+  `context_checks`), the ranking/report layer, replayable regression cases, and
+  the faultlab benchmark.
+- Next: harden evidence references so every evidence item resolves to a
+  recorded record; see `docs/eval-report.md`.
+- Not started: framework adapters other than LangGraph; detectors for wrong tool
+  selection (class 2), behavioral wrongness (class 1), and reasoning errors
+  (class 5).
 
 ## 9. Conventions
 
@@ -104,6 +110,9 @@ agent_forensics/          # importable package
 │   └── ids.py            # compute_graph_id (topology hash)
 ├── analysis/             # deterministic detectors
 │   ├── findings.py       # Finding, Evidence, FindingBundle, FindingStatus
+│   ├── config.py         # AnomalyConfig (llm_response thresholds)
+│   ├── extract.py        # safe accessors over LLMCall.responses
+│   ├── finish_reasons.py # provider finish-reason normalization
 │   ├── llm_response.py   # response-anomaly detector
 │   ├── config_diff.py    # config fingerprint diff vs baselines
 │   ├── tool_drift.py     # tool-output drift rules
@@ -111,12 +120,16 @@ agent_forensics/          # importable package
 │   ├── prompt_diff.py    # assembled-prompt segment diff
 │   ├── context_checks.py # context-quality checks
 │   ├── segments.py       # shared prompt segmentation
+│   ├── diff_cli.py       # config-diff CLI
+│   ├── tool_drift_cli.py # tool-drift CLI
+│   ├── prompt_diff_cli.py# prompt-diff CLI
 │   └── *_config.py       # detector thresholds
 ├── report/               # evidence -> ranked hypotheses
 │   ├── engine.py         # build_report orchestration
 │   ├── builders.py       # anchor, linking, ranking, coverage
 │   ├── model.py          # Report, Hypothesis, CoverageMatrix, RankTuple
 │   ├── render.py         # markdown / JSON rendering
+│   ├── config.py         # ReportConfig
 │   └── cli.py            # report subcommand
 ├── cases/                # replayable regression cases
 │   ├── exporter.py       # export_case
@@ -124,6 +137,7 @@ agent_forensics/          # importable package
 │   ├── adapter.py        # RecordedToolStub, arg hashing
 │   ├── assertions.py     # finding/user assertions
 │   ├── scrubbing.py      # stable redaction placeholders
+│   ├── config.py         # CaseExportConfig
 │   └── validation.py     # case directory checks
 └── faultlab/             # synthetic fault benchmark
     ├── faults.py         # 24 faults x 2 variants
@@ -132,14 +146,16 @@ agent_forensics/          # importable package
     ├── reference_agent.py# deterministic ReAct reference graph
     ├── runner.py         # baselines + faulty runs
     ├── metrics.py        # detection rate, FP, Wilson CI, gate
+    ├── report.py         # benchmark report rendering
+    ├── storage.py        # ResultStore for benchmark results
     └── cli.py            # list/run/report
 
 examples/                 # capture demos (simple, LLM, mock LLM, end-to-end)
 tests/                    # pytest suite for storage, detectors, report, cases, faultlab
 docs/architecture.md      # detailed module/flow reference
-pyproject.toml            # project metadata only (no deps or tool config)
+conftest.py               # pytest collect-ignore for generated demo artifacts
+pyproject.toml            # metadata, dependencies, pytest config
 README.md                 # detector/report/usage reference (partly stale)
-PROJECT_STATE.md          # capture-layer history (stale for later layers)
 trace_*.json              # recorded trace fixtures
 ```
 
@@ -148,7 +164,7 @@ trace_*.json              # recorded trace fixtures
 | Path | Responsibility | Main public API | Depends on |
 | --- | --- | --- | --- |
 | `agent_forensics/capture.py` | Wrap a compiled graph and record it | `LangGraphCapture`, `.ainvoke`, `.invoke`, `.to_dict` | langgraph, events, processor, utils |
-| `agent_forensics/processor.py` | Convert v2 callback events into records | `EventProcessor.process_event` | events |
+| `agent_forensics/processor.py` | Convert v2 callback events into records | `EventProcessor.process_event` | events, utils, langchain-core |
 | `agent_forensics/events.py` | Internal trace schema | `WorkflowTrace`, `NodeExecution`, `ToolCall`, `LLMCall`, `StateSnapshot`, `ErrorRecord` | pydantic |
 | `agent_forensics/storage/store.py` | Persist and query runs | `SqlAlchemyStore.save_trace/load/list_runs/list_successful_baselines` | sqlalchemy, events, models |
 | `agent_forensics/analysis/llm_response.py` | Detect malformed/empty/blocked model output | `detect_llm_response_anomalies` | events, findings, extract |
@@ -168,7 +184,9 @@ trace_*.json              # recorded trace fixtures
 1. `LangGraphCapture.ainvoke` (`capture.py`) streams `graph.astream_events(version="v2")`.
 2. `EventProcessor` (`processor.py`) turns each event into `NodeExecution`,
    `ToolCall`, `LLMCall`, `StateSnapshot`, or `ErrorRecord` inside a
-   `WorkflowTrace` (`events.py`).
+   `WorkflowTrace` (`events.py`). When a superstep aborts, a completed node's
+   output is recovered from the graph's `on_chain_stream` chunk, because
+   LangGraph emits no `on_chain_end` for it.
 3. `capture.py` enriches the trace from checkpoint history and final state,
    then sets `graph_topology`, `final_output`, `completed`, and `failed`.
 4. `SqlAlchemyStore.save_trace` (`storage/store.py`) writes the trace to
@@ -203,36 +221,36 @@ python -m agent_forensics --help                         # exit 0
 python -m agent_forensics.faultlab.cli list              # exit 0
 python -m agent_forensics.analysis.tool_drift_cli --help # exit 0
 python -m agent_forensics.analysis.prompt_diff_cli --help# exit 0
-python -m pytest -q                                      # exit 2 (faultlab import error)
-python -m pytest -q --ignore=tests/test_faultfab.py      # exit 1: 111 passed, 1 failed
+python -m pytest -q                                      # exit 0: 119 passed
+python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 112 passed
 PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 .venv/Scripts/python.exe examples/complex_support_agent.py  # exit 0 (capture -> report)
 ```
 
 - Run: `python -m agent_forensics <command>` (ingest, list, show, delete,
   analyze, report, prompt-diff, profiles, diff, case).
-- Test: `python -m pytest -q --ignore=tests/test_faultfab.py`.
-- Lint: not configured. `pyproject.toml` has no lint/test tool sections and no
-  linter is installed; no lint command was verified.
+- Test: `python -m pytest -q` (119 tests; `test_faultfab.py` is included).
+- Coverage: `python -m pytest -q --cov=agent_forensics --cov-report=term`.
+- Lint: not configured. `pyproject.toml` has no lint section and no linter is
+  installed; no lint command was verified.
 
 ### Known gaps and open questions
 
-- `tests/test_faultfab.py` and `faultlab/runner.py` import top-level
-  `faultlab`, but the package is `agent_forensics.faultlab`; the full pytest
-  run fails collection and the faultlab CLI fails at run time.
-- `test_state_attribution.py::test_routing_raises_exception` fails under the
-  installed LangGraph version (`state_updates` is `{}`).
-- `pyproject.toml` lists no runtime or test dependencies despite importing
-  langgraph, langchain-core, sqlalchemy, and pydantic.
-- The bound tool list per LLM call is not recorded, so case assertions about
-  tool availability and `llm.unknown_tool` stay UNRESOLVED.
-- `README.md` references `python -m agent_forensics.analysis.cli`, which does
-  not exist in the tree.
+- Evidence references are not uniformly resolvable: `config_diff.py` emits
+  `step_id="run:<uuid>"` and `step_id="baselines:<n>"`, `prompt_diff.py` emits
+  `seg.id` (`<uuid>#<i>`), and `Evidence` has no `run_id`. `Analysis` cannot
+  resolve those strings back to a recorded record.
+- The bound tool list per LLM call is not recorded, so the
+  `llm.unknown_tool` rule always returns UNRESOLVED (`llm_response.py:489`).
+- `agent_forensics/tools.py` (`forensic_tool`, `pop_raw_output`) is never
+  imported; raw tool return values are not captured separately today.
 - Several detector rules deliberately emit UNRESOLVED because message ids,
   fact timestamps, retrieval metadata, and chunk metadata are not recorded.
-- No migration framework; `schema_meta.version` is `"1"`.
-- Declared-but-unimplemented faultlab faults are listed as TODO comments in
-  `faultlab/faults.py`.
+- `README.md` references `python -m agent_forensics.analysis.cli`, which does
+  not exist in the tree.
+- Detector tests mostly build Pydantic models in code; only the top-level
+  fixtures in `trace_*.json` are recorded traces.
+- No migration framework; `schema_meta.version` is `"1"` (`store.py:36`).
 
 Deeper detail: `docs/architecture.md`.
 

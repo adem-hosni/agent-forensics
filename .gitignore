@@ -184,3 +184,7 @@ cython_debug/
 *.db
 *.sqlite
 *.sqlite3
+
+# Generated demo artifacts (regression cases, local stores)
+examples/_demo/
+examples/_complex_demo/

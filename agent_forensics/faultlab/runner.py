@@ -17,7 +17,12 @@ from langchain_core.messages import AIMessage, HumanMessage
 from .fake_model import ScriptedChatModel
 from .faults import Fault, FaultVariant
 from .injectors import RunContext
-from .reference_agent import DEFAULT_TOOLS, build_reference_graph, healthy_script
+from .reference_agent import (
+    DEFAULT_SYSTEM_PROMPT,
+    DEFAULT_TOOLS,
+    build_reference_graph,
+    healthy_script,
+)
 
 
 @dataclass
@@ -116,11 +121,7 @@ def _run_one(
     graph = build_reference_graph(
         model,
         tools,
-        system_prompt=ctx.system_prompt_override
-        or __import__(
-            "faultlab.reference_agent",
-            fromlist=["DEFAULT_SYSTEM_PROMPT"],
-        ).DEFAULT_SYSTEM_PROMPT,
+        system_prompt=ctx.system_prompt_override or DEFAULT_SYSTEM_PROMPT,
     )
 
     thread_id = f"seed-{seed}-{uuid.uuid4().hex[:8]}"

@@ -6,11 +6,11 @@ from pathlib import Path
 import pytest
 
 from agent_forensics.storage import SqlAlchemyStore
-from faultlab.faults import FAULTS, get_fault
-from faultlab.injectors import RunContext
-from faultlab.metrics import wilson_ci, compute, gate
-from faultlab.runner import _run_one, run_scenario
-from faultlab.storage import ResultStore
+from agent_forensics.faultlab.faults import FAULTS, get_fault
+from agent_forensics.faultlab.injectors import RunContext
+from agent_forensics.faultlab.metrics import wilson_ci, compute, gate
+from agent_forensics.faultlab.runner import _run_one, run_scenario
+from agent_forensics.faultlab.storage import ResultStore
 
 
 @pytest.fixture()

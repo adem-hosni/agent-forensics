@@ -220,6 +220,8 @@ class EventProcessor:
             self._on_llm_start(event)
         elif kind in ("on_llm_end", "on_chat_model_end"):
             self._on_llm_end(event)
+        elif kind == "on_chain_stream":
+            self._on_chain_stream(event)
         elif kind == "on_chain_error":
             self._on_chain_error(event)
         elif kind == "on_tool_error":
@@ -251,6 +253,43 @@ class EventProcessor:
             return
         node.end_time = _now()
         node.output = data.get("output")
+
+    def _assign_streamed_output(self, name: str, output: Any) -> bool:
+        """Attach a node output seen only in an ``on_chain_stream`` chunk.
+
+        LangGraph emits no ``on_chain_end`` for a node when a sibling
+        routing function raises in the same superstep, but it does emit the
+        node's return value in the graph's ``on_chain_stream`` chunk. Without
+        this, a completed node's output (and every state update derived from
+        it) is silently lost on mid-superstep failures.
+        """
+        candidates = [
+            n for n in self.trace.nodes if n.name == name and n.output is None
+        ]
+        if not candidates:
+            return False
+        node = candidates[-1]
+        node.output = output
+        if node.end_time is None:
+            node.end_time = _now()
+        return True
+
+    def _on_chain_stream(self, event: Dict[str, Any]) -> None:
+        chunk = (event.get("data") or {}).get("chunk")
+        if not isinstance(chunk, dict) or not chunk:
+            return
+        node_names = {n.name for n in self.trace.nodes}
+        root_names = {n.name for n in self.trace.nodes if n.parent_run_id is None}
+        keys = set(chunk)
+        # Graph-level stream: emitted by the root chain and keyed by node name.
+        if event.get("name") in root_names and keys <= node_names:
+            for node_name, output in chunk.items():
+                self._assign_streamed_output(node_name, output)
+            return
+        # Node-level stream: the chunk is this node's return value.
+        name = event.get("name")
+        if isinstance(name, str):
+            self._assign_streamed_output(name, chunk)
 
     def _on_chain_error(self, event: Dict[str, Any]) -> None:
         self._pop(event["run_id"])

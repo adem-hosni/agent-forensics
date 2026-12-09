@@ -363,7 +363,10 @@ async def main() -> None:
         config=ReportConfig(),
         baseline=[healthy.run_id],
     )
-    print(f"  coverage     : {report.coverage.coverage_percent:.0f}%")
+    print(f"  coverage     : {report.coverage.coverage_percent:.0f}% decisive "
+          f"({report.coverage.found_count} found, "
+          f"{report.coverage.clean_count} clean, "
+          f"{report.coverage.total_count} total)")
     for row in report.coverage.rows:
         print(f"    {row.detector:16s} {row.status:10s} {row.detail}")
     print()
@@ -383,6 +386,13 @@ async def main() -> None:
     }
     assert "empty_response" in linked_rules, "empty-response finding missing from report"
     print("  empty_response finding is linked into the ranked report")
+
+    top_rules = {f.rule_id for f in report.hypotheses[0].linked_findings}
+    assert "empty_response" in top_rules, (
+        "rank 1 hypothesis should be the injected empty-response fault, "
+        f"got {report.hypotheses[0].title!r}"
+    )
+    print("  rank 1 hypothesis is anchored on the empty_response finding")
 
     banner("6. Database contents")
     runs = store.list_runs()

@@ -48,8 +48,13 @@ class InjectedModel(BaseChatModel):
         for h in self.prompt_hooks:
             msgs = h(msgs)
         result = self.base._generate(msgs, stop=stop, run_manager=run_manager, **kwargs)
-        new_gens: list[list[ChatGeneration]] = []
-        for gen_list in result.generations:
+        # langchain-core >= 1.x uses a flat list of ChatGeneration; older
+        # versions used a list of lists. Support both without changing shape.
+        gens = list(result.generations)
+        nested = bool(gens) and isinstance(gens[0], list)
+        groups = gens if nested else [gens]
+        new_groups: list[list[ChatGeneration]] = []
+        for gen_list in groups:
             out_list: list[ChatGeneration] = []
             for gen in gen_list:
                 msg = gen.message
@@ -62,8 +67,11 @@ class InjectedModel(BaseChatModel):
                         text=getattr(msg, "content", ""),
                     )
                 )
-            new_gens.append(out_list)
-        return ChatResult(generations=new_gens, llm_output=result.llm_output)
+            new_groups.append(out_list)
+        new_generations = new_groups if nested else (new_groups[0] if new_groups else [])
+        return ChatResult(
+            generations=new_generations, llm_output=result.llm_output
+        )
 
     def bind_tools(self, tools: Any, **kwargs: Any) -> "InjectedModel":
         return InjectedModel(

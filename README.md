@@ -222,14 +222,14 @@ Combines every detector's findings into one ranked report of root-cause hypothes
 ### Report sections
 
 1. **Top 3 hypotheses** — shown on the first screen.
-2. **Coverage matrix** — detector × check: found / clean / data_gap / not_run.
+2. **Coverage matrix** — detector × check: found / clean / data_gap / not_run. `coverage_percent` counts decisive detectors (found or clean); `clean_percent` counts only clean ones.
 3. **Remaining hypotheses**.
 4. **Confirmed findings** — flat list of verified facts.
 5. **Suspected causes** — hypotheses that bear on the failure anchor.
 6. **Unresolved** — missing-data and judgment-dependent cases.
 7. **Ruled out** — checks that ran and came back clean.
 8. **Data gaps** — what to capture next (grouped, each with a proposed recorder change).
-9. **Elimination hypothesis** — `no_input_fault_detected` when coverage ≥ threshold and no confirmed finding exists.
+9. **Elimination hypothesis** — `no_input_fault_detected` when `clean_percent` ≥ threshold and no confirmed finding exists.
 
 ### Status definitions
 

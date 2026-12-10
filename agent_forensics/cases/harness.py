@@ -431,7 +431,10 @@ def run_full_run_case(case_dir: Path, adapter: Callable) -> CaseResult:
         for f in bundle.findings:
             if f.status == FindingStatus.CONFIRMED:
                 failures.append(f"[post-run] {f.rule_id}: {f.title}")
-    except Exception:
-        pass
+    except Exception as exc:
+        # Surface detector crashes instead of silently passing the case.
+        failures.append(
+            f"[post-run] detector error: {type(exc).__name__}: {exc}"
+        )
 
     return CaseResult(passed=not failures, failures=failures)

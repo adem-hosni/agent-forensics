@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 from typing import Any, Callable, Optional
 
@@ -11,6 +12,8 @@ from ..analysis.findings import Finding, FindingBundle, FindingStatus
 from ..events import LLMCall, WorkflowTrace
 from .config import ReportConfig
 from .model import CoverageMatrix, CoverageRow, RankTuple
+
+logger = logging.getLogger(__name__)
 
 
 _LLM_RESPONSE_BARE_RULES = {
@@ -343,13 +346,23 @@ def is_consumed_downstream(
                     if needle in json.dumps(tc.input, default=str):
                         return True
                 except Exception:
-                    pass
+                    logger.warning(
+                        "downstream-consumption check could not serialize a tool "
+                        "input for %s; that evidence item is not checked",
+                        finding.rule_id,
+                        exc_info=True,
+                    )
         for snap in trace.state_history:
             try:
                 if needle in json.dumps(snap.values, default=str):
                     return True
             except Exception:
-                pass
+                logger.warning(
+                    "downstream-consumption check could not serialize a state "
+                    "snapshot for %s; that evidence item is not checked",
+                    finding.rule_id,
+                    exc_info=True,
+                )
     return False
 
 

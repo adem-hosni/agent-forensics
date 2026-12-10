@@ -164,6 +164,8 @@ agent_forensics/          # importable package
     └── cli.py            # list/run/report
 
 examples/                 # capture demos (simple, LLM, mock LLM, end-to-end)
+                          #   warehouse_restock_agent.py: full pipeline, fake LLM,
+                          #   silent tool-drift regression (class 4)
 tests/                    # pytest suite for storage, detectors, report, cases, faultlab
 docs/architecture.md      # detailed module/flow reference
 conftest.py               # pytest collect-ignore for generated demo artifacts
@@ -244,6 +246,7 @@ python -m pytest -q                                      # exit 0: 184 passed
 python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 173 passed
 PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 .venv/Scripts/python.exe examples/complex_support_agent.py  # exit 0 (capture -> report)
+.venv/Scripts/python.exe examples/warehouse_restock_agent.py # exit 0 (full pipeline, fake LLM)
 ```
 
 - Run: `python -m agent_forensics <command>` (ingest, list, show, delete,

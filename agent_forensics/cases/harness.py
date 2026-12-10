@@ -437,4 +437,58 @@ def run_full_run_case(case_dir: Path, adapter: Callable) -> CaseResult:
             f"[post-run] detector error: {type(exc).__name__}: {exc}"
         )
 
+    # Evaluate the profile-drift assertions the exporter pinned. Without this
+    # a full-run case would pass on the very regression it was exported for.
+    failures.extend(_check_profile_drift(case_dir, case, trace))
+
     return CaseResult(passed=not failures, failures=failures)
+
+
+def _check_profile_drift(case_dir: Path, case: dict, trace: WorkflowTrace) -> list[str]:
+    """Fail a `no_drift_against_profile` assertion when the replayed run drifts.
+
+    Only runs when the case pinned such assertions. The profiles written by
+    `export_case` live under ``<case_dir>/profiles/<tool>.json``.
+    """
+    drift_assertions = [
+        a for a in case.get("assertions", [])
+        if a.get("kind") == "no_drift_against_profile"
+    ]
+    if not drift_assertions:
+        return []
+
+    profiles_dir = case_dir / "profiles"
+    if not profiles_dir.is_dir():
+        return [
+            "[drift] case pins no_drift_against_profile assertions but "
+            f"has no profiles directory at {profiles_dir}"
+        ]
+
+    from ..analysis.tool_drift import detect_tool_output_drift
+    from ..analysis.tool_profiles import ToolProfile
+
+    profiles: dict[str, ToolProfile] = {}
+    for p in sorted(profiles_dir.glob("*.json")):
+        try:
+            body = json.loads(p.read_text())
+            profiles[body["tool_name"]] = ToolProfile.model_validate(body)
+        except Exception as exc:  # surface, do not silently pass
+            return [
+                f"[drift] failed to load profile {p.name}: "
+                f"{type(exc).__name__}: {exc}"
+            ]
+
+    try:
+        bundle = detect_tool_output_drift(trace, profiles)
+    except Exception as exc:
+        return [f"[drift] detector error: {type(exc).__name__}: {exc}"]
+
+    failures: list[str] = []
+    for f in bundle.findings:
+        if f.status not in (FindingStatus.CONFIRMED, FindingStatus.SUSPECTED):
+            continue
+        failures.append(
+            f"[drift] {f.rule_id}: {f.title} "
+            f"(tool output must match the pinned profile)"
+        )
+    return failures

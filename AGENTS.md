@@ -242,8 +242,8 @@ python -m agent_forensics --help                         # exit 0
 python -m agent_forensics.faultlab.cli list              # exit 0
 python -m agent_forensics.analysis.tool_drift_cli --help # exit 0
 python -m agent_forensics.analysis.prompt_diff_cli --help# exit 0
-python -m pytest -q                                      # exit 0: 184 passed
-python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 173 passed
+python -m pytest -q                                      # exit 0: 187 passed
+python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 176 passed
 PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 .venv/Scripts/python.exe examples/complex_support_agent.py  # exit 0 (capture -> report)
 .venv/Scripts/python.exe examples/warehouse_restock_agent.py # exit 0 (full pipeline, fake LLM)
@@ -251,7 +251,7 @@ PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 
 - Run: `python -m agent_forensics <command>` (ingest, list, show, delete,
   analyze, report, prompt-diff, profiles, diff, case).
-- Test: `python -m pytest -q` (184 tests; `test_faultfab.py` is included).
+- Test: `python -m pytest -q` (187 tests; `test_faultfab.py` is included).
 - Coverage: `python -m pytest -q --cov=<target> --cov-report=term-missing`
   per target. `--cov=agent_forensics.analysis.tool_selection` and
   `--cov=agent_forensics.analysis.behavioral` reach 99–100%. Whole-suite
@@ -280,8 +280,10 @@ PYTHONPATH=. python examples/real_world_demo.py          # exit 0
   schema-aware coercion).
 - Several detector rules deliberately emit UNRESOLVED because message ids,
   fact timestamps, retrieval metadata, and chunk metadata are not recorded.
-- `README.md` references `python -m agent_forensics.analysis.cli`, which does
-  not exist in the tree.
+- `run_full_run_case` (`cases/harness.py`) evaluates the exporter's
+  `no_drift_against_profile` assertions against the case's pinned
+  `profiles/*.json`; hard drift findings fail the replay. It still only
+  post-checks `llm_response` for decision-mode-style response assertions.
 - Detector tests mostly build Pydantic models in code; only the top-level
   fixtures in `trace_*.json` are recorded traces.
 - No migration framework; `schema_meta.version` is `"2"`. `_bootstrap` performs

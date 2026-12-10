@@ -416,32 +416,13 @@ async def main() -> None:
     good = run_full_run_case(case_dir, good_adapter)
     bad = run_full_run_case(case_dir, bad_adapter)
     print(f"  harness (good backend) : {'PASS' if good.passed else 'FAIL'}")
-    print(f"  harness (bad backend)  : {'PASS' if bad.passed else 'FAIL'}")
+    print(f"  harness (bad backend)  : {'PASS' if bad.passed else 'FAIL (expected)'}")
 
-    # The full-run harness evaluates response-level assertions only; the
-    # decisive check for this fault is the profile drift itself, so assert it
-    # directly on the replayed traces.
-    from agent_forensics.analysis.tool_drift import detect_tool_output_drift
-    from agent_forensics.analysis.tool_profiles import learn_tool_profiles
-
-    profiles = learn_tool_profiles([store.load(i) for i in baseline_ids])
-    profile_bundle = detect_tool_output_drift(regressed_rerun, profiles)
-    drift_rules = {
-        f.rule_id for f in profile_bundle.findings
-        if f.status.value in ("CONFIRMED", "SUSPECTED")
-    }
-    print(f"  drift on replay(bad)   : {sorted(drift_rules)}")
-    assert drift_rules, "replayed regressed run produced no tool_drift finding"
-    healthy_bundle = detect_tool_output_drift(healthy_rerun, profiles)
-    healthy_hard = [
-        f for f in healthy_bundle.findings
-        if f.status.value in ("CONFIRMED", "SUSPECTED")
-    ]
-    assert not healthy_hard, (
-        f"replayed healthy run unexpectedly produced hard drift findings: "
-        f"{[(f.rule_id, f.status.value) for f in healthy_hard]}"
-    )
-    print("  -> regressed replay flags drift; healthy replay is clean")
+    assert good.passed, f"healthy replay should pass: {good.failures}"
+    assert not bad.passed, "regressed replay must fail the pinned drift assertions"
+    print("  -> the case catches the regression it was exported for")
+    for f in bad.failures[:4]:
+        print(f"      {f}")
 
     banner("7. Database contents")
     stats = store.stats()

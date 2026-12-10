@@ -351,8 +351,8 @@ dependency is declared.
 5. The bound tool list per LLM call is not recorded (affects cases and
    `llm.unknown_tool` evaluation).
 6. `PROJECT_STATE.md` and parts of `README.md` describe modules/commands that
-   no longer match the tree (e.g. `agent_forensics/analysis/cli.py` does not
-   exist; README's `python -m agent_forensics.analysis.cli` cannot run).
+   may not match the tree; README's detector examples now use the real
+   `python -m agent_forensics analyze` subcommand.
 7. Several detector rules are intentionally UNRESOLVED because the recorder
    does not persist the required data (message ids, fact timestamps, retrieval
    metadata, chunk metadata).

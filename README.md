@@ -6,7 +6,7 @@ compares a failing run against successful baseline runs. Deterministic; sorted b
 
 CLI:
 
-    python -m agent_forensics.analysis.cli failing.json \\
+    python -m agent_forensics analyze --trace failing.json \\
         --detectors config_diff --baseline b1.json,b2.json,b3.json
 
     python -m agent_forensics.analysis.diff_cli run_a.json run_b.json
@@ -52,7 +52,7 @@ then flags deviations in a failing run. Pure analysis; no LLM/network calls.
     python -m agent_forensics.analysis.tool_drift_cli show profiles.json api.get
     python -m agent_forensics.analysis.tool_drift_cli export profiles.json --out pinned.json
     python -m agent_forensics.analysis.tool_drift_cli import pinned.json --out profiles.json
-    python -m agent_forensics.analysis.cli failing.json \\
+    python -m agent_forensics analyze --trace failing.json \\
         --detectors tool_drift --profiles profiles.json --baseline b1.json,b2.json
 
 ### Rules

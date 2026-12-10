@@ -6,7 +6,11 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from agent_forensics.analysis import BehavioralConfig
-from agent_forensics.analysis.behavioral import detect_final_answer_issues
+from agent_forensics.analysis.behavioral import (
+    _answer_text,
+    _indexed_path,
+    detect_final_answer_issues,
+)
 from agent_forensics.events import LLMCall, ToolCall, WorkflowTrace
 
 START = datetime(2024, 1, 1, tzinfo=timezone.utc)
@@ -204,3 +208,50 @@ def test_healthy_reference_run_is_clean():
     last = trace.llm_calls[-1]
     assert not get_tool_calls(get_primary_message(last))
     assert get_visible_text(get_primary_message(last)).strip()
+
+
+# ---- edge/coverage branches -------------------------------------------
+
+
+def test_none_trace_returns_empty_bundle():
+    b = detect_final_answer_issues(None)
+    assert b.findings == [] and b.ruled_out == []
+
+
+def test_answer_text_none_call_is_empty():
+    assert _answer_text(_trace([]), None) == ""
+
+
+def test_indexed_path_falls_back_when_step_missing():
+    assert _indexed_path(_trace([]), "nope", "llm_calls", "responses") == (
+        "llm_calls[0].responses"
+    )
+
+
+def test_call_with_no_message_yields_unusable():
+    # An LLMCall whose responses carry no message is not a terminal answer.
+    empty = LLMCall(model_name="m", provider="p", run_id=uuid4(),
+                    start_time=START, end_time=START, responses={})
+    b = detect_final_answer_issues(_trace(llm_calls=[empty]))
+    assert len(_by_rule(b, "behavioral.final_answer_unusable")) == 1
+
+
+def test_duplicate_status_fact_reported_once():
+    t1 = _tool(parsed={"status": "issued"})
+    t2 = _tool(parsed={"status": "issued"})
+    t = _trace(
+        llm_calls=[_llm(content="The refund was declined.")],
+        tool_calls=[t1, t2],
+    )
+    b = detect_final_answer_issues(t)
+    assert len(_by_rule(b, "behavioral.final_answer_contradicts_tool_status")) == 1
+
+
+def test_facts_skips_non_dict_items():
+    tool = _tool(parsed=["ignore-me", {"status": "issued"}])
+    t = _trace(
+        llm_calls=[_llm(content="The refund was declined.")],
+        tool_calls=[tool],
+    )
+    b = detect_final_answer_issues(t)
+    assert len(_by_rule(b, "behavioral.final_answer_contradicts_tool_status")) == 1

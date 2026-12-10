@@ -240,16 +240,23 @@ python -m agent_forensics --help                         # exit 0
 python -m agent_forensics.faultlab.cli list              # exit 0
 python -m agent_forensics.analysis.tool_drift_cli --help # exit 0
 python -m agent_forensics.analysis.prompt_diff_cli --help# exit 0
-python -m pytest -q                                      # exit 0: 174 passed
-python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 156 passed
+python -m pytest -q                                      # exit 0: 184 passed
+python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 173 passed
 PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 .venv/Scripts/python.exe examples/complex_support_agent.py  # exit 0 (capture -> report)
 ```
 
 - Run: `python -m agent_forensics <command>` (ingest, list, show, delete,
   analyze, report, prompt-diff, profiles, diff, case).
-- Test: `python -m pytest -q` (174 tests; `test_faultfab.py` is included).
-- Coverage: `python -m pytest -q --cov=agent_forensics --cov-report=term`.
+- Test: `python -m pytest -q` (184 tests; `test_faultfab.py` is included).
+- Coverage: `python -m pytest -q --cov=<target> --cov-report=term-missing`
+  per target. `--cov=agent_forensics.analysis.tool_selection` and
+  `--cov=agent_forensics.analysis.behavioral` reach 99–100%. Whole-suite
+  coverage that touches the SQLite store currently crashes inside SQLAlchemy's
+  C cache-key extension under coverage (`TypeError: 'InternalTraversal' object
+  is not callable`) with SQLAlchemy 2.1.10 / Python 3.13; this is an external
+  tooling incompatibility, not a test failure. Run non-DB targets with `--cov`;
+  run the full suite without it.
 - Lint: not configured. `pyproject.toml` has no lint section and no linter is
   installed; no lint command was verified.
 

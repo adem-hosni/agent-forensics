@@ -10,7 +10,10 @@ from datetime import datetime, timezone
 from uuid import uuid4
 
 from agent_forensics.analysis import ToolSelectionConfig
-from agent_forensics.analysis.tool_selection import detect_wrong_tool_selection
+from agent_forensics.analysis.tool_selection import (
+    _locate_record,
+    detect_wrong_tool_selection,
+)
 from agent_forensics.events import LLMCall, WorkflowTrace
 
 START = datetime(2024, 1, 1, tzinfo=timezone.utc)
@@ -220,3 +223,51 @@ def test_deterministic_repeat():
     assert [(f.rule_id, f.status) for f in a.findings] == [
         (f.rule_id, f.status) for f in b.findings
     ]
+
+
+# ---- edge/coverage branches -------------------------------------------
+
+
+def test_locate_record_missing_step_returns_none():
+    assert _locate_record(_trace([_call(tool_calls=[])]), "nope") is None
+
+
+def test_args_not_an_object_is_a_violation():
+    call = _call(
+        tool_calls=[{"name": "get_weather", "args": ["Paris"], "id": "c1"}],
+        bound_tools=[WEATHER],
+    )
+    b = detect_wrong_tool_selection(_trace([call]))
+    hits = _by_rule(b, "tool_selection.tool_args_violate_schema")
+    assert len(hits) == 1
+    assert "must be of type 'object'" in hits[0].detail
+
+
+def test_nameless_tool_call_is_skipped():
+    call = _call(
+        tool_calls=[
+            {"name": "", "args": {}, "id": "c0"},
+            {"name": "get_weather", "args": {}, "id": "c1"},
+        ],
+        bound_tools=[WEATHER],
+    )
+    b = detect_wrong_tool_selection(_trace([call]))
+    # only the named call is evaluated, and it violates (missing location)
+    assert len(_by_rule(b, "tool_selection.tool_args_violate_schema")) == 1
+
+
+def test_baseline_with_fewer_calls_does_not_match():
+    # Failing has 2 calls; baseline only 1. The extra failing call has no
+    # baseline counterpart, so no mismatch is reported for it.
+    baseline = _trace(
+        [_call(tool_calls=[{"name": "lookup", "args": {"q": "x"}, "id": "b1"}])]
+    )
+    failing = _trace(
+        [
+            _call(tool_calls=[{"name": "lookup", "args": {"q": "y"}, "id": "f1"}]),
+            _call(tool_calls=[{"name": "get_weather", "args": {"location": "P"},
+                                "id": "f2"}]),
+        ]
+    )
+    b = detect_wrong_tool_selection(failing, baselines=[baseline])
+    assert _by_rule(b, "tool_selection.tool_mismatch_vs_baseline") == []

@@ -18,10 +18,16 @@ def run_report_command(args) -> int:
         baselines = [s.strip() for s in args.baseline.split(",") if s.strip()]
 
     try:
+        cfg = ReportConfig()
+        required_steps_file = getattr(args, "required_steps", None)
+        if required_steps_file:
+            from ..analysis.missing_steps_config import load_required_steps
+
+            cfg.required_steps = load_required_steps(required_steps_file)
         report = build_report(
             run_id=args.run_id,
             store=store,
-            config=ReportConfig(),
+            config=cfg,
             anchor=args.step,
             baseline=baselines,
             note=args.note,

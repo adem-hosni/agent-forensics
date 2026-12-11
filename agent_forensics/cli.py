@@ -189,6 +189,25 @@ def _cmd_analyze(args) -> int:
                 config=ContextChecksConfig(),
                 step=args.step,
             )
+        elif name == "missing_steps":
+            from .analysis.missing_steps_config import (
+                MissingStepsConfig,
+                load_required_steps,
+            )
+            from .storage.ids import compute_graph_id
+
+            required = []
+            if getattr(args, "required_steps", None):
+                mapping = load_required_steps(args.required_steps)
+                gid = compute_graph_id(trace.graph_topology)
+                required = mapping.get(gid, []) if gid else []
+            bundle = DETECTORS[name](
+                trace,
+                baselines or None,
+                required=required,
+                store=store,
+                config=MissingStepsConfig(),
+            )
         else:
             bundle = DETECTORS[name](
                 trace, store=store, config=AnomalyConfig()
@@ -304,6 +323,11 @@ def main(argv: list[str] | None = None) -> int:
         "--node", default=None,
         help="Restrict prompt_diff alignment to this node name.",
     )
+    p_an.add_argument(
+        "--required-steps", default=None,
+        help="JSON file {graph_id: [tool/node, ...]} for the missing_steps "
+        "detector.",
+    )
     p_an.set_defaults(func=_cmd_analyze)
 
     # ---- report ----
@@ -317,6 +341,11 @@ def main(argv: list[str] | None = None) -> int:
     p_rep.add_argument("--baseline", default="")
     p_rep.add_argument("--note", default=None)
     p_rep.add_argument("--out", default=None)
+    p_rep.add_argument(
+        "--required-steps", default=None,
+        help="JSON file {graph_id: [tool/node, ...]} for the missing_steps "
+        "detector.",
+    )
     p_rep.add_argument(
         "--fail-on",
         choices=["confirmed", "suspected", "none"],

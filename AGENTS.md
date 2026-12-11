@@ -77,6 +77,12 @@ Rules:
   resolve to recorded records (`analysis/refs.py`), and a confirmed finding that
   was not consumed downstream yields a `CONFIRMED` hypothesis
   (`Report.confirmed_hypotheses`).
+- `llm_response` implements the full R01–R19 response-anomaly rule set:
+  truncation/limits (R01–R04), empty/refusal (R05–R06), structured output
+  (R07–R10), tool calls (R11–R15), repetition (R16–R17) and cross-call
+  consistency (R18 drift via `tool_drift`, R19 ignores-tool-error). Per-call
+  rules live in `_RULES`, within-run rules in `_RUN_RULES`; thresholds in
+  `AnomalyConfig`.
 - Next: broaden class-1/class-5 coverage beyond the bounded final-answer checks
   (detecting a fluent but wrong answer needs an oracle, i.e. an opt-in LLM
   call; see `docs/eval-report.md`).
@@ -242,7 +248,7 @@ python -m agent_forensics --help                         # exit 0
 python -m agent_forensics.faultlab.cli list              # exit 0
 python -m agent_forensics.analysis.tool_drift_cli --help # exit 0
 python -m agent_forensics.analysis.prompt_diff_cli --help# exit 0
-python -m pytest -q                                      # exit 0: 201 passed
+python -m pytest -q                                      # exit 0: 227 passed
 python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 176 passed
 PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 .venv/Scripts/python.exe examples/complex_support_agent.py  # exit 0 (capture -> report)
@@ -251,7 +257,7 @@ PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 
 - Run: `python -m agent_forensics <command>` (ingest, list, show, delete,
   analyze, report, prompt-diff, profiles, diff, case).
-- Test: `python -m pytest -q` (201 tests; `test_faultfab.py` is included).
+- Test: `python -m pytest -q` (227 tests; `test_faultfab.py` is included).
 - Coverage: `python -m pytest -q --cov=<target> --cov-report=term-missing`
   per target. `--cov=agent_forensics.analysis.tool_selection` and
   `--cov=agent_forensics.analysis.behavioral` reach 99–100%. Whole-suite
@@ -286,7 +292,7 @@ PYTHONPATH=. python examples/real_world_demo.py          # exit 0
   post-checks `llm_response` for decision-mode-style response assertions.
 - Detector tests mostly build Pydantic models in code; only the top-level
   fixtures in `trace_*.json` are recorded traces.
-- No migration framework; `schema_meta.version` is `"3"`. `_bootstrap` performs
+- No migration framework; `schema_meta.version` is `"4"`. `_bootstrap` performs
   an additive `ALTER TABLE` migration from v1 (new columns are nullable; old
   rows load with explicit defaults).
 - Accepted capture limits (not bugs, by design): a node calling an LLM/HTTP
@@ -308,4 +314,5 @@ Deeper detail: `docs/architecture.md`.
 
 - Write only what you verified by reading the code. Do not infer or guess. If unsure, put it under "Known gaps and open questions."
 - Use real file paths.
+
 

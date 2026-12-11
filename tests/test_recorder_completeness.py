@@ -276,4 +276,4 @@ def test_schema_v1_database_is_migrated():
     assert "incomplete" in columns
     with engine.connect() as conn:
         version = conn.execute(text("SELECT version FROM schema_meta")).scalar()
-    assert version == SCHEMA_VERSION == "3"
+    assert version == SCHEMA_VERSION == "4"

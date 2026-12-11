@@ -508,6 +508,8 @@ class LangGraphCapture:
         pre_run_ckpt: Optional[str],
     ) -> Optional[str]:
         try:
+            # A run that began from an existing checkpoint is a resume.
+            trace.resumed_from_checkpoint = pre_run_ckpt
             snapshots: List[StateSnapshot] = []
             async for snap in self.graph.aget_state_history(self.checkpointer_config):
                 ckpt_id = (

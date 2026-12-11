@@ -44,6 +44,18 @@ class StateSnapshot(BaseModel):
     retrieved_at: datetime = Field(default_factory=_now)
 
 
+class InterruptRecord(BaseModel):
+    """One ``interrupt()`` raised by the graph during the run (1.10)."""
+
+    interrupt_id: Optional[str] = None
+    value: Any = None
+    node_name: Optional[str] = None
+    run_id: Optional[UUID] = None
+    checkpoint_id: Optional[str] = None
+    step: Optional[int] = None
+    captured_at: datetime = Field(default_factory=_now)
+
+
 class NodeExecution(BaseModel):
     name: str
     run_id: UUID
@@ -146,6 +158,8 @@ class WorkflowTrace(BaseModel):
     tool_calls: List[ToolCall] = Field(default_factory=list)
     llm_calls: List[LLMCall] = Field(default_factory=list)
     state_history: List[StateSnapshot] = Field(default_factory=list)
+    interrupts: List[InterruptRecord] = Field(default_factory=list)
+    resumed_from_checkpoint: Optional[str] = None  # checkpoint id this run resumed
     graph_topology: Dict[str, Any] = Field(default_factory=dict)
     errors: List[ErrorRecord] = Field(default_factory=list)
     raw_events: List[Dict[str, Any]] = Field(default_factory=list)

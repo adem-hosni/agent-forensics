@@ -11,6 +11,7 @@ from langchain_core.messages import ToolMessage
 
 from .events import (
     ErrorRecord,
+    InterruptRecord,
     LLMCall,
     NodeExecution,
     StateSnapshot,
@@ -407,6 +408,9 @@ class EventProcessor:
         chunk = (event.get("data") or {}).get("chunk")
         if not isinstance(chunk, dict) or not chunk:
             return
+        # Interrupts arrive as an ``__interrupt__`` key in the graph chunk.
+        if "__interrupt__" in chunk:
+            self._capture_interrupts(event, chunk["__interrupt__"])
         node_names = {n.name for n in self.trace.nodes}
         root_names = {n.name for n in self.trace.nodes if n.parent_run_id is None}
         keys = set(chunk)
@@ -419,6 +423,26 @@ class EventProcessor:
         name = event.get("name")
         if isinstance(name, str):
             self._assign_streamed_output(name, chunk)
+
+    def _capture_interrupts(self, event: Dict[str, Any], payload: Any) -> None:
+        items = payload if isinstance(payload, (list, tuple)) else [payload]
+        for item in items:
+            if isinstance(item, dict):
+                iid = item.get("id")
+                value = item.get("value")
+            else:
+                iid = getattr(item, "id", None)
+                value = getattr(item, "value", None)
+            captured, redacted, truncated = self._capture(value)
+            self.trace.interrupts.append(
+                InterruptRecord(
+                    interrupt_id=str(iid) if iid is not None else None,
+                    value=captured,
+                    node_name=event.get("name"),
+                    run_id=event.get("run_id"),
+                    captured_at=_now(),
+                )
+            )
 
     def _on_chain_error(self, event: Dict[str, Any]) -> None:
         self._pop(event["run_id"])

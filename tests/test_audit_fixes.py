@@ -327,3 +327,68 @@ def test_http_status_captured_from_tool_output():
          "metadata": {}, "tags": []}
     )
     assert trace.tool_calls[0].http_status == 429
+
+
+# ---------------------------------------------------------------- interrupt / resume
+def test_interrupt_captured_and_round_trips():
+    import anyio
+    from typing import TypedDict
+    from langgraph.graph import START, END
+    from langgraph.types import interrupt
+
+    class S(TypedDict):
+        value: str
+
+    def ask(state):
+        ans = interrupt({"q": "approve?", "amount": 42})
+        return {"value": ans}
+
+    g = StateGraph(S)
+    g.add_node("ask", ask)
+    g.add_edge(START, "ask")
+    g.add_edge("ask", END)
+    comp = g.compile(checkpointer=MemorySaver())
+    cfg = {"configurable": {"thread_id": "int-test"}}
+
+    async def run():
+        cap = LangGraphCapture(comp, checkpointer_config=cfg)
+        return await cap.ainvoke({"value": "x"}, config=cfg)
+
+    trace = anyio.run(run)
+    assert len(trace.interrupts) == 1
+    assert trace.interrupts[0].value == {"q": "approve?", "amount": 42}
+
+    store = SqlAlchemyStore("sqlite://")
+    store.save_trace(trace)
+    loaded = store.load(trace.run_id)
+    assert loaded.interrupts[0].value == {"q": "approve?", "amount": 42}
+
+
+def test_resumed_run_records_checkpoint():
+    import anyio
+    from typing import TypedDict
+    from langgraph.graph import START, END
+    from langgraph.types import interrupt, Command
+
+    class S(TypedDict):
+        value: str
+
+    def ask(state):
+        ans = interrupt({"q": "approve?"})
+        return {"value": ans}
+
+    g = StateGraph(S)
+    g.add_node("ask", ask)
+    g.add_edge(START, "ask")
+    g.add_edge("ask", END)
+    comp = g.compile(checkpointer=MemorySaver())
+    cfg = {"configurable": {"thread_id": "resume-test"}}
+
+    async def run():
+        cap1 = LangGraphCapture(comp, checkpointer_config=cfg)
+        await cap1.ainvoke({"value": "x"}, config=cfg)
+        cap2 = LangGraphCapture(comp, checkpointer_config=cfg)
+        return await cap2.ainvoke(Command(resume="yes"), config=cfg)
+
+    trace2 = anyio.run(run)
+    assert trace2.resumed_from_checkpoint is not None

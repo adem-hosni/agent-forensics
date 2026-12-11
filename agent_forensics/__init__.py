@@ -1,6 +1,7 @@
 from .capture import LangGraphCapture
 from .events import (
     ErrorRecord,
+    InterruptRecord,
     LLMCall,
     NodeExecution,
     StateSnapshot,
@@ -16,6 +17,7 @@ __all__ = [
     "ToolCall",
     "LLMCall",
     "StateSnapshot",
+    "InterruptRecord",
     "ErrorRecord",
     "JSONExporter",
     "ConsoleExporter",

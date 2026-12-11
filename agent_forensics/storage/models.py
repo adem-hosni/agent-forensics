@@ -62,6 +62,10 @@ class WorkflowRun(Base):
     final_output: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)
     output: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)
     graph_topology: Mapped[dict] = mapped_column(JSONType, nullable=False, default=dict)
+    interrupts: Mapped[list] = mapped_column(JSONType, nullable=False, default=list)
+    resumed_from_checkpoint: Mapped[Optional[str]] = mapped_column(
+        String(255), nullable=True
+    )
 
     started_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
     finished_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)

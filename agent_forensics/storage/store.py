@@ -14,6 +14,7 @@ from sqlalchemy.pool import StaticPool
 
 from ..events import (
     ErrorRecord as ErrorRecordModel,
+    InterruptRecord as InterruptRecordModel,
     LLMCall as LLMCallModel,
     NodeExecution as NodeExecutionModel,
     StateSnapshot as StateSnapshotModel,
@@ -45,6 +46,8 @@ _MIGRATIONS = {
         "gap_reason": "TEXT",
         "redacted": "BOOLEAN NOT NULL DEFAULT 0",
         "truncated": "BOOLEAN NOT NULL DEFAULT 0",
+        "interrupts": "JSON",
+        "resumed_from_checkpoint": "VARCHAR(255)",
     },
     "node_executions": {
         "seq": "INTEGER",
@@ -337,6 +340,8 @@ class SqlAlchemyStore:
             final_output=jsonable_encoder(trace.final_output),
             output=jsonable_encoder(trace.output),
             graph_topology=jsonable_encoder(trace.graph_topology or {}),
+            interrupts=jsonable_encoder(trace.interrupts or []),
+            resumed_from_checkpoint=trace.resumed_from_checkpoint,
             started_at=trace.start_time,
             finished_at=trace.end_time,
             completed=trace.completed,
@@ -564,6 +569,8 @@ class SqlAlchemyStore:
             tool_calls=tools,
             llm_calls=llms,
             state_history=snaps,
+            interrupts=[InterruptRecordModel.model_validate(i) for i in (row.interrupts or [])],
+            resumed_from_checkpoint=row.resumed_from_checkpoint,
             graph_topology=row.graph_topology or {},
             errors=errors,
             raw_events=[dict(e.payload or {}) for e in row.raw_events],

@@ -7,7 +7,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
 
-from agent_forensics import LangGraphCapture, ConsoleExporter, JSONExporter
+from agent_forensics import LangGraphCapture
 
 
 @tool
@@ -97,8 +97,13 @@ async def main():
         if err.extra:
             print(f"  extra           : {json.dumps(err.extra, default=str)[:300]}")
 
-    JSONExporter("trace_with_errors.json").export(trace)
-    ConsoleExporter().export(trace)
+    with open("trace_with_errors.json", "w", encoding="utf-8") as fh:
+        json.dump(capture.to_dict(), fh, indent=2, default=str)
+    print(
+        f"Workflow run {trace.run_id}\n"
+        f"  nodes: {len(trace.nodes)}  tools: {len(trace.tool_calls)}  "
+        f"llm calls: {len(trace.llm_calls)}  errors: {len(trace.errors)}"
+    )
 
 
 if __name__ == "__main__":

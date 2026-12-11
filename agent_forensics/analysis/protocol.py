@@ -27,10 +27,6 @@ DetectorOutput = FindingBundle
 # vary, so the type is loose on purpose).
 Detector = Callable[..., FindingBundle]
 
-# Keyword arguments the engine may supply; each detector consumes the subset it
-# declares in its signature.
-DETECTOR_KWARGS = ("store", "config", "baseline_runs", "node", "step")
-
 
 def run_detector(
     fn: Detector,

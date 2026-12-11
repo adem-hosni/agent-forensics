@@ -30,7 +30,6 @@ class ReportConfig(BaseModel):
         default=r"(?i)(api[-_]?key|token|secret|password|authorization|bearer|credential)"
     )
     default_baseline_k: int = Field(default=5)
-    anchor_lookup_timeout_s: int = Field(default=0)  # reserved; unused
     disabled_detectors: list[str] = Field(
         default_factory=list,
         description="Detector names to skip entirely (marked not_run in coverage).",

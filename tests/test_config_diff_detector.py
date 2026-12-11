@@ -271,3 +271,33 @@ def test_no_baselines():
         x.rule_id == "config_diff" and x.status.value == "UNRESOLVED"
         for x in bundle.findings
     )
+
+
+# ---- regression: model evidence resolves when llm_config lacks model_name
+def test_model_alias_evidence_resolves_without_llm_config_model():
+    from datetime import datetime, timezone
+    from uuid import uuid4
+
+    from agent_forensics.analysis.config_diff import diff_config_fingerprints
+    from agent_forensics.events import LLMCall, WorkflowTrace
+
+    T = datetime(2024, 1, 1, tzinfo=timezone.utc)
+
+    def mk(model, cfg):
+        c = LLMCall(
+            model_name=model, provider="openai", run_id=uuid4(),
+            start_time=T, end_time=T, llm_config=cfg,
+            prompts={"messages": []},
+            responses={"generations": [[{"generation_info": {},
+                        "message": {"content": "hi", "tool_calls": []}}]]},
+        )
+        return WorkflowTrace(
+            run_id=uuid4(), start_time=T, end_time=T,
+            graph_topology={"nodes": [{"id": "agent"}], "edges": []},
+            llm_calls=[c], completed=True,
+        )
+
+    # llm_config has no model_name; the record field is the only source.
+    bundle = diff_config_fingerprints(mk("gpt-4o", {}), [mk("gpt-4", {})])
+    assert any(f.rule_id.startswith("config_diff.model") for f in bundle.findings)
+    # reaching here means finalize_findings resolved every evidence path

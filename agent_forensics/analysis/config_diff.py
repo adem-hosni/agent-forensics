@@ -383,7 +383,7 @@ def _check_model_alias(
                 "Requested model id not recorded",
                 FindingStatus.UNRESOLVED,
                 [f"run:{failing.run_id}"],
-                ["llm_calls[].llm_config.model_name"],
+                ["llm_calls[].model_name"],
                 [],
                 [],
                 "Extend recorder to persist the requested model id explicitly.",
@@ -398,11 +398,11 @@ def _check_model_alias(
                 "Requested model id not recorded in baselines",
                 FindingStatus.UNRESOLVED,
                 [f"run:{failing.run_id}"],
-                ["llm_calls[].llm_config.model_name"],
+                ["llm_calls[].model_name"],
                 [
                     Evidence(
                         step_id=f"run:{failing.run_id}",
-                        field_path="llm_calls[].llm_config.model_name",
+                        field_path="llm_calls[].model_name",
                         excerpt=f,
                     )
                 ],
@@ -419,7 +419,7 @@ def _check_model_alias(
         contradicting.append(
             Evidence(
                 step_id=f"baselines:{len(have)}",
-                field_path="llm_calls[].llm_config.model_name",
+                field_path="llm_calls[].model_name",
                 excerpt=f"failing value also seen in {matching}/{len(have)} baselines",
             )
         )
@@ -429,11 +429,11 @@ def _check_model_alias(
             "Requested model id differs from baselines",
             FindingStatus.SUSPECTED,
             [_first_llm_step(failing)],
-            ["llm_calls[].llm_config.model_name"],
+            ["llm_calls[].model_name"],
             [
                 Evidence(
                     step_id=f"run:{failing.run_id}",
-                    field_path="llm_calls[].llm_config.model_name",
+                    field_path="llm_calls[].model_name",
                     excerpt=f,
                 )
             ],
@@ -533,7 +533,7 @@ def _check_model_served(
             [_first_llm_step(failing)],
             [
                 cfg_f.model_served_source or "responses...model_name",
-                "llm_calls[].llm_config.model_name",
+                "llm_calls[].model_name",
             ],
             [
                 Evidence(
@@ -543,7 +543,7 @@ def _check_model_served(
                 ),
                 Evidence(
                     step_id=f"run:{failing.run_id}",
-                    field_path="llm_calls[].llm_config.model_name",
+                    field_path="llm_calls[].model_name",
                     excerpt=cfg_f.model_alias,
                 ),
             ],

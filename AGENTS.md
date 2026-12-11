@@ -70,9 +70,9 @@ Rules:
 
 ## 8. Current status
 
-- Done: the trace recorder (capture, processor, storage), eight deterministic
+- Done: the trace recorder (capture, processor, storage), nine deterministic
   detectors (`llm_response`, `config_diff`, `tool_drift`, `prompt_diff`,
-  `context_checks`, `tool_selection`, `behavioral`, `claims`), the ranking/report
+  `context_checks`, `tool_selection`, `behavioral`, `claims`, `missing_steps`), the ranking/report
   layer, replayable regression cases, and the faultlab benchmark. Evidence references
   resolve to recorded records (`analysis/refs.py`), and a confirmed finding that
   was not consumed downstream yields a `CONFIRMED` hypothesis
@@ -248,7 +248,7 @@ python -m agent_forensics --help                         # exit 0
 python -m agent_forensics.faultlab.cli list              # exit 0
 python -m agent_forensics.analysis.tool_drift_cli --help # exit 0
 python -m agent_forensics.analysis.prompt_diff_cli --help# exit 0
-python -m pytest -q                                      # exit 0: 240 passed
+python -m pytest -q                                      # exit 0: 258 passed
 python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 176 passed
 PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 .venv/Scripts/python.exe examples/complex_support_agent.py  # exit 0 (capture -> report)
@@ -257,7 +257,7 @@ PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 
 - Run: `python -m agent_forensics <command>` (ingest, list, show, delete,
   analyze, report, prompt-diff, profiles, diff, case).
-- Test: `python -m pytest -q` (240 tests; `test_faultfab.py` is included).
+- Test: `python -m pytest -q` (258 tests; `test_faultfab.py` is included).
 - Coverage: `python -m pytest -q --cov=<target> --cov-report=term-missing`
   per target. `--cov=agent_forensics.analysis.tool_selection` and
   `--cov=agent_forensics.analysis.behavioral` reach 99–100%. Whole-suite
@@ -314,6 +314,8 @@ Deeper detail: `docs/architecture.md`.
 
 - Write only what you verified by reading the code. Do not infer or guess. If unsure, put it under "Known gaps and open questions."
 - Use real file paths.
+
+
 
 
 

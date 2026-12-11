@@ -35,7 +35,7 @@ from .models import (
     WorkflowRun,
 )
 
-SCHEMA_VERSION = "3"
+SCHEMA_VERSION = "4"
 
 _MIGRATIONS = {
     "workflow_runs": {
@@ -80,6 +80,7 @@ _MIGRATIONS = {
         "streamed_text": "TEXT",
         "stream_chunk_count": "INTEGER NOT NULL DEFAULT 0",
         "streamed_equals_response": "BOOLEAN",
+        "parsed_output": "JSON",
     },
 }
 
@@ -453,6 +454,7 @@ class SqlAlchemyStore:
                     streamed_text=c.streamed_text,
                     stream_chunk_count=c.stream_chunk_count,
                     streamed_equals_response=c.streamed_equals_response,
+                    parsed_output=as_json_native(c.parsed_output),
                 )
             )
 
@@ -675,6 +677,7 @@ class SqlAlchemyStore:
             streamed_text=row.streamed_text,
             stream_chunk_count=row.stream_chunk_count or 0,
             streamed_equals_response=row.streamed_equals_response,
+            parsed_output=row.parsed_output,
         )
 
     def _to_pydantic_snapshot(self, row: StateSnapshot) -> StateSnapshotModel:

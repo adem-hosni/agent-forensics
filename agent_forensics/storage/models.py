@@ -274,6 +274,7 @@ class LlmCall(Base):
     generation_info: Mapped[dict] = mapped_column(
         JSONType, nullable=False, default=dict
     )
+    parsed_output: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)
     redacted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     truncated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     context_window_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)

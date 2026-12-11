@@ -161,3 +161,74 @@ def get_visible_token_count(call: LLMCall) -> Optional[int]:
             return max(out - rt, 0)
         return out
     return None
+
+
+def get_token_count(call: LLMCall, *keys: str) -> Optional[int]:
+    """First integer among ``keys`` in token_usage, or None."""
+    tu = call.token_usage or {}
+    for k in keys:
+        v = tu.get(k)
+        if isinstance(v, int):
+            return v
+    return None
+
+
+def get_prompt_tokens(call: LLMCall) -> Optional[int]:
+    return call.prompt_tokens or get_token_count(
+        call, "prompt_tokens", "input_tokens"
+    )
+
+
+def get_completion_tokens(call: LLMCall) -> Optional[int]:
+    return get_token_count(call, "completion_tokens", "output_tokens")
+
+
+def get_max_tokens(call: LLMCall) -> Optional[int]:
+    """Configured completion cap, if recorded."""
+    if isinstance(call.max_tokens, int):
+        return call.max_tokens
+    cfg = call.llm_config or {}
+    for k in ("max_tokens", "max_output_tokens"):
+        if isinstance(cfg.get(k), int):
+            return cfg[k]
+    return None
+
+
+def get_context_window(call: LLMCall) -> Optional[int]:
+    """Model context-window size in tokens, if recorded."""
+    if isinstance(call.context_window_tokens, int):
+        return call.context_window_tokens
+    cfg = call.llm_config or {}
+    for k in ("max_context_tokens", "context_window", "context_length"):
+        if isinstance(cfg.get(k), int):
+            return cfg[k]
+    return None
+
+
+def get_expected_output_schema(call: LLMCall) -> Optional[dict]:
+    """The JSON schema the call was asked to conform to, if recorded.
+
+    Looks at ``response_format`` (json_schema) first, then ``llm_config``.
+    """
+    rf = call.response_format
+    if rf is None:
+        rf = (call.llm_config or {}).get("response_format")
+    if isinstance(rf, dict):
+        if rf.get("type") == "json_schema":
+            schema = (rf.get("json_schema") or {}).get("schema")
+            if isinstance(schema, dict):
+                return schema
+            if isinstance(rf.get("schema"), dict):
+                return rf["schema"]
+        schema = rf.get("schema")
+        if isinstance(schema, dict):
+            return schema
+    return None
+
+
+def expects_json(call: LLMCall) -> bool:
+    """True when the call asked for JSON or a JSON schema output."""
+    rf = call.response_format or (call.llm_config or {}).get("response_format")
+    if isinstance(rf, dict) and rf.get("type") in {"json_object", "json_schema"}:
+        return True
+    return get_expected_output_schema(call) is not None

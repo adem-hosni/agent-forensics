@@ -220,6 +220,13 @@ def _walk_with_alias(record: Any, path: str) -> Any:
         marker = "responses.generations[0][0].message."
         if marker in path:
             return _walk(record, path.replace(marker, "responses."))
+        # The nested form names the message itself (no trailing field), e.g.
+        # ``responses.generations[0][0].message``; a flat response is the dict.
+        bare = "responses.generations[0][0].message"
+        if path == bare:
+            return _walk(record, "responses")
+        if bare + "[" in path:
+            return _walk(record, path.replace(bare, "responses"))
         raise
 
 

@@ -129,6 +129,7 @@ class LLMCall(BaseModel):
     bound_tools_source: str = "unrecorded"  # explicit | graph_tool_node | unrecorded
     token_usage: Dict[str, int] = Field(default_factory=dict)
     generation_info: Dict[str, Any] = Field(default_factory=dict)
+    parsed_output: Optional[Any] = None  # structured parse of the response, if recorded
     errors: List[ErrorRecord] = Field(default_factory=list)
     redacted: bool = False  # prompts/responses passed through redaction
     truncated: bool = False  # prompts/responses exceeds the capture size cap

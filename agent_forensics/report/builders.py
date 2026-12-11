@@ -26,6 +26,18 @@ _LLM_RESPONSE_BARE_RULES = {
     "unknown_tool_call",
     "degenerate_output",
     "empty_or_missing_generations",
+    "mid_structure_truncation",
+    "context_window_pressure",
+    "completion_at_max_tokens",
+    "refusal_response",
+    "json_wrapped",
+    "structured_output_schema_violation",
+    "raw_parsed_disagree",
+    "degenerate_ngram_repetition",
+    "tool_args_violate_schema",
+    "repeated_tool_call",
+    "near_duplicate_responses",
+    "ignores_tool_error",
 }
 
 

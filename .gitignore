@@ -187,4 +187,5 @@ cython_debug/
 
 # Generated demo artifacts (regression cases, local stores)
 examples/_demo/
-examples/_complex_demo/examples/_warehouse_demo/
+examples/_complex_demo/
+examples/_warehouse_demo/

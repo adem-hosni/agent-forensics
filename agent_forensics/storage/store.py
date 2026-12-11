@@ -58,6 +58,7 @@ _MIGRATIONS = {
         "attempts_reason": "TEXT",
         "redacted": "BOOLEAN NOT NULL DEFAULT 0",
         "truncated": "BOOLEAN NOT NULL DEFAULT 0",
+        "http_status": "INTEGER",
     },
     "llm_calls": {
         "bound_tools": "JSON",
@@ -69,6 +70,13 @@ _MIGRATIONS = {
         "response_format": "JSON",
         "redacted": "BOOLEAN NOT NULL DEFAULT 0",
         "truncated": "BOOLEAN NOT NULL DEFAULT 0",
+        "context_window_tokens": "INTEGER",
+        "prompt_tokens": "INTEGER",
+        "trimmed": "BOOLEAN NOT NULL DEFAULT 0",
+        "trimmed_detail": "TEXT",
+        "streamed_text": "TEXT",
+        "stream_chunk_count": "INTEGER NOT NULL DEFAULT 0",
+        "streamed_equals_response": "BOOLEAN",
     },
 }
 
@@ -391,6 +399,7 @@ class SqlAlchemyStore:
                     tool_metadata=jsonable_encoder(t.tool_metadata or {}),
                     redacted=t.redacted,
                     truncated=t.truncated,
+                    http_status=t.http_status,
                 )
             )
 
@@ -421,6 +430,13 @@ class SqlAlchemyStore:
                     generation_info=jsonable_encoder(c.generation_info or {}),
                     redacted=c.redacted,
                     truncated=c.truncated,
+                    context_window_tokens=c.context_window_tokens,
+                    prompt_tokens=c.prompt_tokens,
+                    trimmed=c.trimmed,
+                    trimmed_detail=c.trimmed_detail,
+                    streamed_text=c.streamed_text,
+                    stream_chunk_count=c.stream_chunk_count,
+                    streamed_equals_response=c.streamed_equals_response,
                 )
             )
 
@@ -606,6 +622,7 @@ class SqlAlchemyStore:
             errors=[],
             redacted=bool(row.redacted),
             truncated=bool(row.truncated),
+            http_status=row.http_status,
         )
 
     def _to_pydantic_llm(self, row: LlmCall) -> LLMCallModel:
@@ -633,6 +650,13 @@ class SqlAlchemyStore:
             errors=[],
             redacted=bool(row.redacted),
             truncated=bool(row.truncated),
+            context_window_tokens=row.context_window_tokens,
+            prompt_tokens=row.prompt_tokens,
+            trimmed=bool(row.trimmed),
+            trimmed_detail=row.trimmed_detail,
+            streamed_text=row.streamed_text,
+            stream_chunk_count=row.stream_chunk_count or 0,
+            streamed_equals_response=row.streamed_equals_response,
         )
 
     def _to_pydantic_snapshot(self, row: StateSnapshot) -> StateSnapshotModel:

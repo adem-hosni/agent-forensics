@@ -120,6 +120,12 @@ def _extract_model_info(event: Dict[str, Any]) -> Dict[str, Any]:
         "seed": id_params.get("seed"),
         "tool_choice": id_params.get("tool_choice"),
         "response_format": id_params.get("response_format"),
+        "context_window_tokens": (
+            id_params.get("max_context_tokens")
+            or id_params.get("context_window")
+            or id_params.get("context_length")
+            or metadata.get("ls_context_window")
+        ),
     }
 
 
@@ -186,6 +192,54 @@ def _build_error_record(
     )
 
 
+def _extract_text_from_output(output: Any) -> Optional[str]:
+    """Best-effort final assistant text from a ChatResult/LLMResult/message/dict."""
+    try:
+        # A streaming run's on_chat_model_end carries the assembled AIMessage
+        # directly, not a ChatResult.
+        content = getattr(output, "content", None)
+        if content is not None and not hasattr(output, "generations"):
+            return _content_to_text(content)
+        if hasattr(output, "generations"):
+            gens = output.generations
+            gen = gens[0][0] if gens and isinstance(gens[0], list) else gens[0]
+            msg = getattr(gen, "message", None)
+            content = getattr(msg, "content", None) if msg is not None else None
+            if content is None:
+                content = getattr(gen, "text", None)
+            return _content_to_text(content)
+        if isinstance(output, dict):
+            gens = output.get("generations")
+            if isinstance(gens, list) and gens and isinstance(gens[0], list) and gens[0]:
+                g = gens[0][0]
+                if isinstance(g, dict):
+                    msg = g.get("message") or {}
+                    content = msg.get("content") if isinstance(msg, dict) else None
+                    if content is None and isinstance(g.get("text"), str):
+                        return g["text"]
+                    return _content_to_text(content)
+            if "content" in output:
+                return _content_to_text(output.get("content"))
+    except (IndexError, AttributeError, TypeError):
+        return None
+    return None
+
+
+def _content_to_text(content: Any) -> Optional[str]:
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = [
+            b.get("text", "")
+            for b in content
+            if isinstance(b, dict) and isinstance(b.get("text"), str)
+        ]
+        return "".join(parts)
+    if content is None:
+        return None
+    return str(content)
+
+
 class EventProcessor:
     def __init__(
         self,
@@ -201,6 +255,7 @@ class EventProcessor:
         self._node_runs: Dict[UUID, NodeExecution] = {}
         self._tool_runs: Dict[UUID, ToolCall] = {}
         self._llm_runs: Dict[UUID, LLMCall] = {}
+        self._llm_stream: Dict[UUID, List[str]] = {}
         self._bound_tools = list(bound_tools or [])
         self._bound_tools_source = bound_tools_source
         self._redact = redact
@@ -280,6 +335,10 @@ class EventProcessor:
             self._on_llm_start(event)
         elif kind in ("on_llm_end", "on_chat_model_end"):
             self._on_llm_end(event)
+        elif kind in ("on_llm_stream", "on_chat_model_stream"):
+            self._on_llm_stream(event)
+        elif kind in ("on_llm_new_token",):
+            self._on_llm_stream(event)
         elif kind == "on_chain_stream":
             self._on_chain_stream(event)
         elif kind == "on_chain_error":
@@ -467,6 +526,15 @@ class EventProcessor:
 
         tool.status = "empty" if _is_empty_output(tool) else "success"
 
+        # Structured HTTP status, if the tool returned an API-shaped payload.
+        parsed = tool.parsed_output
+        if isinstance(parsed, dict):
+            for key in ("status_code", "statusCode", "http_status", "httpStatus"):
+                val = parsed.get(key)
+                if isinstance(val, int):
+                    tool.http_status = val
+                    break
+
         # Redact the structured forms too (raw string / parsed / model-visible).
         if self._redact:
             for attr in ("raw_tool_output", "raw_output", "parsed_output",
@@ -523,6 +591,7 @@ class EventProcessor:
             seed=info["seed"],
             tool_choice=jsonable_encoder(info["tool_choice"]),
             response_format=jsonable_encoder(info["response_format"]),
+            context_window_tokens=info["context_window_tokens"],
             run_id=event["run_id"],
             parent_run_id=parent,
             start_time=_now(),
@@ -596,6 +665,48 @@ class EventProcessor:
             }
         if served_model:
             call.model_name = served_model
+
+        # Prompt tokens for the context-window comparison (1.15).
+        for key in ("prompt_tokens", "input_tokens"):
+            val = call.token_usage.get(key)
+            if isinstance(val, int):
+                call.prompt_tokens = val
+                break
+
+        # Streaming assembly check (1.17).
+        chunks = self._llm_stream.pop(event["run_id"], None)
+        if chunks:
+            call.streamed_text = "".join(chunks)
+            call.stream_chunk_count = len(chunks)
+            final_text = _extract_text_from_output(output)
+            if final_text is not None:
+                call.streamed_equals_response = (
+                    call.streamed_text.strip() == final_text.strip()
+                )
+
+    def _on_llm_stream(self, event: Dict[str, Any]) -> None:
+        """Accumulate partial text from stream events for the assembly check."""
+        run_id = event.get("run_id")
+        chunk = (event.get("data") or {}).get("chunk")
+        text: Optional[str] = None
+        if isinstance(chunk, str):
+            text = chunk
+        else:
+            # ChatGenerationChunk / AIMessageChunk
+            content = getattr(chunk, "content", None)
+            if content is None and isinstance(chunk, dict):
+                content = chunk.get("content") or (chunk.get("text"))
+            if isinstance(content, str):
+                text = content
+            elif isinstance(content, list):
+                text = "".join(
+                    b.get("text", "")
+                    for b in content
+                    if isinstance(b, dict) and isinstance(b.get("text"), str)
+                )
+        if text is None:
+            return
+        self._llm_stream.setdefault(run_id, []).append(text)
 
     def _on_llm_error(self, event: Dict[str, Any]) -> None:
         self._pop(event["run_id"])

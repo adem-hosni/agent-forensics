@@ -166,6 +166,42 @@ class LangGraphCapture:
         config: Optional[Dict[str, Any]] = None,
         **kwargs: Any,
     ) -> WorkflowTrace:
+        trace, processor, pre_run_ckpt, config = await self._prepare(input, config)
+        stream = self.graph.astream_events(input, config=config, version="v2", **kwargs)
+        caught = await self._consume(stream, processor, trace)
+        return await self._finalize(trace, processor, pre_run_ckpt, caught=caught)
+
+    async def astream(
+        self,
+        input: Any,
+        config: Optional[Dict[str, Any]] = None,
+        **kwargs: Any,
+    ):
+        """Record the run while yielding each callback event to the caller.
+
+        Yields ``(event_type, name, data)`` triples — the same events
+        ``astream_events(version="v2")`` produces — so callers can stream tokens
+        while the recorder captures the full trace. After iteration, the trace
+        is available on ``self.trace``.
+        """
+        trace, processor, pre_run_ckpt, config = await self._prepare(input, config)
+        stream = self.graph.astream_events(input, config=config, version="v2", **kwargs)
+        caught: Optional[BaseException] = None
+        try:
+            async for event in stream:
+                processor.process_event(event)
+                yield event.get("event"), event.get("name"), event.get("data")
+        except BaseException as exc:  # pragma: no cover - exercised on graph error
+            caught = exc
+            self._record_stream_exception(trace, exc)
+        finally:
+            with contextlib.suppress(Exception):
+                await stream.aclose()
+        await self._finalize(trace, processor, pre_run_ckpt, caught=caught)
+
+    async def _prepare(
+        self, input: Any, config: Optional[Dict[str, Any]]
+    ) -> tuple[WorkflowTrace, EventProcessor, Optional[str], Dict[str, Any]]:
         config = dict(config or {})
         trace = WorkflowTrace(
             run_id=uuid4(),
@@ -181,11 +217,13 @@ class LangGraphCapture:
             redact=self.redact,
             max_payload_chars=self.max_payload_chars,
         )
-
         pre_run_ckpt = await self._latest_checkpoint_id()
+        return trace, processor, pre_run_ckpt, config
 
+    async def _consume(
+        self, stream: Any, processor: EventProcessor, trace: WorkflowTrace
+    ) -> Optional[BaseException]:
         caught: Optional[BaseException] = None
-        stream = self.graph.astream_events(input, config=config, version="v2", **kwargs)
         try:
             async for event in stream:
                 processor.process_event(event)
@@ -195,7 +233,16 @@ class LangGraphCapture:
         finally:
             with contextlib.suppress(Exception):
                 await stream.aclose()
+        return caught
 
+    async def _finalize(
+        self,
+        trace: WorkflowTrace,
+        processor: EventProcessor,
+        pre_run_ckpt: Optional[str],
+        *,
+        caught: Optional[BaseException] = None,
+    ) -> WorkflowTrace:
         trace.end_time = _now()
 
         if self.checkpointer_config:

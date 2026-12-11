@@ -213,6 +213,7 @@ class ToolCall(Base):
     tool_metadata: Mapped[dict] = mapped_column(JSONType, nullable=False, default=dict)
     redacted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     truncated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    http_status: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime, nullable=False, default=_utc_now
@@ -271,6 +272,15 @@ class LlmCall(Base):
     )
     redacted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     truncated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    context_window_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    prompt_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    trimmed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    trimmed_detail: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    streamed_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    stream_chunk_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    streamed_equals_response: Mapped[Optional[bool]] = mapped_column(
+        Boolean, nullable=True
+    )
 
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime, nullable=False, default=_utc_now

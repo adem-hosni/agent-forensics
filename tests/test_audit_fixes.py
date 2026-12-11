@@ -246,3 +246,84 @@ def test_new_fields_round_trip_through_store():
     assert loaded.gap_reason == "x"
     assert loaded.redacted is True
     assert loaded.truncated is False
+
+
+# ---------------------------------------------------------------- streaming / astream
+def _streaming_graph():
+    from langchain_core.language_models import BaseChatModel
+    from langchain_core.messages import AIMessageChunk
+    from langchain_core.outputs import (
+        ChatGeneration,
+        ChatGenerationChunk,
+        ChatResult,
+    )
+
+    class S(BaseChatModel):
+        @property
+        def _llm_type(self):
+            return "s"
+
+        def _generate(self, m, stop=None, run_manager=None, **kw):
+            return ChatResult(
+                generations=[ChatGeneration(message=AIMessage(content="hello world"))]
+            )
+
+        async def _astream(self, m, stop=None, run_manager=None, **kw):
+            for tok in ["hello ", "world"]:
+                ch = ChatGenerationChunk(message=AIMessageChunk(content=tok))
+                if run_manager:
+                    run_manager.on_llm_new_token(tok, chunk=ch)
+                yield ch
+
+    model = S()
+    g = StateGraph(MessagesState)
+
+    async def node(st):
+        return {"messages": [await model.ainvoke(st["messages"])]}
+
+    g.add_node("n", node)
+    g.add_edge(START, "n")
+    g.add_edge("n", END)
+    return g.compile(checkpointer=MemorySaver())
+
+
+def test_astream_records_and_yields():
+    import anyio
+
+    async def run():
+        cap = LangGraphCapture(_streaming_graph(), checkpointer_config={
+            "configurable": {"thread_id": "astream-1"}
+        })
+        kinds = []
+        async for evt, name, data in cap.astream(
+            {"messages": [("user", "hi")]},
+            config={"configurable": {"thread_id": "astream-1"}},
+        ):
+            kinds.append(evt)
+        return cap.trace, kinds
+
+    trace, kinds = anyio.run(run)
+    assert "on_chat_model_stream" in kinds
+    assert trace.llm_calls  # recorded
+    call = trace.llm_calls[0]
+    assert call.streamed_text == "hello world"
+    assert call.stream_chunk_count >= 2
+    assert call.streamed_equals_response is True
+
+
+def test_http_status_captured_from_tool_output():
+    from langchain_core.messages import ToolMessage
+
+    trace, proc = _proc()
+    rid = uuid4()
+    proc.process_event(
+        {"event": "on_tool_start", "run_id": rid, "parent_ids": [], "name": "api",
+         "data": {"input": {}, "serialized": {"name": "api"}}, "metadata": {}, "tags": []}
+    )
+    proc.process_event(
+        {"event": "on_tool_end", "run_id": rid, "parent_ids": [], "name": "api",
+         "data": {"output": ToolMessage(content='{"status_code": 429, "error": "rate limited"}',
+                                         tool_call_id="c1")},
+         "metadata": {}, "tags": []}
+    )
+    assert trace.tool_calls[0].http_status == 429

@@ -86,6 +86,7 @@ class ToolCall(BaseModel):
     errors: List[ErrorRecord] = Field(default_factory=list)
     redacted: bool = False  # input/output passed through redaction
     truncated: bool = False  # input/output exceeds the capture size cap
+    http_status: Optional[int] = None  # if the tool wraps an API call
 
     @model_validator(mode="after")
     def _default_parsed_output(self) -> "ToolCall":
@@ -119,6 +120,17 @@ class LLMCall(BaseModel):
     errors: List[ErrorRecord] = Field(default_factory=list)
     redacted: bool = False  # prompts/responses passed through redaction
     truncated: bool = False  # prompts/responses exceeds the capture size cap
+    # Context-window facts (1.15). ``None`` when the provider does not expose
+    # them; a set value lets the context detector compare usage against a limit.
+    context_window_tokens: Optional[int] = None
+    prompt_tokens: Optional[int] = None
+    trimmed: bool = False  # a message list was trimmed/summarized before send
+    trimmed_detail: Optional[str] = None
+    # Streaming (1.17): the assembled text from on_*_stream chunks, and whether
+    # it equals the final response content.
+    streamed_text: Optional[str] = None
+    stream_chunk_count: int = 0
+    streamed_equals_response: Optional[bool] = None
 
 
 class WorkflowTrace(BaseModel):

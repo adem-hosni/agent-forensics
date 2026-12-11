@@ -289,6 +289,18 @@ PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 - No migration framework; `schema_meta.version` is `"3"`. `_bootstrap` performs
   an additive `ALTER TABLE` migration from v1 (new columns are nullable; old
   rows load with explicit defaults).
+- Accepted capture limits (not bugs, by design): a node calling an LLM/HTTP
+  client directly (bypassing LangChain) emits no callbacks and is invisible
+  except as a plain `on_chain_start/end`; an exception a user catches inside
+  their own node produces no event and is not recorded. `capture.astream`
+  streams events while recording; `raise_on_error` defaults to True and an
+  `on_partial` sink can persist a partial trace on failure.
+- Framework boundary: `agent_forensics/adapter.py` defines the `Recorder`
+  Protocol; only `capture.py`/`processor.py` may import LangGraph/LangChain.
+  A test asserts no downstream module imports langgraph.
+- Performance scales with data volume, not algorithm sense: a chat run re-sends
+  the growing message list each turn, so stored bytes are O(N^2) in turns.
+  See `docs/architecture.md` for measured 100/300/500-step numbers.
 
 Deeper detail: `docs/architecture.md`.
 

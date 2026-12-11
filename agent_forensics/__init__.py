@@ -1,3 +1,4 @@
+from .adapter import Recorder
 from .capture import LangGraphCapture
 from .events import (
     ErrorRecord,
@@ -12,6 +13,7 @@ from .exporters import ConsoleExporter, JSONExporter
 
 __all__ = [
     "LangGraphCapture",
+    "Recorder",
     "WorkflowTrace",
     "NodeExecution",
     "ToolCall",

@@ -450,3 +450,30 @@ def test_save_load_300_steps_under_ceiling():
     assert len(loaded.llm_calls) == 300
     # Well above observed (~5 s); catches an O(n^2) allocation blow-up.
     assert elapsed < 60, f"save+load took {elapsed:.1f}s"
+
+
+# ---------------------------------------------------------------- framework boundary (2.8)
+def test_downstream_modules_do_not_import_langgraph():
+    """Detectors, storage, report and the neutral model must stay framework-free."""
+    import importlib
+    import pkgutil
+
+    import agent_forensics
+
+    offenders = []
+    for mod in pkgutil.walk_packages(agent_forensics.__path__, "agent_forensics."):
+        name = mod.name
+        if name.endswith("capture") or ".processor" in name or ".faultlab." in name:
+            continue  # adapter-side / benchmark fixtures are allowed to know the framework
+        if name.endswith(".workflow"):
+            continue  # demo LangGraph used for manual capture tests
+        m = importlib.import_module(name)
+        src = getattr(m, "__file__", "") or ""
+        try:
+            with open(src, "r", encoding="utf-8") as fh:
+                text = fh.read()
+        except OSError:
+            continue
+        if "import langgraph" in text or "from langgraph" in text:
+            offenders.append(name)
+    assert offenders == []

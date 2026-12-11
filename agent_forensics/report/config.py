@@ -15,6 +15,7 @@ class ReportConfig(BaseModel):
             "llm_response": 1,
             "tool_selection": 1,
             "behavioral": 1,
+            "missing_steps": 1,
             "tool_drift": 2,
             "config_diff": 2,
             "context_checks": 3,
@@ -30,6 +31,12 @@ class ReportConfig(BaseModel):
         default=r"(?i)(api[-_]?key|token|secret|password|authorization|bearer|credential)"
     )
     default_baseline_k: int = Field(default=5)
+    required_steps: dict[str, list[str]] = Field(
+        default_factory=dict,
+        description="graph_id -> declared required tool/node names for the "
+        "missing_steps detector. Load with analysis.missing_steps_config."
+        "load_required_steps.",
+    )
     disabled_detectors: list[str] = Field(
         default_factory=list,
         description="Detector names to skip entirely (marked not_run in coverage).",

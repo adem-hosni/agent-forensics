@@ -15,6 +15,8 @@ from .behavioral import detect_final_answer_issues
 from .behavioral_config import BehavioralConfig
 from .claims import detect_unsupported_claims
 from .claims_config import ClaimsConfig
+from .missing_steps import detect_missing_steps
+from .missing_steps_config import MissingStepsConfig
 from .protocol import Detector, run_detector
 
 DETECTORS = {
@@ -26,6 +28,7 @@ DETECTORS = {
     "tool_selection": detect_wrong_tool_selection,
     "behavioral": detect_final_answer_issues,
     "claims": detect_unsupported_claims,
+    "missing_steps": detect_missing_steps,
 }
 
 __all__ = [
@@ -36,6 +39,7 @@ __all__ = [
     "ToolSelectionConfig",
     "BehavioralConfig",
     "ClaimsConfig",
+    "MissingStepsConfig",
     "Evidence",
     "Finding",
     "FindingBundle",
@@ -52,4 +56,5 @@ __all__ = [
     "detect_wrong_tool_selection",
     "detect_final_answer_issues",
     "detect_unsupported_claims",
+    "detect_missing_steps",
 ]

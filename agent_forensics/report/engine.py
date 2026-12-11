@@ -12,6 +12,7 @@ from ..analysis import (
     ConfigDiffConfig,
     ContextChecksConfig,
     DETECTORS,
+    MissingStepsConfig,
     PromptDiffConfig,
     ToolDriftConfig,
     ToolSelectionConfig,
@@ -20,6 +21,7 @@ from ..analysis.findings import Finding, FindingBundle, FindingStatus
 from ..analysis.protocol import run_detector
 from ..analysis.tool_profiles import learn_tool_profiles
 from ..events import WorkflowTrace
+from ..storage.ids import compute_graph_id
 from .builders import (
     anchor_prompt_text,
     build_coverage,
@@ -56,6 +58,7 @@ _DETECTOR_ORDER = (
     "tool_selection",
     "behavioral",
     "claims",
+    "missing_steps",
 )
 
 
@@ -72,6 +75,8 @@ def _invoke_detectors(
     disabled = set(cfg.disabled_detectors or ())
     baseline_one = baselines[0] if baselines else None
     profiles = learn_tool_profiles(baselines) if baselines else {}
+    graph_id = compute_graph_id(trace.graph_topology)
+    required = list(cfg.required_steps.get(graph_id, [])) if graph_id else []
 
     # Positional arguments + keyword arguments each detector may consume.
     plan: dict[str, tuple[tuple, dict]] = {
@@ -102,6 +107,10 @@ def _invoke_detectors(
         ),
         "behavioral": ((), {"store": store, "config": BehavioralConfig()}),
         "claims": ((), {"store": store, "config": ClaimsConfig()}),
+        "missing_steps": (
+            (baselines,),
+            {"store": store, "config": MissingStepsConfig(), "required": required},
+        ),
     }
 
     for name in _DETECTOR_ORDER:

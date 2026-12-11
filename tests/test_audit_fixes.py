@@ -392,3 +392,61 @@ def test_resumed_run_records_checkpoint():
 
     trace2 = anyio.run(run)
     assert trace2.resumed_from_checkpoint is not None
+
+
+# ---------------------------------------------------------------- perf sanity (5.9)
+def test_save_load_300_steps_under_ceiling():
+    """Guards against a quadratic regression in save/load. Generous ceiling."""
+    import time
+
+    from langchain_core.language_models import BaseChatModel
+    from langgraph.graph import StateGraph, MessagesState, START, END
+    from langgraph.checkpoint.memory import MemorySaver
+    from pydantic import PrivateAttr
+
+    class Loop(BaseChatModel):
+        n: int = 300
+        _idx: int = PrivateAttr(default=0)
+
+        @property
+        def _llm_type(self):
+            return "loop"
+
+        def _generate(self, m, stop=None, run_manager=None, **kw):
+            self._idx += 1
+            return ChatResult(
+                generations=[ChatGeneration(message=AIMessage(content=f"s{self._idx}"))]
+            )
+
+    model = Loop()
+    g = StateGraph(MessagesState)
+
+    def node(s):
+        return {"messages": [model.invoke(s["messages"])]}
+
+    def router(s):
+        return "again" if model._idx < 300 else END
+
+    g.add_node("step", node)
+    g.add_edge(START, "step")
+    g.add_conditional_edges("step", router, {"again": "step", END: END})
+    graph = g.compile(checkpointer=MemorySaver())
+
+    import anyio
+
+    async def run():
+        cfg = {"configurable": {"thread_id": "perf"}, "recursion_limit": 5000}
+        return await LangGraphCapture(graph, checkpointer_config=cfg).ainvoke(
+            {"messages": [("user", "q")]}, config=cfg
+        )
+
+    trace = anyio.run(run)
+    assert len(trace.llm_calls) == 300
+    store = SqlAlchemyStore("sqlite://")
+    t0 = time.perf_counter()
+    store.save_trace(trace)
+    loaded = store.load(trace.run_id)
+    elapsed = time.perf_counter() - t0
+    assert len(loaded.llm_calls) == 300
+    # Well above observed (~5 s); catches an O(n^2) allocation blow-up.
+    assert elapsed < 60, f"save+load took {elapsed:.1f}s"

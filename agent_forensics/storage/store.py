@@ -9,7 +9,7 @@ from typing import Iterable, Iterator, Optional, Union
 
 from sqlalchemy import create_engine, event, func, inspect, select, text
 from sqlalchemy.engine import Engine
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import Session, selectinload, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from ..events import (
@@ -21,7 +21,7 @@ from ..events import (
     ToolCall as ToolCallModel,
     WorkflowTrace,
 )
-from ..utils import jsonable_encoder
+from ..utils import as_json_native, jsonable_encoder
 from .ids import compute_graph_id
 from .models import (
     Base,
@@ -246,11 +246,22 @@ class SqlAlchemyStore:
     def load(self, run_id: Union[uuid.UUID, str]) -> WorkflowTrace:
         rid = _to_db_id(run_id)
         with self._session_factory() as session:
-            row = session.get(WorkflowRun, rid)
+            # Eager-load every child collection in one round of IN queries
+            # instead of per-relationship lazy loads (N+1 on large runs).
+            row = session.get(
+                WorkflowRun,
+                rid,
+                options=[
+                    selectinload(WorkflowRun.node_executions),
+                    selectinload(WorkflowRun.tool_calls),
+                    selectinload(WorkflowRun.llm_calls),
+                    selectinload(WorkflowRun.state_snapshots),
+                    selectinload(WorkflowRun.error_records),
+                    selectinload(WorkflowRun.raw_events),
+                ],
+            )
             if row is None:
                 raise KeyError(f"WorkflowRun {run_id} not found")
-            # Eager-load children via relationships (lazy loading is fine
-            # inside the session since we materialize into Pydantic objects).
             return self._to_pydantic_trace(row, session)
 
     def list_runs(
@@ -335,12 +346,12 @@ class SqlAlchemyStore:
             id=trace.run_id,
             graph_id=compute_graph_id(trace.graph_topology),
             thread_id=trace.thread_id,
-            input=jsonable_encoder(trace.input),
-            final_state=jsonable_encoder(trace.final_state),
-            final_output=jsonable_encoder(trace.final_output),
-            output=jsonable_encoder(trace.output),
-            graph_topology=jsonable_encoder(trace.graph_topology or {}),
-            interrupts=jsonable_encoder(trace.interrupts or []),
+            input=as_json_native(trace.input),
+            final_state=as_json_native(trace.final_state),
+            final_output=as_json_native(trace.final_output),
+            output=as_json_native(trace.output),
+            graph_topology=as_json_native(trace.graph_topology or {}),
+            interrupts=as_json_native(trace.interrupts or []),
             resumed_from_checkpoint=trace.resumed_from_checkpoint,
             started_at=trace.start_time,
             finished_at=trace.end_time,
@@ -366,13 +377,13 @@ class SqlAlchemyStore:
                     node_name=n.name,
                     started_at=n.start_time,
                     finished_at=n.end_time,
-                    input=jsonable_encoder(n.input),
-                    output=jsonable_encoder(n.output),
-                    state_before=jsonable_encoder(n.state_before),
-                    state_after=jsonable_encoder(n.state_after),
-                    state_updates=jsonable_encoder(n.state_updates or {}),
-                    metadata_json=jsonable_encoder(n.metadata or {}),
-                    tags=jsonable_encoder(n.tags or []),
+                    input=as_json_native(n.input),
+                    output=as_json_native(n.output),
+                    state_before=as_json_native(n.state_before),
+                    state_after=as_json_native(n.state_after),
+                    state_updates=as_json_native(n.state_updates or {}),
+                    metadata_json=as_json_native(n.metadata or {}),
+                    tags=as_json_native(n.tags or []),
                     redacted=n.redacted,
                     truncated=n.truncated,
                 )
@@ -394,14 +405,14 @@ class SqlAlchemyStore:
                     started_at=t.start_time,
                     finished_at=t.end_time,
                     duration_ms=t.duration_ms,
-                    input=jsonable_encoder(t.input),
-                    output=jsonable_encoder(t.output),
-                    raw_output=jsonable_encoder(t.raw_output),
-                    raw_tool_output=jsonable_encoder(t.raw_tool_output),
-                    parsed_output=jsonable_encoder(t.parsed_output),
-                    model_visible_output=jsonable_encoder(t.model_visible_output),
+                    input=as_json_native(t.input),
+                    output=as_json_native(t.output),
+                    raw_output=as_json_native(t.raw_output),
+                    raw_tool_output=as_json_native(t.raw_tool_output),
+                    parsed_output=as_json_native(t.parsed_output),
+                    model_visible_output=as_json_native(t.model_visible_output),
                     output_type=t.output_type,
-                    tool_metadata=jsonable_encoder(t.tool_metadata or {}),
+                    tool_metadata=as_json_native(t.tool_metadata or {}),
                     redacted=t.redacted,
                     truncated=t.truncated,
                     http_status=t.http_status,
@@ -418,21 +429,21 @@ class SqlAlchemyStore:
                     seq=c.seq,
                     model_name=c.model_name,
                     provider=c.provider,
-                    llm_config=jsonable_encoder(c.llm_config or {}),
+                    llm_config=as_json_native(c.llm_config or {}),
                     temperature=c.temperature,
                     max_tokens=c.max_tokens,
-                    stop=jsonable_encoder(c.stop),
+                    stop=as_json_native(c.stop),
                     seed=c.seed,
-                    tool_choice=jsonable_encoder(c.tool_choice),
-                    response_format=jsonable_encoder(c.response_format),
+                    tool_choice=as_json_native(c.tool_choice),
+                    response_format=as_json_native(c.response_format),
                     started_at=c.start_time,
                     finished_at=c.end_time,
-                    prompts=jsonable_encoder(c.prompts),
-                    responses=jsonable_encoder(c.responses),
-                    bound_tools=jsonable_encoder(c.bound_tools or []),
+                    prompts=as_json_native(c.prompts),
+                    responses=as_json_native(c.responses),
+                    bound_tools=as_json_native(c.bound_tools or []),
                     bound_tools_source=c.bound_tools_source,
-                    token_usage=jsonable_encoder(c.token_usage or {}),
-                    generation_info=jsonable_encoder(c.generation_info or {}),
+                    token_usage=as_json_native(c.token_usage or {}),
+                    generation_info=as_json_native(c.generation_info or {}),
                     redacted=c.redacted,
                     truncated=c.truncated,
                     context_window_tokens=c.context_window_tokens,
@@ -452,8 +463,8 @@ class SqlAlchemyStore:
                     ordinal=i,
                     step=s.step,
                     source=s.source,
-                    values=jsonable_encoder(s.values or {}),
-                    next_nodes=jsonable_encoder(s.next_nodes or []),
+                    values=as_json_native(s.values or {}),
+                    next_nodes=as_json_native(s.next_nodes or []),
                     checkpoint_id=s.checkpoint_id,
                     checkpoint_at=s.timestamp,
                     retrieved_at=s.retrieved_at,
@@ -466,7 +477,7 @@ class SqlAlchemyStore:
                     workflow_run_id=trace.run_id,
                     ordinal=i,
                     event_type=(event or {}).get("event"),
-                    payload=jsonable_encoder(event or {}),
+                    payload=as_json_native(event or {}),
                 )
             )
 
@@ -523,12 +534,12 @@ class SqlAlchemyStore:
                     component_kind=err.component_kind,
                     started_at=err.start_time,
                     occurred_at=err.error_time,
-                    input=jsonable_encoder(err.input),
-                    metadata_json=jsonable_encoder(err.metadata or {}),
-                    tags=jsonable_encoder(err.tags or []),
-                    state_snapshot=jsonable_encoder(err.state_snapshot),
+                    input=as_json_native(err.input),
+                    metadata_json=as_json_native(err.metadata or {}),
+                    tags=as_json_native(err.tags or []),
+                    state_snapshot=as_json_native(err.state_snapshot),
                     retry_attempt=err.retry_attempt,
-                    extra=jsonable_encoder(err.extra or {}),
+                    extra=as_json_native(err.extra or {}),
                 )
             )
 

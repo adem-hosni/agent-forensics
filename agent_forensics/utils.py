@@ -33,7 +33,13 @@ def _iso_utc(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+_JSON_SCALARS = (str, int, float, bool)
+
+
 def jsonable_encoder(obj: Any) -> Any:
+    # Fast path: plain scalars pass through without any work.
+    if obj is None or isinstance(obj, _JSON_SCALARS):
+        return obj
     if isinstance(obj, BaseModel):
         return obj.model_dump(mode="json")
     if isinstance(obj, UUID):
@@ -46,8 +52,6 @@ def jsonable_encoder(obj: Any) -> Any:
         return {str(k): jsonable_encoder(v) for k, v in obj.items()}
     if isinstance(obj, (list, tuple, set)):
         return [jsonable_encoder(v) for v in obj]
-    if isinstance(obj, (str, int, float, bool)) or obj is None:
-        return obj
     if hasattr(obj, "model_dump"):
         try:
             return obj.model_dump(mode="json")
@@ -59,6 +63,45 @@ def jsonable_encoder(obj: Any) -> Any:
         except Exception:
             pass
     return str(obj)
+
+
+def _container_is_native(obj: Any) -> bool:
+    """Cheaply test that a container holds only JSON-native values.
+
+    Walks values but does not rebuild them; short-circuits on the first
+    non-native element. Cost is proportional to the payload for native data
+    (same as one encode pass) but never allocates copies.
+    """
+    stack = [obj]
+    while stack:
+        cur = stack.pop()
+        if cur is None or isinstance(cur, _JSON_SCALARS):
+            continue
+        if isinstance(cur, dict):
+            for k, v in cur.items():
+                if not isinstance(k, str):
+                    return False
+                stack.append(v)
+        elif isinstance(cur, list):
+            stack.extend(cur)
+        else:
+            return False
+    return True
+
+
+def as_json_native(obj: Any) -> Any:
+    """Return ``obj`` unchanged when already JSON-native; else encode it.
+
+    Used by the storage writer on payloads the recorder captured through
+    :func:`capture_value` (JSON-native). Hand-built traces may hold raw
+    LangChain message objects, so non-native containers fall back to a full
+    encode.
+    """
+    if obj is None or isinstance(obj, _JSON_SCALARS):
+        return obj
+    if isinstance(obj, (dict, list)) and _container_is_native(obj):
+        return obj
+    return jsonable_encoder(obj)
 
 
 def _looks_secret_key(key: str) -> bool:

@@ -358,3 +358,29 @@ dependency is declared.
    metadata, chunk metadata).
 8. `faultlab` has declared-but-unimplemented faults (`combination.*`,
    additional benign controls) listed as TODO comments in `faults.py`.
+
+## Performance and scaling (measured)
+
+Measured on this repo's venv (Python 3.13, SQLite), synthetic graph of N
+sequential LLM steps where each step appends one message to a growing
+`MessagesState`. Numbers are single-run wall clock, indicative only.
+
+| Steps | capture | save | load | report | raw_events |
+| --- | --- | --- | --- | --- | --- |
+| 100 | ~0.7 s (1.3x over raw astream) | <0.5 s | <0.5 s | ~0.5 s | 802 |
+| 300 | ~9 s | ~2.5 s | ~2 s | ~2 s | 2.4k |
+| 500 | ~27 s | ~16 s | ~15 s | ~18 s | 4k |
+
+The cost is dominated by data volume, not algorithm: a chat run re-sends the
+whole growing message list on every model call, so total captured bytes are
+O(N^2) for N turns (at 200 turns the raw events alone are ~35 MB). Save/load
+time tracks that volume (JSON encode/decode), not a quadratic scan:
+
+- `jsonable_encoder`/`as_json_native` skip re-allocating already-native
+  payloads (alloc, not walk, was the previous hot spot).
+- `SqlAlchemyStore.load` eager-loads all child collections with `selectinload`
+  (one round of IN queries) instead of per-relationship lazy loads.
+
+For very long runs the lever is storage policy (payload caps / external blobs),
+not more code micro-optimisation; `max_payload_chars` bounds a single oversized
+payload, and `redacted`/`truncated` flags record any lossy capture.

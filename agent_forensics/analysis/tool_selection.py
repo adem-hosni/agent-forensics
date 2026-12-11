@@ -120,6 +120,14 @@ def _rule_args_violate_schema(
     if not tcs:
         return []
 
+    # Tool calls that actually executed, keyed by tool_call_id, so a finding can
+    # record the contradicting fact when the violating call still succeeded.
+    completed = {
+        t.tool_call_id: t
+        for t in trace.tool_calls
+        if t.tool_call_id and t.end_time is not None and not t.errors
+    }
+
     findings: list[Finding] = []
     path = _response_path(trace, call)
     for i, tc in enumerate(tcs):
@@ -133,6 +141,26 @@ def _rule_args_violate_schema(
         violations = _schema_violations(args, schema, cfg)
         if not violations:
             continue
+        contradicting: list[Evidence] = []
+        tc_id = tc.get("id")
+        execd = completed.get(tc_id) if isinstance(tc_id, str) else None
+        if execd is not None:
+            loc = next(
+                (j for j, t in enumerate(trace.tool_calls) if t.run_id == execd.run_id),
+                None,
+            )
+            if loc is not None:
+                contradicting.append(
+                    Evidence(
+                        step_id=str(execd.run_id),
+                        field_path=f"tool_calls[{loc}].status",
+                        excerpt=execd.status,
+                        locator=(
+                            f"tool {name!r} still executed with "
+                            f"status={execd.status!r}"
+                        ),
+                    )
+                )
         findings.append(
             Finding(
                 rule_id="tool_selection.tool_args_violate_schema",
@@ -148,7 +176,7 @@ def _rule_args_violate_schema(
                         locator=f"tool_calls[{i}].args (violations: {violations})",
                     )
                 ],
-                contradicting_evidence=[],
+                contradicting_evidence=contradicting,
                 how_to_verify=(
                     f"Compare tool_calls[{i}].args with the bound args_schema for "
                     f"{name!r} (llm_calls[].bound_tools)."

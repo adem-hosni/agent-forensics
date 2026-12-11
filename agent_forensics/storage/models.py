@@ -55,6 +55,7 @@ class WorkflowRun(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUIDType, primary_key=True)
     graph_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    thread_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
 
     input: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)
     final_state: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)
@@ -68,6 +69,10 @@ class WorkflowRun(Base):
     completed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     failed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     had_error: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    incomplete: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    gap_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    redacted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    truncated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     state_capture_status: Mapped[Optional[str]] = mapped_column(
         String(32), nullable=True, default="unknown"
     )
@@ -111,6 +116,7 @@ class WorkflowRun(Base):
 
     __table_args__ = (
         Index("ix_workflow_runs_graph_started", "graph_id", "started_at"),
+        Index("ix_workflow_runs_thread", "thread_id", "started_at"),
         Index(
             "ix_workflow_runs_status",
             "completed",
@@ -135,6 +141,7 @@ class NodeExecution(Base):
     )
     parent_run_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUIDType, nullable=True)
     ordinal: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    seq: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     node_name: Mapped[str] = mapped_column(String(255), nullable=False)
 
@@ -150,6 +157,8 @@ class NodeExecution(Base):
         "metadata", JSONType, nullable=False, default=dict
     )
     tags: Mapped[list] = mapped_column(JSONType, nullable=False, default=list)
+    redacted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    truncated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime, nullable=False, default=_utc_now
@@ -163,6 +172,7 @@ class NodeExecution(Base):
 
     __table_args__ = (
         Index("ix_node_executions_name_started", "node_name", "started_at"),
+        Index("ix_node_executions_run_ordinal", "workflow_run_id", "ordinal"),
     )
 
 
@@ -181,11 +191,13 @@ class ToolCall(Base):
     )
     parent_run_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUIDType, nullable=True)
     ordinal: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    seq: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     tool_name: Mapped[str] = mapped_column(String(255), nullable=False)
     tool_call_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="unknown")
     attempt: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    attempts_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     started_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
     finished_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
@@ -199,6 +211,8 @@ class ToolCall(Base):
     model_visible_output: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)
     output_type: Mapped[Optional[str]] = mapped_column(String(32), nullable=True)
     tool_metadata: Mapped[dict] = mapped_column(JSONType, nullable=False, default=dict)
+    redacted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    truncated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime, nullable=False, default=_utc_now
@@ -213,6 +227,7 @@ class ToolCall(Base):
     __table_args__ = (
         Index("ix_tool_calls_name_started", "tool_name", "started_at"),
         Index("ix_tool_calls_call_id", "tool_call_id"),
+        Index("ix_tool_calls_run_ordinal", "workflow_run_id", "ordinal"),
     )
 
 
@@ -231,12 +246,17 @@ class LlmCall(Base):
     )
     parent_run_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUIDType, nullable=True)
     ordinal: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    seq: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     model_name: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     provider: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     llm_config: Mapped[dict] = mapped_column(JSONType, nullable=False, default=dict)
     temperature: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     max_tokens: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    stop: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)
+    seed: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    tool_choice: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)
+    response_format: Mapped[Optional[Any]] = mapped_column(JSONType, nullable=True)
 
     started_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False)
     finished_at: Mapped[Optional[datetime]] = mapped_column(UTCDateTime, nullable=True)
@@ -249,6 +269,8 @@ class LlmCall(Base):
     generation_info: Mapped[dict] = mapped_column(
         JSONType, nullable=False, default=dict
     )
+    redacted: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    truncated: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     created_at: Mapped[datetime] = mapped_column(
         UTCDateTime, nullable=False, default=_utc_now
@@ -260,7 +282,10 @@ class LlmCall(Base):
         foreign_keys="ErrorRecord.llm_call_id",
     )
 
-    __table_args__ = (Index("ix_llm_calls_model_started", "model_name", "started_at"),)
+    __table_args__ = (
+        Index("ix_llm_calls_model_started", "model_name", "started_at"),
+        Index("ix_llm_calls_run_ordinal", "workflow_run_id", "ordinal"),
+    )
 
 
 class StateSnapshot(Base):

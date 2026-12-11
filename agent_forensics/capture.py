@@ -5,7 +5,7 @@ import json
 import logging
 import traceback
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 from uuid import uuid4
 
 from langgraph.graph.state import CompiledStateGraph
@@ -142,13 +142,22 @@ class LangGraphCapture:
         self,
         graph: CompiledStateGraph,
         checkpointer_config: Optional[Dict[str, Any]] = None,
-        raise_on_error: bool = False,
+        raise_on_error: bool = True,
         bound_tools: Optional[List[Dict[str, Any]]] = None,
+        *,
+        redact: bool = False,
+        max_payload_chars: Optional[int] = None,
+        on_partial: Optional[Callable[["WorkflowTrace"], None]] = None,
     ):
         self.graph = graph
         self.checkpointer_config = checkpointer_config or {}
         self.raise_on_error = raise_on_error
         self.bound_tools = bound_tools
+        self.redact = redact
+        self.max_payload_chars = max_payload_chars
+        # Optional sink invoked with the *current* trace when the run raises, so
+        # a crash or failure can persist a partial recording. It must not raise.
+        self.on_partial = on_partial
         self.trace: Optional[WorkflowTrace] = None
 
     async def ainvoke(
@@ -160,12 +169,17 @@ class LangGraphCapture:
         config = dict(config or {})
         trace = WorkflowTrace(
             run_id=uuid4(),
+            thread_id=self._thread_id(config),
             start_time=_now(),
             input=jsonable_encoder(input),
         )
         bound_tools, source = self._resolve_bound_tools()
         processor = EventProcessor(
-            trace, bound_tools=bound_tools, bound_tools_source=source
+            trace,
+            bound_tools=bound_tools,
+            bound_tools_source=source,
+            redact=self.redact,
+            max_payload_chars=self.max_payload_chars,
         )
 
         pre_run_ckpt = await self._latest_checkpoint_id()
@@ -213,12 +227,49 @@ class LangGraphCapture:
         )
         trace.failed = not trace.completed
 
+        # Gap detection: a record with a start but no end means the capture is
+        # incomplete (stream truncated, process aborted, or event never fired).
+        self._detect_gaps(trace)
+
         self.trace = trace
 
-        if caught is not None and self.raise_on_error:
-            raise caught.with_traceback(caught.__traceback__)
+        if caught is not None:
+            # Persist a partial recording before propagating, so a failed run
+            # is not lost. The sink must not raise into the caller.
+            if self.on_partial is not None:
+                try:
+                    self.on_partial(trace)
+                except Exception:  # pragma: no cover - defensive
+                    logger.exception("on_partial sink raised; ignoring")
+            if self.raise_on_error:
+                raise caught.with_traceback(caught.__traceback__)
 
         return trace
+
+    def _thread_id(self, config: Dict[str, Any]) -> Optional[str]:
+        conf = config.get("configurable") or {}
+        tid = conf.get("thread_id")
+        return str(tid) if tid is not None else None
+
+    def _detect_gaps(self, trace: WorkflowTrace) -> None:
+        """Flag the run incomplete when a recorded operation never ended."""
+        def _open(records, kind):
+            for rec in records:
+                if rec.end_time is None and not rec.errors:
+                    return f"{kind} {getattr(rec, 'name', None) or getattr(rec, 'tool_name', None) or getattr(rec, 'model_name', None) or rec.run_id} started but never ended"
+            return None
+
+        gap = (
+            _open(trace.nodes, "node")
+            or _open(trace.tool_calls, "tool")
+            or _open(trace.llm_calls, "llm")
+        )
+        # A trace with no root node at all never produced a graph run.
+        if gap is None and not trace.nodes:
+            gap = "no chain events were captured"
+        if gap is not None:
+            trace.incomplete = True
+            trace.gap_reason = gap
 
     # ------------------------------------------------------------------
     # Bound-tool discovery (adapter-side; analysis never inspects the graph)
@@ -311,6 +362,21 @@ class LangGraphCapture:
                 sorted(group, key=lambda t: t.start_time), start=1
             ):
                 tool.attempt = idx
+                if idx > 1:
+                    # A repeated tool_call_id means an earlier attempt was
+                    # retried; record the prior attempt's failure as the reason
+                    # and stamp it on this attempt's error records.
+                    prior = sorted(group, key=lambda t: t.start_time)[idx - 2]
+                    reasons = [e.error_message for e in prior.errors if e.error_message]
+                    reason = (
+                        f"retry after attempt {idx - 1} "
+                        f"status={prior.status}"
+                        + (f": {reasons[-1]}" if reasons else "")
+                    )
+                    tool.attempts_reason = reason
+                    for err in tool.errors:
+                        if err.retry_attempt is None:
+                            err.retry_attempt = idx
 
         # 3. Enrich model_visible_output from final_state messages
         if trace.final_state:
@@ -353,16 +419,19 @@ class LangGraphCapture:
             (c for c in reversed(trace.llm_calls) if c.end_time is None), None
         )
         open_node = next((n for n in reversed(trace.nodes) if n.end_time is None), None)
-        target = open_tool or open_llm or open_node
 
-        if target is open_tool:
+        if open_tool is not None:
+            target = open_tool
             kind, name = "tool", target.tool_name
             target.status = "failed"
-        elif target is open_llm:
+        elif open_llm is not None:
+            target = open_llm
             kind, name = "llm", target.model_name
-        elif target is open_node:
+        elif open_node is not None:
+            target = open_node
             kind, name = "node", target.name
         else:
+            target = None
             kind, name = "workflow", None
 
         record = ErrorRecord(

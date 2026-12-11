@@ -13,6 +13,7 @@ from .tool_selection import detect_wrong_tool_selection
 from .tool_selection_config import ToolSelectionConfig
 from .behavioral import detect_final_answer_issues
 from .behavioral_config import BehavioralConfig
+from .protocol import Detector, run_detector
 
 DETECTORS = {
     "llm_response": detect_llm_response_anomalies,
@@ -36,6 +37,8 @@ __all__ = [
     "FindingBundle",
     "FindingStatus",
     "DETECTORS",
+    "Detector",
+    "run_detector",
     "detect_llm_response_anomalies",
     "diff_config_fingerprints",
     "detect_tool_output_drift",

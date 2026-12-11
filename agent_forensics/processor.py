@@ -17,7 +17,7 @@ from .events import (
     ToolCall,
     WorkflowTrace,
 )
-from .utils import jsonable_encoder
+from .utils import capture_value, jsonable_encoder, redact_value
 
 logger = logging.getLogger(__name__)
 
@@ -116,6 +116,10 @@ def _extract_model_info(event: Dict[str, Any]) -> Dict[str, Any]:
             or id_params.get("max_output_tokens")
             or metadata.get("ls_max_tokens")
         ),
+        "stop": id_params.get("stop") or id_params.get("stop_sequences"),
+        "seed": id_params.get("seed"),
+        "tool_choice": id_params.get("tool_choice"),
+        "response_format": id_params.get("response_format"),
     }
 
 
@@ -159,6 +163,11 @@ def _build_error_record(
     raw_extra = {k: v for k, v in data.items() if k not in known}
     raw_input = input_payload if input_payload is not None else data.get("input")
 
+    # Error records are a common leak point (a failed auth call carries the
+    # key). Redact the normalized record; raw_events keeps the original.
+    redacted_input, _ = redact_value(jsonable_encoder(raw_input))
+    redacted_extra, _ = redact_value(jsonable_encoder(raw_extra))
+
     return ErrorRecord(
         error_type=error_type,
         error_message=error_message,
@@ -170,10 +179,10 @@ def _build_error_record(
         component_name=component_name or event.get("name"),
         component_kind=component_kind,
         start_time=start_time,
-        input=jsonable_encoder(raw_input),
+        input=redacted_input,
         metadata=jsonable_encoder(event.get("metadata") or {}),
         tags=event.get("tags") or [],
-        extra=jsonable_encoder(raw_extra),
+        extra=redacted_extra,
     )
 
 
@@ -184,6 +193,8 @@ class EventProcessor:
         *,
         bound_tools: Optional[List[Dict[str, Any]]] = None,
         bound_tools_source: str = "unrecorded",
+        redact: bool = False,
+        max_payload_chars: Optional[int] = None,
     ):
         self.trace = trace
         self._run_stack: List[UUID] = []
@@ -192,6 +203,31 @@ class EventProcessor:
         self._llm_runs: Dict[UUID, LLMCall] = {}
         self._bound_tools = list(bound_tools or [])
         self._bound_tools_source = bound_tools_source
+        self._redact = redact
+        self._max_payload_chars = max_payload_chars
+        # Strictly monotonic per-run sequence, assigned in arrival order.
+        self._seq = 0
+        # Idempotency: (event, run_id) already applied, so a duplicate event
+        # delivered twice does not create a second record.
+        self._seen_events: set[tuple[str, str]] = set()
+
+    def _next_seq(self) -> int:
+        seq = self._seq
+        self._seq += 1
+        return seq
+
+    def _capture(self, obj: Any) -> tuple[Any, bool, bool]:
+        """Deep snapshot + optional redaction/truncation at event time."""
+        value, redacted, truncated = capture_value(
+            obj,
+            redact=self._redact,
+            max_chars=self._max_payload_chars,
+        )
+        if redacted:
+            self.trace.redacted = True
+        if truncated:
+            self.trace.truncated = True
+        return value, redacted, truncated
 
     def _resolve_parent(self, event: Dict[str, Any]) -> Optional[UUID]:
         if self._run_stack:
@@ -206,6 +242,18 @@ class EventProcessor:
             self._run_stack.remove(run_id)
 
     def process_event(self, event: Dict[str, Any]) -> None:
+        # Idempotency: ignore an exact duplicate delivery of the same lifecycle
+        # event (start/end/error), which is unique per run_id. Streaming/token
+        # events legitimately repeat for one run_id and are never deduped.
+        kind = str(event.get("event"))
+        rid = str(event.get("run_id"))
+        dedupe = kind.endswith(("_start", "_end", "_error"))
+        key = (kind, rid)
+        if dedupe and rid != "None" and key in self._seen_events:
+            logger.debug("ignoring duplicate event %s", key)
+            return
+        if dedupe:
+            self._seen_events.add(key)
         # Raw payloads are the source of truth: keep every event, untruncated,
         # before deriving records from it.
         self.trace.raw_events.append(jsonable_encoder(event))
@@ -245,14 +293,18 @@ class EventProcessor:
         parent = self._resolve_parent(event)
         self._push(event["run_id"])
         data = event.get("data") or {}
+        node_input, redacted, truncated = self._capture(data.get("input"))
         node = NodeExecution(
             name=event.get("name", "unknown"),
             run_id=event["run_id"],
             parent_run_id=parent,
+            seq=self._next_seq(),
             start_time=_now(),
-            input=data.get("input"),
+            input=node_input,
             metadata=event.get("metadata") or {},
             tags=event.get("tags") or [],
+            redacted=redacted,
+            truncated=truncated,
         )
         self._node_runs[event["run_id"]] = node
         self.trace.nodes.append(node)
@@ -264,7 +316,10 @@ class EventProcessor:
         if not node:
             return
         node.end_time = _now()
-        node.output = data.get("output")
+        node_output, redacted, truncated = self._capture(data.get("output"))
+        node.output = node_output
+        node.redacted = node.redacted or redacted
+        node.truncated = node.truncated or truncated
 
     def _assign_streamed_output(self, name: str, output: Any) -> bool:
         """Attach a node output seen only in an ``on_chain_stream`` chunk.
@@ -281,7 +336,10 @@ class EventProcessor:
         if not candidates:
             return False
         node = candidates[-1]
-        node.output = output
+        captured, redacted, truncated = self._capture(output)
+        node.output = captured
+        node.redacted = node.redacted or redacted
+        node.truncated = node.truncated or truncated
         if node.end_time is None:
             node.end_time = _now()
         return True
@@ -329,16 +387,20 @@ class EventProcessor:
         tool_call_id = (
             input_data.get("tool_call_id") if isinstance(input_data, dict) else None
         ) or metadata.get("tool_call_id")
+        tool_input, redacted, truncated = self._capture(input_data)
         tool = ToolCall(
             tool_name=serialized.get("name") or event.get("name", "unknown"),
             tool_call_id=tool_call_id,
             run_id=event["run_id"],
             parent_run_id=parent,
+            seq=self._next_seq(),
             start_time=_now(),
-            input=input_data,
+            input=tool_input,
             tool_metadata=serialized,
             status="unknown",
             attempt=1,
+            redacted=redacted,
+            truncated=truncated,
         )
         self._tool_runs[event["run_id"]] = tool
         self.trace.tool_calls.append(tool)
@@ -354,10 +416,17 @@ class EventProcessor:
             tool.duration_ms = int(
                 (tool.end_time - tool.start_time).total_seconds() * 1000
             )
-        tool.output = data.get("output")
-        if isinstance(tool.output, ToolMessage) and not tool.tool_call_id:
-            tool.tool_call_id = tool.output.tool_call_id
+        live_output = data.get("output")
+        if isinstance(live_output, ToolMessage) and not tool.tool_call_id:
+            tool.tool_call_id = live_output.tool_call_id
+        # Classify from the live object (extracts the exact string / JSON), then
+        # replace with a detached snapshot so later mutation cannot rewrite it.
+        tool.output = live_output
         self._classify_tool_output(tool)
+        output_snap, redacted, truncated = self._capture(tool.output)
+        tool.output = output_snap
+        tool.redacted = tool.redacted or redacted
+        tool.truncated = tool.truncated or truncated
 
     def _classify_tool_output(self, tool: ToolCall) -> None:
         if tool.output is None:
@@ -398,6 +467,19 @@ class EventProcessor:
 
         tool.status = "empty" if _is_empty_output(tool) else "success"
 
+        # Redact the structured forms too (raw string / parsed / model-visible).
+        if self._redact:
+            for attr in ("raw_tool_output", "raw_output", "parsed_output",
+                         "model_visible_output"):
+                val = getattr(tool, attr)
+                if val is None:
+                    continue
+                red, changed = redact_value(val)
+                if changed:
+                    setattr(tool, attr, red)
+            if tool.redacted:
+                self.trace.redacted = True
+
     def _on_tool_error(self, event: Dict[str, Any]) -> None:
         self._pop(event["run_id"])
         tool = self._tool_runs.get(event["run_id"])
@@ -427,18 +509,28 @@ class EventProcessor:
         data = event.get("data") or {}
         info = _extract_model_info(event)
         raw_prompts = data.get("input") or event.get("input")
+        prompts, redacted, truncated = self._capture(
+            _normalize_prompts(raw_prompts)
+        )
         call = LLMCall(
             model_name=info["model_name"],
             provider=info["provider"],
+            seq=self._next_seq(),
             llm_config=info["llm_config"],
             temperature=info["temperature"],
             max_tokens=info["max_tokens"],
+            stop=jsonable_encoder(info["stop"]),
+            seed=info["seed"],
+            tool_choice=jsonable_encoder(info["tool_choice"]),
+            response_format=jsonable_encoder(info["response_format"]),
             run_id=event["run_id"],
             parent_run_id=parent,
             start_time=_now(),
-            prompts=_normalize_prompts(raw_prompts),
+            prompts=prompts,
             bound_tools=list(self._bound_tools),
             bound_tools_source=self._bound_tools_source,
+            redacted=redacted,
+            truncated=truncated,
         )
         self._llm_runs[event["run_id"]] = call
         self.trace.llm_calls.append(call)
@@ -451,7 +543,10 @@ class EventProcessor:
             return
         call.end_time = _now()
         output = data.get("output")
-        call.responses = jsonable_encoder(output)
+        captured, redacted, truncated = self._capture(output)
+        call.responses = captured
+        call.redacted = call.redacted or redacted
+        call.truncated = call.truncated or truncated
 
         gen_info: Dict[str, Any] = {}
         usage: Optional[Dict[str, Any]] = None

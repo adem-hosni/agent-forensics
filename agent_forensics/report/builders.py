@@ -452,21 +452,28 @@ def explain_rank(rt: RankTuple) -> str:
 
 def build_coverage(
     detector_results: dict[str, Optional[FindingBundle]],
+    disabled: frozenset[str] | set[str] = frozenset(),
 ) -> CoverageMatrix:
     """Summarize what each detector could decide.
 
     `coverage_percent` is the fraction of detectors that produced a decisive
     result (ran clean OR emitted a hard finding) — a detector that only emitted
-    UNRESOLVED findings, or that crashed, is a gap. `clean_percent` is the
-    narrower fraction that came back clean; only that one justifies the
+    UNRESOLVED findings, that crashed, or that was disabled is a gap. `clean_percent`
+    is the narrower fraction that came back clean; only that one justifies the
     'no_input_fault_detected' elimination.
     """
     rows: list[CoverageRow] = []
     clean = 0
     found = 0
-    total = len(detector_results)
+    enabled_names = [n for n in detector_results if n not in disabled]
+    total = len(enabled_names)
     for name in sorted(detector_results):
         bundle = detector_results[name]
+        if name in disabled:
+            rows.append(
+                CoverageRow(detector=name, status="not_run", detail="disabled")
+            )
+            continue
         if bundle is None:
             rows.append(
                 CoverageRow(detector=name, status="not_run", detail="detector raised")
@@ -525,6 +532,10 @@ def build_coverage(
         total_count=total,
         coverage_percent=(100.0 * decisive / total) if total else 0.0,
         clean_percent=(100.0 * clean / total) if total else 0.0,
-        detectors_run=sorted(n for n, b in detector_results.items() if b is not None),
-        detectors_not_run=sorted(n for n, b in detector_results.items() if b is None),
+        detectors_run=sorted(
+            n for n, b in detector_results.items() if b is not None and n not in disabled
+        ),
+        detectors_not_run=sorted(
+            n for n, b in detector_results.items() if b is None or n in disabled
+        ),
     )

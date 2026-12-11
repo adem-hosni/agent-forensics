@@ -130,7 +130,6 @@ async def main(compiled_graph):
 
     store = SqlAlchemyStore("sqlite:///forensics.db")
     store.save_trace(trace)
-
     # Compare a failing run against its most recent successful baselines.
     report = build_report(
         trace.run_id, store,
@@ -142,6 +141,13 @@ async def main(compiled_graph):
 
 asyncio.run(main(compiled_graph))
 ```
+
+Capture options: `LangGraphCapture(..., raise_on_error=True)` (default) re-raises
+the graph's exception after recording it; pass `raise_on_error=False` to get the
+partial `WorkflowTrace` back instead. `redact=True` scrubs secret-looking values
+(API keys, tokens, `Authorization: Bearer ...`) from the normalized records at
+capture time (the raw event stream under `raw_events` is preserved), and
+`max_payload_chars=N` caps oversized payloads with a `truncated` flag.
 
 Or drive everything from the CLI against a stored database:
 

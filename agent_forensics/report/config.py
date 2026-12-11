@@ -31,3 +31,16 @@ class ReportConfig(BaseModel):
     )
     default_baseline_k: int = Field(default=5)
     anchor_lookup_timeout_s: int = Field(default=0)  # reserved; unused
+    disabled_detectors: list[str] = Field(
+        default_factory=list,
+        description="Detector names to skip entirely (marked not_run in coverage).",
+    )
+    suppressed_rules: list[str] = Field(
+        default_factory=list,
+        description="rule_id prefixes whose findings are dropped before ranking "
+        "(a per-project allowlist of known/expected findings).",
+    )
+    suppressed_fingerprints: list[str] = Field(
+        default_factory=list,
+        description="Exact finding_id values to drop (stable per rule+step+path).",
+    )

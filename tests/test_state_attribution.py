@@ -206,7 +206,17 @@ async def test_routing_raises_exception():
         raise RuntimeError("routing exploded")
 
     graph = _build(scripted, [get_weather], router=angry_router)
-    trace = await _run(graph, "attr-D", "weather in paris")
+    # The recorder now propagates the graph exception by default; this test
+    # inspects the recorded trace of a failed run, so capture without raising.
+    capture = LangGraphCapture(
+        graph,
+        checkpointer_config={"configurable": {"thread_id": "attr-D"}},
+        raise_on_error=False,
+    )
+    trace = await capture.ainvoke(
+        {"messages": [HumanMessage(content="weather in paris")]},
+        config={"configurable": {"thread_id": "attr-D"}},
+    )
 
     assert trace.had_error is True
     assert len(trace.errors) >= 1

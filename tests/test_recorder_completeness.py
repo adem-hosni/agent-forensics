@@ -271,6 +271,9 @@ def test_schema_v1_database_is_migrated():
     columns = {c["name"] for c in inspect(engine).get_columns("workflow_runs")}
     assert "state_capture_status" in columns
     assert "state_capture_error" in columns
+    # Schema 3 columns are added to a pre-existing v1 table as well.
+    assert "thread_id" in columns
+    assert "incomplete" in columns
     with engine.connect() as conn:
         version = conn.execute(text("SELECT version FROM schema_meta")).scalar()
-    assert version == SCHEMA_VERSION == "2"
+    assert version == SCHEMA_VERSION == "3"

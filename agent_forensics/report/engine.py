@@ -16,6 +16,7 @@ from ..analysis import (
     ToolSelectionConfig,
 )
 from ..analysis.findings import Finding, FindingBundle, FindingStatus
+from ..analysis.protocol import run_detector
 from ..analysis.tool_profiles import learn_tool_profiles
 from ..events import WorkflowTrace
 from .builders import (
@@ -61,88 +62,80 @@ def _invoke_detectors(
     baselines: list[WorkflowTrace],
     store,
     anchor_step_id: Optional[str],
+    cfg: Optional["ReportConfig"] = None,
 ) -> dict[str, Optional[FindingBundle]]:
+    cfg = cfg or ReportConfig()
     results: dict[str, Optional[FindingBundle]] = {}
 
-    try:
-        results["llm_response"] = DETECTORS["llm_response"](
-            trace,
-            store=store,
-            config=AnomalyConfig(),
-        )
-    except Exception as exc:
-        logger.exception("llm_response failed")
-        results["llm_response"] = None
+    disabled = set(cfg.disabled_detectors or ())
+    baseline_one = baselines[0] if baselines else None
+    profiles = learn_tool_profiles(baselines) if baselines else {}
 
-    try:
-        results["config_diff"] = DETECTORS["config_diff"](
-            trace,
-            baselines,
-            store=store,
-            config=ConfigDiffConfig(),
-        )
-    except Exception:
-        logger.exception("config_diff failed")
-        results["config_diff"] = None
+    # Positional arguments + keyword arguments each detector may consume.
+    plan: dict[str, tuple[tuple, dict]] = {
+        "llm_response": ((), {"store": store, "config": AnomalyConfig()}),
+        "config_diff": (
+            (baselines,),
+            {"store": store, "config": ConfigDiffConfig()},
+        ),
+        "tool_drift": (
+            (profiles,),
+            {
+                "store": store,
+                "config": ToolDriftConfig(),
+                "baseline_runs": baselines or None,
+            },
+        ),
+        "prompt_diff": (
+            (baseline_one,),
+            {"store": store, "config": PromptDiffConfig()},
+        ),
+        "context_checks": (
+            (),
+            {"store": store, "config": ContextChecksConfig(), "step": anchor_step_id},
+        ),
+        "tool_selection": (
+            (baselines,),
+            {"store": store, "config": ToolSelectionConfig()},
+        ),
+        "behavioral": ((), {"store": store, "config": BehavioralConfig()}),
+    }
 
-    try:
-        profiles = learn_tool_profiles(baselines) if baselines else {}
-        results["tool_drift"] = DETECTORS["tool_drift"](
-            trace,
-            profiles,
-            store=store,
-            config=ToolDriftConfig(),
-            baseline_runs=baselines or None,
-        )
-    except Exception:
-        logger.exception("tool_drift failed")
-        results["tool_drift"] = None
-
-    try:
-        baseline_one = baselines[0] if baselines else None
-        results["prompt_diff"] = DETECTORS["prompt_diff"](
-            trace,
-            baseline_one,
-            store=store,
-            config=PromptDiffConfig(),
-        )
-    except Exception:
-        logger.exception("prompt_diff failed")
-        results["prompt_diff"] = None
-
-    try:
-        results["context_checks"] = DETECTORS["context_checks"](
-            trace,
-            store=store,
-            config=ContextChecksConfig(),
-            step=anchor_step_id,
-        )
-    except Exception:
-        logger.exception("context_checks failed")
-        results["context_checks"] = None
-
-    try:
-        results["tool_selection"] = DETECTORS["tool_selection"](
-            trace,
-            baselines,
-            store=store,
-            config=ToolSelectionConfig(),
-        )
-    except Exception:
-        logger.exception("tool_selection failed")
-        results["tool_selection"] = None
-
-    try:
-        results["behavioral"] = DETECTORS["behavioral"](
-            trace,
-            store=store,
-            config=BehavioralConfig(),
-        )
-    except Exception:
-        logger.exception("behavioral failed")
-        results["behavioral"] = None
+    for name in _DETECTOR_ORDER:
+        if name in disabled:
+            results[name] = None  # surfaced as not_run in coverage
+            continue
+        positional, kwargs = plan[name]
+        try:
+            results[name] = run_detector(
+                DETECTORS[name], trace, positional=positional, kwargs=kwargs
+            )
+        except Exception:
+            logger.exception("%s failed", name)
+            results[name] = None
 
     return results
+
+
+def _apply_suppressions(
+    bundles: dict[str, Optional[FindingBundle]], cfg: "ReportConfig"
+) -> None:
+    """Drop suppressed findings in place (per-project allowlist / expected)."""
+    prefixes = tuple(cfg.suppressed_rules or ())
+    fingerprints = set(cfg.suppressed_fingerprints or ())
+    if not prefixes and not fingerprints:
+        return
+    for name, bundle in bundles.items():
+        if bundle is None:
+            continue
+        kept = []
+        for f in bundle.findings:
+            if prefixes and f.rule_id.startswith(prefixes):
+                continue
+            if fingerprints and finding_id(f) in fingerprints:
+                continue
+            kept.append(f)
+        bundle.findings = kept
 
 
 def _hypothesis_status(
@@ -364,8 +357,10 @@ def build_report(
         baseline_traces,
         store,
         anchor_step_id,
+        cfg=cfg,
     )
-    coverage = build_coverage(detector_results)
+    _apply_suppressions(detector_results, cfg)
+    coverage = build_coverage(detector_results, disabled=frozenset(cfg.disabled_detectors or ()))
 
     all_findings: list[Finding] = []
     all_ruled: list[Finding] = []

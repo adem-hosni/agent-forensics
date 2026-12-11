@@ -48,6 +48,7 @@ class NodeExecution(BaseModel):
     name: str
     run_id: UUID
     parent_run_id: Optional[UUID] = None
+    seq: Optional[int] = None  # strictly monotonic per run, assigned at capture
     start_time: datetime
     end_time: Optional[datetime] = None
     input: Any = None
@@ -58,6 +59,8 @@ class NodeExecution(BaseModel):
     metadata: Dict[str, Any] = Field(default_factory=dict)
     tags: List[str] = Field(default_factory=list)
     errors: List[ErrorRecord] = Field(default_factory=list)
+    redacted: bool = False  # input/output passed through redaction
+    truncated: bool = False  # input/output exceeds the capture size cap
 
 
 class ToolCall(BaseModel):
@@ -65,11 +68,13 @@ class ToolCall(BaseModel):
     tool_call_id: Optional[str] = None
     run_id: UUID
     parent_run_id: Optional[UUID] = None
+    seq: Optional[int] = None  # strictly monotonic per run, assigned at capture
     start_time: datetime
     end_time: Optional[datetime] = None
     duration_ms: Optional[int] = None  # NEW
     status: str = "unknown"  # NEW: success | failed | empty | unknown
     attempt: int = 1  # NEW: 1-indexed retry attempt
+    attempts_reason: Optional[str] = None  # why the retry attempt happened
     input: Any = None
     output: Any = None
     raw_output: Optional[Any] = None
@@ -79,6 +84,8 @@ class ToolCall(BaseModel):
     output_type: Optional[str] = None
     tool_metadata: Dict[str, Any] = Field(default_factory=dict)
     errors: List[ErrorRecord] = Field(default_factory=list)
+    redacted: bool = False  # input/output passed through redaction
+    truncated: bool = False  # input/output exceeds the capture size cap
 
     @model_validator(mode="after")
     def _default_parsed_output(self) -> "ToolCall":
@@ -91,9 +98,14 @@ class ToolCall(BaseModel):
 class LLMCall(BaseModel):
     model_name: Optional[str] = None
     provider: Optional[str] = None
+    seq: Optional[int] = None  # strictly monotonic per run, assigned at capture
     llm_config: Dict[str, Any] = Field(default_factory=dict)
     temperature: Optional[float] = None
     max_tokens: Optional[int] = None
+    stop: Optional[Any] = None  # stop sequences, if the provider exposes them
+    seed: Optional[int] = None
+    tool_choice: Optional[Any] = None
+    response_format: Optional[Any] = None
     run_id: UUID
     parent_run_id: Optional[UUID] = None
     start_time: datetime
@@ -105,10 +117,13 @@ class LLMCall(BaseModel):
     token_usage: Dict[str, int] = Field(default_factory=dict)
     generation_info: Dict[str, Any] = Field(default_factory=dict)
     errors: List[ErrorRecord] = Field(default_factory=list)
+    redacted: bool = False  # prompts/responses passed through redaction
+    truncated: bool = False  # prompts/responses exceeds the capture size cap
 
 
 class WorkflowTrace(BaseModel):
     run_id: UUID
+    thread_id: Optional[str] = None  # LangGraph thread id, if supplied in config
     start_time: datetime
     end_time: Optional[datetime] = None
     input: Any = None
@@ -127,3 +142,7 @@ class WorkflowTrace(BaseModel):
     had_error: bool = False  # any error was recorded anywhere
     completed: bool = False  # NEW: graph ran to completion
     failed: bool = False  # NEW: graph terminated with an exception
+    incomplete: bool = False  # capture detected gaps (start without end, etc.)
+    gap_reason: Optional[str] = None  # human-readable summary of the first gap
+    redacted: bool = False  # any record in this run was redacted
+    truncated: bool = False  # any record in this run was truncated

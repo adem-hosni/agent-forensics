@@ -125,6 +125,19 @@ def test_contradicting_status_is_suspected():
     assert str(tool.run_id) in rules
 
 
+def test_paused_answer_contradicts_issued_status():
+    """Regression: "paused" is an opposite of "issued" and must be flagged."""
+    tool = _tool(parsed={"status": "issued", "order_id": "A-1"})
+    t = _trace(
+        llm_calls=[_llm(content="Your order A-1 is paused.")],
+        tool_calls=[tool],
+    )
+    b = detect_final_answer_issues(t)
+    hits = _by_rule(b, "behavioral.final_answer_contradicts_tool_status")
+    assert len(hits) == 1
+    assert "paused" in hits[0].detail
+
+
 def test_consistent_answer_no_contradiction():
     tool = _tool(parsed={"status": "fulfilled"})
     t = _trace(

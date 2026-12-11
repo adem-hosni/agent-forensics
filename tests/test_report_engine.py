@@ -506,3 +506,66 @@ def test_json_schema_file_parses():
         schema = json.load(fh)
     assert schema["title"] == "AgentForensicsReport"
     assert "run_id" in schema["required"]
+
+
+# ---- suppression / disable ---------------------------------------
+
+
+def test_disabled_detector_is_not_run_and_marked(store, monkeypatch):
+    from agent_forensics.report import engine
+
+    called = set()
+
+    def make(name):
+        def fn(*a, **k):
+            called.add(name)
+            return _clean_bundle()
+
+        return fn
+
+    for name in engine.DETECTORS:
+        monkeypatch.setitem(engine.DETECTORS, name, make(name))
+
+    _save_two_runs(store)
+    fail = store.list_runs(only_successful=False)[-1]
+    cfg = ReportConfig(disabled_detectors=["behavioral"])
+    report = build_report(fail.run_id, store, baseline=[], config=cfg)
+
+    assert "behavioral" not in called
+    row = next(r for r in report.coverage.rows if r.detector == "behavioral")
+    assert row.status == "not_run"
+    assert "behavioral" in report.coverage.detectors_not_run
+
+
+def test_suppressed_rule_dropped_from_report(store, monkeypatch):
+    from agent_forensics.report import engine
+    from agent_forensics.analysis.findings import Finding, FindingStatus
+
+    def with_finding(*a, **k):
+        return FindingBundle(
+            findings=[
+                Finding(
+                    rule_id="llm_response.empty_response",
+                    title="t",
+                    status=FindingStatus.CONFIRMED,
+                    step_ids=["x"],
+                    field_paths=[],
+                    evidence=[],
+                    contradicting_evidence=[],
+                    how_to_verify="v",
+                )
+            ],
+            ruled_out=[],
+        )
+
+    for name in engine.DETECTORS:
+        monkeypatch.setitem(engine.DETECTORS, name, with_finding)
+
+    _save_two_runs(store)
+    fail = store.list_runs(only_successful=False)[-1]
+    cfg = ReportConfig(
+        suppressed_rules=["llm_response.empty_response"],
+        suppressed_fingerprints=[],
+    )
+    report = build_report(fail.run_id, store, baseline=[], config=cfg)
+    assert report.confirmed_findings == []

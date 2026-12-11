@@ -32,19 +32,44 @@ from .refs import finalize_findings
 _DECISION_KEYS = ("status", "state", "result", "outcome", "decision", "disposition")
 
 # Canonical value -> tokens that assert the opposite. Tokens deliberately do not
-# contain the canonical value, so "still <value>" never trips the rule.
+# contain the canonical value, so "still <value>" never trips the rule. The
+# vocabulary covers common status/state words seen in tool payloads; unmatched
+# values simply produce no finding (the detector never guesses).
 _OPPOSITES: dict[str, tuple[str, ...]] = {
-    "issued": ("declined", "rejected", "denied", "failed", "could not", "unable to"),
-    "fulfilled": ("pending", "cancelled", "canceled", "backorder", "failed"),
-    "active": ("inactive", "suspended", "disabled", "deactivated", "blocked"),
-    "approved": ("denied", "rejected", "declined", "not approved"),
-    "granted": ("denied", "rejected", "refused", "declined"),
-    "completed": ("incomplete", "failed", "pending", "aborted"),
-    "succeeded": ("failed", "error", "unsuccessful"),
-    "success": ("failed", "error", "unsuccessful"),
-    "paid": ("unpaid", "pending", "failed", "declined"),
-    "shipped": ("pending", "cancelled", "canceled", "backorder"),
+    "issued": (
+        "declined", "rejected", "denied", "failed", "could not", "unable to",
+        "paused", "on hold", "on-hold", "hold", "cancelled", "canceled",
+        "backorder", "pending", "not issued", "never issued",
+    ),
+    "fulfilled": (
+        "pending", "cancelled", "canceled", "backorder", "failed", "paused",
+        "on hold", "declined", "rejected", "unfulfilled", "not fulfilled",
+    ),
+    "active": (
+        "inactive", "suspended", "disabled", "deactivated", "blocked",
+        "paused", "expired", "closed", "terminated",
+    ),
+    "approved": (
+        "denied", "rejected", "declined", "not approved", "paused",
+        "pending", "on hold",
+    ),
+    "granted": ("denied", "rejected", "refused", "declined", "revoked"),
+    "completed": ("incomplete", "failed", "pending", "aborted", "paused"),
+    "succeeded": ("failed", "error", "unsuccessful", "pending"),
+    "success": ("failed", "error", "unsuccessful", "pending"),
+    "paid": ("unpaid", "pending", "failed", "declined", "refunded", "voided"),
+    "shipped": (
+        "pending", "cancelled", "canceled", "backorder", "not shipped",
+        "unshipped", "on hold",
+    ),
+    "delivered": ("undelivered", "pending", "in transit", "shipped", "failed"),
     "open": ("closed", "resolved", "cancelled", "canceled"),
+    "enabled": ("disabled", "inactive", "blocked", "suspended"),
+    "verified": ("unverified", "failed", "rejected", "pending"),
+    "valid": ("invalid", "expired", "revoked", "rejected"),
+    "confirmed": ("unconfirmed", "cancelled", "canceled", "pending", "rejected"),
+    "in_stock": ("out of stock", "out-of-stock", "unavailable", "backorder"),
+    "available": ("unavailable", "out of stock", "out-of-stock"),
 }
 
 
@@ -135,6 +160,18 @@ def _rule_answer_unusable(
     text = _answer_text(trace, call)
     if text.strip() and _normalize_answer(text) not in placeholders:
         return []
+    # Contradicting fact: the run reported completion, so the unusable answer
+    # is the only signal — record it rather than hiding it.
+    contradicting = []
+    if trace.completed:
+        contradicting.append(
+            Evidence(
+                step_id="",
+                field_path="completed",
+                excerpt=True,
+                locator="run completed successfully, yet the answer is unusable",
+            )
+        )
     return [
         Finding(
             rule_id="behavioral.final_answer_unusable",
@@ -152,7 +189,7 @@ def _rule_answer_unusable(
                     locator="final answer message content",
                 )
             ],
-            contradicting_evidence=[],
+            contradicting_evidence=contradicting,
             how_to_verify="Inspect the final assistant message content.",
             detail=f"final answer is empty or a placeholder ({text!r})",
         )

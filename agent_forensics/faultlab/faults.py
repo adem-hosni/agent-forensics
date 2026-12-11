@@ -119,7 +119,7 @@ def _llm_truncation_partial_json(ctx: RunContext, variant: int) -> None:
                     "name": "issue_refund",
                     "args": {},
                     "id": "faulted",
-                    "function": {"name": "issue_refund", "arguments": partial},
+                    "type": "tool_call",
                 }
             ],
             additional_kwargs={

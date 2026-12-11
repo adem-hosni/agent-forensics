@@ -34,20 +34,41 @@ from .models import (
     WorkflowRun,
 )
 
-SCHEMA_VERSION = "2"
+SCHEMA_VERSION = "3"
 
 _MIGRATIONS = {
     "workflow_runs": {
         "state_capture_status": "VARCHAR(32)",
         "state_capture_error": "TEXT",
+        "thread_id": "VARCHAR(255)",
+        "incomplete": "BOOLEAN NOT NULL DEFAULT 0",
+        "gap_reason": "TEXT",
+        "redacted": "BOOLEAN NOT NULL DEFAULT 0",
+        "truncated": "BOOLEAN NOT NULL DEFAULT 0",
+    },
+    "node_executions": {
+        "seq": "INTEGER",
+        "redacted": "BOOLEAN NOT NULL DEFAULT 0",
+        "truncated": "BOOLEAN NOT NULL DEFAULT 0",
     },
     "tool_calls": {
         "raw_tool_output": "JSON",
         "parsed_output": "JSON",
+        "seq": "INTEGER",
+        "attempts_reason": "TEXT",
+        "redacted": "BOOLEAN NOT NULL DEFAULT 0",
+        "truncated": "BOOLEAN NOT NULL DEFAULT 0",
     },
     "llm_calls": {
         "bound_tools": "JSON",
         "bound_tools_source": "VARCHAR(32)",
+        "seq": "INTEGER",
+        "stop": "JSON",
+        "seed": "INTEGER",
+        "tool_choice": "JSON",
+        "response_format": "JSON",
+        "redacted": "BOOLEAN NOT NULL DEFAULT 0",
+        "truncated": "BOOLEAN NOT NULL DEFAULT 0",
     },
 }
 
@@ -129,18 +150,36 @@ class SqlAlchemyStore:
         """Additive migration for existing databases (no framework).
 
         Schema 2 adds raw events, parsed/raw tool output, bound tools and the
-        state-capture flags. All new columns are nullable, so v1 rows load with
-        explicit defaults instead of failing.
+        state-capture flags. Schema 3 adds thread_id, the per-run sequence,
+        redaction/truncation flags, extra LLM params, gap/incomplete flags and
+        the (workflow_run_id, ordinal) child indexes. All new columns are
+        nullable or have a default, so old rows load with explicit defaults.
         """
         inspector = inspect(self.engine)
+        present = set(inspector.get_table_names())
         with self.engine.begin() as conn:
             for table, columns in _MIGRATIONS.items():
+                if table not in present:
+                    continue
                 existing = {c["name"] for c in inspector.get_columns(table)}
                 for name, ddl in columns.items():
                     if name not in existing:
                         conn.execute(
                             text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}")
                         )
+        # Base.metadata.create_all (already run) does not add indexes to tables
+        # that already exist, so create any missing ones explicitly. Tables that
+        # never existed are skipped.
+        for table in Base.metadata.sorted_tables:
+            if table.name not in present:
+                continue
+            existing_idx = {ix["name"] for ix in inspector.get_indexes(table.name)}
+            for index in table.indexes:
+                if index.name not in existing_idx:
+                    try:
+                        index.create(bind=self.engine)
+                    except Exception:  # pragma: no cover - index race/no-op
+                        pass
         with self._session_factory() as session:
             meta = session.scalar(select(SchemaMeta).order_by(SchemaMeta.id).limit(1))
             if meta is not None:
@@ -284,6 +323,7 @@ class SqlAlchemyStore:
         run_row = WorkflowRun(
             id=trace.run_id,
             graph_id=compute_graph_id(trace.graph_topology),
+            thread_id=trace.thread_id,
             input=jsonable_encoder(trace.input),
             final_state=jsonable_encoder(trace.final_state),
             final_output=jsonable_encoder(trace.final_output),
@@ -294,6 +334,10 @@ class SqlAlchemyStore:
             completed=trace.completed,
             failed=trace.failed,
             had_error=trace.had_error,
+            incomplete=trace.incomplete,
+            gap_reason=trace.gap_reason,
+            redacted=trace.redacted,
+            truncated=trace.truncated,
             state_capture_status=trace.state_capture_status,
             state_capture_error=trace.state_capture_error,
         )
@@ -305,6 +349,7 @@ class SqlAlchemyStore:
                     workflow_run_id=trace.run_id,
                     parent_run_id=n.parent_run_id,
                     ordinal=i,
+                    seq=n.seq,
                     node_name=n.name,
                     started_at=n.start_time,
                     finished_at=n.end_time,
@@ -315,6 +360,8 @@ class SqlAlchemyStore:
                     state_updates=jsonable_encoder(n.state_updates or {}),
                     metadata_json=jsonable_encoder(n.metadata or {}),
                     tags=jsonable_encoder(n.tags or []),
+                    redacted=n.redacted,
+                    truncated=n.truncated,
                 )
             )
 
@@ -325,10 +372,12 @@ class SqlAlchemyStore:
                     workflow_run_id=trace.run_id,
                     parent_run_id=t.parent_run_id,
                     ordinal=i,
+                    seq=t.seq,
                     tool_name=t.tool_name,
                     tool_call_id=t.tool_call_id,
                     status=t.status,
                     attempt=t.attempt,
+                    attempts_reason=t.attempts_reason,
                     started_at=t.start_time,
                     finished_at=t.end_time,
                     duration_ms=t.duration_ms,
@@ -340,6 +389,8 @@ class SqlAlchemyStore:
                     model_visible_output=jsonable_encoder(t.model_visible_output),
                     output_type=t.output_type,
                     tool_metadata=jsonable_encoder(t.tool_metadata or {}),
+                    redacted=t.redacted,
+                    truncated=t.truncated,
                 )
             )
 
@@ -350,11 +401,16 @@ class SqlAlchemyStore:
                     workflow_run_id=trace.run_id,
                     parent_run_id=c.parent_run_id,
                     ordinal=i,
+                    seq=c.seq,
                     model_name=c.model_name,
                     provider=c.provider,
                     llm_config=jsonable_encoder(c.llm_config or {}),
                     temperature=c.temperature,
                     max_tokens=c.max_tokens,
+                    stop=jsonable_encoder(c.stop),
+                    seed=c.seed,
+                    tool_choice=jsonable_encoder(c.tool_choice),
+                    response_format=jsonable_encoder(c.response_format),
                     started_at=c.start_time,
                     finished_at=c.end_time,
                     prompts=jsonable_encoder(c.prompts),
@@ -363,6 +419,8 @@ class SqlAlchemyStore:
                     bound_tools_source=c.bound_tools_source,
                     token_usage=jsonable_encoder(c.token_usage or {}),
                     generation_info=jsonable_encoder(c.generation_info or {}),
+                    redacted=c.redacted,
+                    truncated=c.truncated,
                 )
             )
 
@@ -479,6 +537,7 @@ class SqlAlchemyStore:
 
         return WorkflowTrace(
             run_id=row.id,
+            thread_id=row.thread_id,
             start_time=row.started_at,
             end_time=row.finished_at,
             input=row.input,
@@ -497,6 +556,10 @@ class SqlAlchemyStore:
             had_error=row.had_error,
             completed=row.completed,
             failed=row.failed,
+            incomplete=bool(row.incomplete),
+            gap_reason=row.gap_reason,
+            redacted=bool(row.redacted),
+            truncated=bool(row.truncated),
         )
 
     def _to_pydantic_node(self, row: NodeExecution) -> NodeExecutionModel:
@@ -504,6 +567,7 @@ class SqlAlchemyStore:
             name=row.node_name,
             run_id=row.id,
             parent_run_id=row.parent_run_id,
+            seq=row.seq,
             start_time=row.started_at,
             end_time=row.finished_at,
             input=row.input,
@@ -514,6 +578,8 @@ class SqlAlchemyStore:
             metadata=row.metadata_json or {},
             tags=row.tags or [],
             errors=[],
+            redacted=bool(row.redacted),
+            truncated=bool(row.truncated),
         )
 
     def _to_pydantic_tool(self, row: ToolCall) -> ToolCallModel:
@@ -522,11 +588,13 @@ class SqlAlchemyStore:
             tool_call_id=row.tool_call_id,
             run_id=row.id,
             parent_run_id=row.parent_run_id,
+            seq=row.seq,
             start_time=row.started_at,
             end_time=row.finished_at,
             duration_ms=row.duration_ms,
             status=row.status,
             attempt=row.attempt,
+            attempts_reason=row.attempts_reason,
             input=row.input,
             output=row.output,
             raw_output=row.raw_output,
@@ -536,15 +604,22 @@ class SqlAlchemyStore:
             output_type=row.output_type,
             tool_metadata=row.tool_metadata or {},
             errors=[],
+            redacted=bool(row.redacted),
+            truncated=bool(row.truncated),
         )
 
     def _to_pydantic_llm(self, row: LlmCall) -> LLMCallModel:
         return LLMCallModel(
             model_name=row.model_name,
             provider=row.provider,
+            seq=row.seq,
             llm_config=row.llm_config or {},
             temperature=row.temperature,
             max_tokens=row.max_tokens,
+            stop=row.stop,
+            seed=row.seed,
+            tool_choice=row.tool_choice,
+            response_format=row.response_format,
             run_id=row.id,
             parent_run_id=row.parent_run_id,
             start_time=row.started_at,
@@ -556,6 +631,8 @@ class SqlAlchemyStore:
             token_usage=row.token_usage or {},
             generation_info=row.generation_info or {},
             errors=[],
+            redacted=bool(row.redacted),
+            truncated=bool(row.truncated),
         )
 
     def _to_pydantic_snapshot(self, row: StateSnapshot) -> StateSnapshotModel:

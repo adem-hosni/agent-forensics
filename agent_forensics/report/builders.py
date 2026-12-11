@@ -257,6 +257,8 @@ def category_of(finding: Finding) -> str:
         return "wrong_tool_selection"
     if rule.startswith("behavioral."):
         return "behavioral_failure"
+    if rule.startswith("claims."):
+        return "behavioral_failure"
     if rule.startswith("context_checks.") or rule.startswith("prompt_diff."):
         return "context_problem"
     return "no_input_fault_detected"

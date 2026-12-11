@@ -13,6 +13,8 @@ from .tool_selection import detect_wrong_tool_selection
 from .tool_selection_config import ToolSelectionConfig
 from .behavioral import detect_final_answer_issues
 from .behavioral_config import BehavioralConfig
+from .claims import detect_unsupported_claims
+from .claims_config import ClaimsConfig
 from .protocol import Detector, run_detector
 
 DETECTORS = {
@@ -23,6 +25,7 @@ DETECTORS = {
     "context_checks": detect_context_issues,
     "tool_selection": detect_wrong_tool_selection,
     "behavioral": detect_final_answer_issues,
+    "claims": detect_unsupported_claims,
 }
 
 __all__ = [
@@ -32,6 +35,7 @@ __all__ = [
     "ToolProfile",
     "ToolSelectionConfig",
     "BehavioralConfig",
+    "ClaimsConfig",
     "Evidence",
     "Finding",
     "FindingBundle",
@@ -47,4 +51,5 @@ __all__ = [
     "diff_assembled_prompts",
     "detect_wrong_tool_selection",
     "detect_final_answer_issues",
+    "detect_unsupported_claims",
 ]

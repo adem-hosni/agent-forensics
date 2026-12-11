@@ -8,6 +8,7 @@ from typing import Optional
 from ..analysis import (
     AnomalyConfig,
     BehavioralConfig,
+    ClaimsConfig,
     ConfigDiffConfig,
     ContextChecksConfig,
     DETECTORS,
@@ -54,6 +55,7 @@ _DETECTOR_ORDER = (
     "context_checks",
     "tool_selection",
     "behavioral",
+    "claims",
 )
 
 
@@ -99,6 +101,7 @@ def _invoke_detectors(
             {"store": store, "config": ToolSelectionConfig()},
         ),
         "behavioral": ((), {"store": store, "config": BehavioralConfig()}),
+        "claims": ((), {"store": store, "config": ClaimsConfig()}),
     }
 
     for name in _DETECTOR_ORDER:

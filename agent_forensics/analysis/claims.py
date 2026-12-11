@@ -72,7 +72,27 @@ def _claim_call_path(trace: WorkflowTrace, call: LLMCall) -> str:
 def _tool_errored(tool: ToolCall) -> bool:
     if tool.errors:
         return True
-    return tool.status in ("failed", "empty")
+    if tool.status in ("failed", "empty"):
+        return True
+    # An error-shaped payload that the wrapper did not turn into an error record
+    # (a "silent" failure) counts too.
+    payload = tool.parsed_output
+    if isinstance(payload, dict):
+        for key in ("error", "err", "exception", "fault"):
+            if payload.get(key):
+                return True
+        status = payload.get("status")
+        if isinstance(status, str) and status.lower() in {
+            "error",
+            "failed",
+            "failure",
+        }:
+            return True
+        if not payload:  # empty object
+            return True
+    if isinstance(payload, str) and payload.strip().lower().startswith("error"):
+        return True
+    return False
 
 
 def _find_claim_verbs(text: str, verbs: tuple[str, ...]) -> list[str]:

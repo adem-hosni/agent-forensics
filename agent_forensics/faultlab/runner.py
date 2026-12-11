@@ -146,12 +146,21 @@ def _analyze(
     store: SqlAlchemyStore,
     run_id: str,
     baseline_ids: list[str],
+    required_steps: Optional[list[str]] = None,
 ) -> tuple[Report, float]:
     t0 = time.perf_counter()
+    cfg = ReportConfig()
+    if required_steps:
+        from agent_forensics.storage.ids import compute_graph_id
+
+        trace = store.load(run_id)
+        gid = compute_graph_id(trace.graph_topology)
+        if gid:
+            cfg.required_steps = {gid: list(required_steps)}
     report = build_report(
         run_id,
         store,
-        config=ReportConfig(),
+        config=cfg,
         baseline=baseline_ids,
     )
     elapsed = time.perf_counter() - t0
@@ -206,7 +215,10 @@ def run_scenario(
             harness_error=err,
         )
 
-    report, elapsed = _analyze(store, run_id, baseline_run_ids)
+    report, elapsed = _analyze(
+        store, run_id, baseline_run_ids,
+        required_steps=(fault.required_steps if fault else None),
+    )
 
     res = ScenarioResult(
         scenario_id=scenario_id,

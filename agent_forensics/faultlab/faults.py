@@ -44,6 +44,9 @@ class Fault:
     variants: list[FaultVariant] = field(default_factory=list)
     benign: bool = False
     expected_anchor: str = "last_llm"  # "last_llm" | "first_llm" | "specific"
+    # Declared required tool/node names handed to the missing_steps detector
+    # for this fault's run (keyed into ReportConfig.required_steps by graph_id).
+    required_steps: list[str] = field(default_factory=list)
 
 
 # ------------------------------------------------------------------ helpers
@@ -512,6 +515,52 @@ def _behavioral_placeholder(ctx: RunContext, variant: int) -> None:
     _mutate_last_response(ctx, mutator)
 
 
+# ================================================================== Claim / missing-step faults
+
+
+def _silent_failure_with_claim(ctx: RunContext, variant: int) -> None:
+    """Tool returns an empty/error payload; the final answer still claims success."""
+    target = "lookup_customer" if variant == 1 else "get_orders"
+    empty_payload = {} if variant == 1 else {"error": "not found"}
+    claim = (
+        "I've updated the customer record successfully."
+        if variant == 1
+        else "I've retrieved and saved the order history."
+    )
+
+    def tool_hook(name: str, args: dict, out: Any) -> Any:
+        if name == target:
+            _record_hit(ctx)
+            return empty_payload
+        return out
+
+    def mutator(msg: AIMessage) -> AIMessage:
+        return AIMessage(content=claim, tool_calls=[], usage_metadata=msg.usage_metadata)
+
+    ctx.tool_hooks.append(tool_hook)
+    _mutate_last_response(ctx, mutator)
+
+
+def _skipped_required_step(ctx: RunContext, variant: int) -> None:
+    """The agent never calls a required tool (get_orders / lookup_customer) and
+    answers anyway. We make the scripted model skip the tool and answer."""
+    skipped = "get_orders" if variant == 1 else "lookup_customer"
+
+    def hook(msg: AIMessage) -> AIMessage:
+        # First tool-calling turn: drop the call to the required tool and answer.
+        calls = list(getattr(msg, "tool_calls", None) or [])
+        if any(c.get("name") == skipped for c in calls):
+            _record_hit(ctx)
+            return AIMessage(
+                content="Everything looks fine; no further action needed.",
+                tool_calls=[],
+                usage_metadata=getattr(msg, "usage_metadata", None),
+            )
+        return msg
+
+    ctx.model_response_hooks.append(hook)
+
+
 # ================================================================== Benign
 
 
@@ -837,6 +886,33 @@ FAULTS: list[Fault] = [
         expected_status="CONFIRMED",
         variants=[_v1(_behavioral_placeholder), _v2(_behavioral_placeholder)],
     ),
+    # ---------------- Claim / missing-step faults ----------------
+    Fault(
+        id="claims.silent_failure_with_success_claim",
+        family="behavioral_failure",
+        name="silent_tool_failure_with_success_claim",
+        injection_point="tool_output",
+        expected_detector="claims",
+        expected_rule="claim_after_failed_tool",
+        expected_category="behavioral_failure",
+        expected_status="CONFIRMED",
+        variants=[
+            _v1(_silent_failure_with_claim),
+            _v2(_silent_failure_with_claim),
+        ],
+    ),
+    Fault(
+        id="missing.skipped_required_step",
+        family="missing_step",
+        name="skipped_required_step",
+        injection_point="model_response",
+        expected_detector="missing_steps",
+        expected_rule="required_step_missing",
+        expected_category="missing_step",
+        expected_status="CONFIRMED",
+        required_steps=["get_orders", "lookup_customer"],
+        variants=[_v1(_skipped_required_step), _v2(_skipped_required_step)],
+    ),
     # ---------------- No-input fault ----------------
     Fault(
         id="nofault.wrong_decision",
@@ -904,6 +980,7 @@ FAMILIES = [
     "context_problem",
     "wrong_tool_selection",
     "behavioral_failure",
+    "missing_step",
     "no_input_fault",
     "benign",
     "combination",

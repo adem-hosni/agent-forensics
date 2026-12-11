@@ -99,21 +99,38 @@ class InjectedTool(BaseTool):
             hooks=hooks,
         )
 
-    def _run(self, *args: Any, **kwargs: Any) -> Any:
-        out = self.original._run(*args, **kwargs)
+    def _run(
+        self, *args: Any, config: Any = None, run_manager: Any = None, **kwargs: Any
+    ) -> Any:
+        out = self._invoke_original(args, kwargs, config, run_manager, is_async=False)
+        hook_args = {k: v for k, v in kwargs.items() if k != "run_manager"}
         for h in self.hooks:
-            out = h(self.name, kwargs, out)
+            out = h(self.name, hook_args, out)
         return out
 
-    async def _arun(self, *args: Any, **kwargs: Any) -> Any:
+    async def _arun(
+        self, *args: Any, config: Any = None, run_manager: Any = None, **kwargs: Any
+    ) -> Any:
         original_arun = getattr(self.original, "_arun", None)
         if original_arun is not None:
-            out = await original_arun(*args, **kwargs)
+            out = await original_arun(
+                *args, config=config, run_manager=run_manager, **kwargs
+            )
         else:
-            out = self.original._run(*args, **kwargs)
+            out = self.original._run(
+                *args, config=config, run_manager=run_manager, **kwargs
+            )
+        hook_args = {k: v for k, v in kwargs.items() if k != "run_manager"}
         for h in self.hooks:
-            out = h(self.name, kwargs, out)
+            out = h(self.name, hook_args, out)
         return out
+
+    def _invoke_original(
+        self, args: Any, kwargs: Any, config: Any, run_manager: Any, *, is_async: bool
+    ) -> Any:
+        return self.original._run(
+            *args, config=config, run_manager=run_manager, **kwargs
+        )
 
 
 @dataclass

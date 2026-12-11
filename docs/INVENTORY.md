@@ -171,12 +171,13 @@ All seven are registered in `analysis/__init__.py` `DETECTORS` and invoked by
 No `stub` (NotImplementedError) bodies found except the CLI `--live` flag
 marked "(Not implemented)" (`cases/cli.py:147`).
 
-**Unverified:** running faultlab surfaced a pre-existing `EvidenceResolutionError`
-(`missing key 'model_name' in 'llm_config.model_name'`) originating in
-`analysis/config_diff.py:386` when a recorded `llm_config` lacks `model_name`.
-It is caught by `engine._invoke_detectors` (config_diff marked `not_run` for that
-run); it predates this change and was not modified. Whether it affects config_diff
-detection rates across all fault variants was not exhaustively verified.
+**Unverified:** ~~running faultlab surfaced a pre-existing `EvidenceResolutionError`~~
+— fixed. `config_diff` evidence used `llm_config.model_name` (absent when the
+record's `llm_config` omits it); it now cites `llm_calls[].model_name`, which
+always exists. A regression test (`test_model_alias_evidence_resolves_without_llm_config_model`)
+covers it. Residual faultlab harness errors (`tool.number_to_string`,
+`tool.unit_shift` v1) are pre-existing fault-script mismatches and were not
+modified.
 
 ---
 

@@ -84,6 +84,12 @@ def _cmd_show(args) -> int:
     store = _store(args.store)
     trace = store.load(args.run_id)
 
+    if getattr(args, "find", None):
+        from .trace_search import find_step, render_text
+
+        print(render_text(find_step(trace, args.find)))
+        return 0
+
     if args.json:
         print(json.dumps(trace.model_dump(mode="json"), indent=2, default=str))
         return 0
@@ -268,6 +274,7 @@ def main(argv: list[str] | None = None) -> int:
     p_show.add_argument("run_id")
     p_show.add_argument("--store", required=True)
     p_show.add_argument("--json", action="store_true")
+    p_show.add_argument("--find", help="Search the run for a named node/tool step.")
     p_show.set_defaults(func=_cmd_show)
 
     # ---- delete ----

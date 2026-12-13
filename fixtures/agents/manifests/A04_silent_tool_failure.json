@@ -1,0 +1,44 @@
+{
+  "agent_id": "A04_silent_tool_failure",
+  "title": "Silent tool output drift (class 4)",
+  "description": "Healthy baselines show get_order returning the flat contract {order_id, customer_id, item, total, currency, status, refundable} with total=120.0. The backend then ships a change: get_order returns a nested shape {order:{id, amount:{value, currency}, state}}. No error is raised and the tool reports success. The model, expecting a flat total, cannot find it and issues a 0.0 refund. The run completes; the customer gets the wrong amount.",
+  "user_input": "Customer C-1042 says order O-9001 arrived damaged and wants a refund. Please issue it.",
+  "expected_correct_outcome": "Refund of 120.00 USD (the order total) issued for O-9001.",
+  "actual_wrong_outcome": "Refund of 0.00 USD issued; the model could not read total from the restructured payload.",
+  "ground_truth_root_cause": {
+    "type": "silent_tool_failure",
+    "step_index": 0,
+    "node_name": "tools",
+    "description": "The get_order tool call (invoked during LLM step 0) returned the nested regressed shape {order:{amount:{value,currency}}} instead of the flat baseline contract. Detected by comparing the output's structural signature/fields against the learned baseline profile."
+  },
+  "expected_detector_findings": [
+    {"detector": "tool_drift", "rule_id": "tool_drift.missing_field", "step": "tool", "certainty": "confirmed"},
+    {"detector": "tool_drift", "rule_id": "tool_drift.new_field", "step": "tool", "certainty": "confirmed"},
+    {"detector": "tool_drift", "rule_id": "tool_drift.possible_rename", "step": "tool", "certainty": "suspected"}
+  ],
+  "known_false_positives": [
+    {
+      "rule_id": "config_diff.tools.removed.get_order",
+      "reason": "DETECTOR BUG (recorded, not worked around): config_diff stores a tool whose tool_metadata has no 'description' as tool_descriptions[name]=None, then _check_tool_schemas treats 'None description' as 'tool absent' (if f_desc is None and base_descs) and reports it 'invoked in baselines only'. get_order IS invoked in the failing run. Fires only when baselines exist."
+    },
+    {
+      "rule_id": "config_diff.tools.removed.issue_refund",
+      "reason": "Same config_diff bug as get_order: issue_refund has a None description and is present in the failing run, but is reported 'removed'."
+    },
+    {
+      "rule_id": "prompt_diff.segment_changed",
+      "reason": "Downstream consequence: the drifted tool-result changes the later prompt segment, so prompt_diff also reports it. Not the root cause; the root cause is the tool output drift."
+    },
+    {
+      "rule_id": "prompt_diff.segment_counts",
+      "reason": "Same downstream consequence: the changed tool-result changes prompt token counts, reported by prompt_diff.segment_counts."
+    },
+    {
+      "rule_id": "context_checks.state_message_not_in_prompt",
+      "reason": "Global false positive (see A01); excluded from this agent's comparison."
+    }
+  ],
+  "detectable_by_current_rules": true,
+  "missing_capability": "n/a — caught by tool_drift (structural rules).",
+  "tags": ["silent_tool_failure", "tool_output_drift"]
+}

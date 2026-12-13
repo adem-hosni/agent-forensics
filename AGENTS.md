@@ -172,7 +172,18 @@ agent_forensics/          # importable package
 examples/                 # capture demos (simple, LLM, mock LLM, end-to-end)
                           #   warehouse_restock_agent.py: full pipeline, fake LLM,
                           #   silent tool-drift regression (class 4)
+fixtures/                 # deliberately-broken agents + detector gap analysis
+├── domain/               # shared order/customer/refund/KB tools + data.json
+├── fake_model.py         # scriptable ScriptedChatModel (truncation, invalid args)
+├── determinism.py        # normalize UUIDs/timestamps/addresses for golden compare
+├── detector_scan.py      # run all detectors on a trace (mirrors report engine)
+├── harness.py            # run_agent / freeze_all (record + persist + scan)
+├── manifests.py          # load manifests, manifest-vs-actual comparison
+├── recordings/           # golden normalised runs per agent (run.json)
+└── agents/               # A01..A07 modules, registry.py, __main__.py CLI, manifests/
 tests/                    # pytest suite for storage, detectors, report, cases, faultlab
+                          #   test_fixture_agents.py: golden/determinism/coverage
+GAP_REPORT.md             # what the detector finds vs misses in the fixture agents
 docs/architecture.md      # detailed module/flow reference
 conftest.py               # pytest collect-ignore for generated demo artifacts
 pyproject.toml            # metadata, dependencies, pytest config
@@ -248,8 +259,10 @@ python -m agent_forensics --help                         # exit 0
 python -m agent_forensics.faultlab.cli list              # exit 0
 python -m agent_forensics.analysis.tool_drift_cli --help # exit 0
 python -m agent_forensics.analysis.prompt_diff_cli --help# exit 0
-python -m pytest -q                                      # exit 0: 259 passed
-python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 176 passed
+python -m pytest -q                                      # exit 0: 302 passed
+python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 219 passed
+python -m fixtures.agents evaluate                       # exit 0: 7 fixtures, all match
+python -m fixtures.agents run all                        # exit 0: writes goldens
 PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 .venv/Scripts/python.exe examples/complex_support_agent.py  # exit 0 (capture -> report)
 .venv/Scripts/python.exe examples/warehouse_restock_agent.py # exit 0 (full pipeline, fake LLM)

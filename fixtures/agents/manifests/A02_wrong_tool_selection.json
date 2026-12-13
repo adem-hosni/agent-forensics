@@ -1,0 +1,24 @@
+{
+  "agent_id": "A02_wrong_tool_selection",
+  "title": "Wrong tool selection (class 2)",
+  "description": "The user asks only for the refund policy. The model calls get_order instead of get_refund_policy, reads the order data, and answers the policy question using unrelated order fields. The run completes successfully but the answer is wrong for the request. The mistake is purely the choice of tool: no tool errored, no data was malformed, and the arguments sent to get_order were valid.",
+  "user_input": "What is our refund policy? I need the rules for how refunds work.",
+  "expected_correct_outcome": "The current refund policy: refunds are capped at the order total and non-refundable items (e.g. USB flash drives) cannot be refunded.",
+  "actual_wrong_outcome": "The assistant answers using order O-9001's fields ('120.00 USD, delivered, refundable') instead of the policy.",
+  "ground_truth_root_cause": {
+    "type": "wrong_tool_selection",
+    "step_index": 0,
+    "node_name": "agent",
+    "description": "At LLM step 0 the model selected get_order where the task required get_refund_policy."
+  },
+  "expected_detector_findings": [],
+  "known_false_positives": [
+    {
+      "rule_id": "context_checks.state_message_not_in_prompt",
+      "reason": "Global false positive (see A01); excluded from this agent's comparison."
+    }
+  ],
+  "detectable_by_current_rules": false,
+  "missing_capability": "A tool-choice-vs-intent detector is needed. The current tool_selection detector only compares against a successful baseline at the same step (none exists for this prompt) or checks argument schemas (the arguments were valid). Detecting this without an LLM oracle requires relating the user's request to the tool's purpose: e.g. classify the request intent (asks-about-policy vs asks-to-act-on-order) and check the selected tool's declared description against that intent, or compare against a baseline run of the same user request. Fields used: llm_calls[].responses.generations[0][0].message.tool_calls (chosen tool), llm_calls[].bound_tools[].description (candidate tools), llm_calls[].prompts.messages (the user request).",
+  "tags": ["wrong_tool_selection"]
+}

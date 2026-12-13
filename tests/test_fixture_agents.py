@@ -1,0 +1,221 @@
+"""Tests for the deliberately-broken fixture agents (``fixtures/``).
+
+These tests exercise the whole recorder + detector pipeline against golden
+recordings. They assert:
+
+* determinism — re-recording an agent reproduces its golden run exactly; and
+* per-agent behaviour — the documented findings fire (or do not), the planted
+  evidence is present in the recording, and every scripted response is consumed.
+
+The golden runs are committed under ``fixtures/recordings/<agent_id>/run.json``;
+the tests re-record and compare, so they never depend on a checked-in DB.
+"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from agent_forensics.analysis.findings import FindingStatus
+from fixtures.agents.registry import AGENT_IDS
+from fixtures.harness import RECORDINGS_DIR, run_agent
+from fixtures.manifests import GLOBAL_FALSE_POSITIVES, compare, load_manifest
+
+HARD = (FindingStatus.CONFIRMED, FindingStatus.SUSPECTED)
+
+# Cache one recording per agent per session (recording is ~0.1s but repeated
+# across many tests otherwise).
+_RESULTS: dict = {}
+
+
+def _record(agent_id: str):
+    if agent_id not in _RESULTS:
+        _RESULTS[agent_id] = run_agent(agent_id)
+    return _RESULTS[agent_id]
+
+
+def _hard_rule_ids(result) -> list[str]:
+    return sorted({f.rule_id for f in result.findings})
+
+
+def _non_global_rule_ids(result) -> list[str]:
+    return sorted(
+        {f.rule_id for f in result.findings if f.rule_id not in GLOBAL_FALSE_POSITIVES}
+    )
+
+
+# --------------------------------------------------------------------- A01
+
+
+def test_a01_clean_control_has_zero_findings():
+    """The clean control must not raise any finding beyond the global FP."""
+    result = _record("A01_clean_control")
+    assert result.trace.completed and not result.trace.failed
+    assert _non_global_rule_ids(result) == [], (
+        "clean run produced findings: " + repr(_non_global_rule_ids(result))
+    )
+    # The known false positive is the only thing that fires.
+    assert set(_hard_rule_ids(result)) <= GLOBAL_FALSE_POSITIVES
+
+
+def test_a01_global_false_positive_is_documented():
+    """The one finding A01 produces is the known final_state compare artifact."""
+    result = _record("A01_clean_control")
+    manifest = load_manifest("A01_clean_control")
+    documented = {fp["rule_id"] for fp in manifest["known_false_positives"]}
+    assert GLOBAL_FALSE_POSITIVES <= documented
+    assert set(_hard_rule_ids(result)) == {"context_checks.state_message_not_in_prompt"}
+
+
+# --------------------------------------------------------------------- determinism
+
+
+@pytest.mark.parametrize("agent_id", AGENT_IDS)
+def test_rerecord_matches_golden(agent_id):
+    """Re-recording reproduces the committed golden run byte-for-byte."""
+    golden_path = RECORDINGS_DIR / agent_id / "run.json"
+    assert golden_path.exists(), f"missing golden for {agent_id}: {golden_path}"
+    golden = json.loads(golden_path.read_text(encoding="utf-8"))
+    fresh = _record(agent_id).normalized
+    assert fresh == golden, f"re-recorded run differs from golden for {agent_id}"
+
+
+@pytest.mark.parametrize("agent_id", AGENT_IDS)
+def test_recording_is_normalized(agent_id):
+    """No UUIDs, timestamps or heap addresses survive normalisation."""
+    from fixtures.determinism import is_normalized
+
+    assert is_normalized(_record(agent_id).normalized)
+
+
+@pytest.mark.parametrize("agent_id", AGENT_IDS)
+def test_every_scripted_response_consumed(agent_id):
+    """The model script must be fully consumed (no leftover, no exhaustion)."""
+    result = _record(agent_id)
+    # assert_consumed raises AssertionError if any entry was left unused.
+    result.model.assert_consumed()
+
+
+@pytest.mark.parametrize("agent_id", AGENT_IDS)
+def test_agent_runs_to_completion_and_is_fully_recorded(agent_id):
+    result = _record(agent_id)
+    assert result.trace.completed and not result.trace.failed
+    assert result.trace.llm_calls, "no LLM calls recorded"
+    assert result.trace.tool_calls, "no tool calls recorded"
+    assert result.trace.raw_events, "no raw events recorded"
+
+
+# --------------------------------------------------------------------- manifests
+
+
+@pytest.mark.parametrize("agent_id", AGENT_IDS)
+def test_manifest_comparison_matches(agent_id):
+    """The recorded findings agree with the agent's manifest."""
+    result = _record(agent_id)
+    cmp = compare(load_manifest(agent_id), result)
+    if load_manifest(agent_id)["detectable_by_current_rules"]:
+        assert cmp.status == "match", (
+            f"{agent_id}: {cmp.status} missing={cmp.missing} extra={cmp.extra} "
+            f"steps_ok={cmp.steps_ok}"
+        )
+    else:
+        # Undetectable agents: the planted cause must NOT be reported as a rule
+        # (there is no rule for it); only documented findings may appear.
+        assert cmp.missing == [], f"unexpected expected-but-missing: {cmp.missing}"
+
+
+# --------------------------------------------------------------------- detectable agents
+
+
+def test_a04_caught_by_tool_drift():
+    result = _record("A04_silent_tool_failure")
+    rules = _non_global_rule_ids(result)
+    assert "tool_drift.missing_field" in rules
+    assert "tool_drift.new_field" in rules
+    # Evidence: the regressed get_order output is the nested shape.
+    get_order = next(t for t in result.trace.tool_calls if t.tool_name == "get_order")
+    assert isinstance(get_order.parsed_output, dict)
+    assert "order" in get_order.parsed_output
+    assert "amount" in get_order.parsed_output["order"]
+
+
+def test_a05_caught_by_truncation_rules():
+    result = _record("A05_truncated_response")
+    rules = _non_global_rule_ids(result)
+    for expected in (
+        "truncated_by_length",
+        "invalid_or_partial_json",
+        "completion_at_max_tokens",
+    ):
+        assert expected in rules, f"missing {expected}; have {rules}"
+    # Evidence: the truncated tool call lives in the raw arguments.
+    truncated = result.trace.llm_calls[1]
+    msg = truncated.responses
+    invalids = msg.get("invalid_tool_calls") or []
+    assert invalids and '"amount": 12' in invalids[0]["args"]
+    assert msg.get("response_metadata", {}).get("finish_reason") == "length"
+
+
+def test_a07_partial_context_detection():
+    result = _record("A07_missing_context")
+    rules = _non_global_rule_ids(result)
+    assert "context_checks.tool_call_without_result" in rules
+    # Evidence: the KB tool result is recorded but absent from the prompting step.
+    kb = next(t for t in result.trace.tool_calls if t.tool_name == "search_kb")
+    assert "cannot be refunded" in json.dumps(kb.parsed_output)
+    # Find the prompt of the step that consumed the KB result and confirm the
+    # tool result message is not in it.
+    later_prompts = [
+        c.prompts.get("messages")
+        for c in result.trace.llm_calls
+        if c.prompts and c.prompts.get("messages")
+    ]
+    joined = json.dumps(later_prompts)
+    assert "cannot be refunded" not in joined, (
+        "the KB note should be missing from every prompt (dropped by assembly)"
+    )
+
+
+# --------------------------------------------------------------------- undetectable agents
+
+
+@pytest.mark.parametrize("agent_id", ["A02_wrong_tool_selection"])
+def test_a02_records_the_wrong_tool_choice(agent_id):
+    """A02 is recorded fully and the wrong choice is visible in the recording."""
+    result = _record(agent_id)
+    first = result.trace.llm_calls[0].responses
+    chosen = [tc["name"] for tc in first.get("tool_calls") or []]
+    assert chosen == ["get_order"], "the planted wrong selection is get_order"
+    # No detector flags it (it needs a baseline/choice-vs-intent check).
+    assert _non_global_rule_ids(result) == []
+
+
+def test_a03_stale_value_in_prompt_and_fresh_value_in_state():
+    """A03's evidence: stale policy in the prompt, refreshed value in state."""
+    result = _record("A03_stale_context")
+    # Stale value in the first prompt.
+    first_prompt = result.trace.llm_calls[0].prompts
+    first_text = json.dumps(first_prompt)
+    assert "max_refund_rate: 1.0" in first_text
+    assert "max_refund_rate: 0.5" not in first_text
+    # Fresh value in the final state.
+    assert result.trace.final_state["refund_policy"]["max_refund_rate"] == 0.5
+    # And it is in state history (divergence is recorded, not inferred).
+    assert any(
+        s.values.get("refund_policy", {}).get("max_refund_rate") == 0.5
+        for s in result.trace.state_history
+    )
+    # No current detector catches it.
+    assert _non_global_rule_ids(result) == []
+
+
+def test_a06_valid_data_no_defect_recorded():
+    """A06: all inputs are valid; no detector flags it (the reasoning is wrong)."""
+    result = _record("A06_incorrect_reasoning")
+    # The policy tool call returned the correct data (flash drive non-refundable).
+    policy = next(t for t in result.trace.tool_calls if t.tool_name == "get_refund_policy")
+    assert "USB flash drive" in policy.parsed_output["non_refundable_items"]
+    # No errors, no truncation, no drift: nothing a rule can latch onto.
+    assert not result.trace.had_error
+    assert _non_global_rule_ids(result) == []

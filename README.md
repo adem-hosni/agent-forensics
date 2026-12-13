@@ -376,10 +376,63 @@ agent_forensics/
 ├── cases/                                # replayable regression cases
 └── faultlab/                             # synthetic fault benchmark
 examples/                                 # runnable demos (fake LLMs, no network)
+fixtures/                                 # deliberately-broken agents + gap analysis
 tests/                                    # pytest suite
 docs/architecture.md                      # detailed module/flow reference
 docs/eval-report.md                       # repository audit against AGENTS.md
 ```
+
+## Fixture agents — detector gap analysis
+
+`fixtures/` contains a suite of small, deliberately-broken customer-support agents.
+Each plants **exactly one** root cause that is known with certainty, shipped as a
+recorded golden run under `fixtures/recordings/<agent_id>/run.json` plus a
+`manifest.json` (in `fixtures/agents/manifests/`) describing the failure, the
+expected correct/actual-wrong outcome, the expected detector findings, and whether
+the current deterministic rules can find it.
+
+The shared domain (orders, customers, refund policy, KB) lives in
+`fixtures/domain/` (tools + `data.json`). Every agent runs offline with a scripted
+fake model (`fixtures/fake_model.py`) — no API keys, no network, byte-identical
+recordings apart from normalised ids/timestamps (`fixtures/determinism.py`).
+
+| Agent | Failure class | Detectable today |
+| --- | --- | --- |
+| `A01_clean_control` | none (must yield zero findings) | control |
+| `A02_wrong_tool_selection` | wrong tool (class 2) | no |
+| `A03_stale_context` | context (class 3) | no |
+| `A04_silent_tool_failure` | silent drift (class 4) | yes (`tool_drift`) |
+| `A05_truncated_response` | truncation | yes (`llm_response`) |
+| `A06_incorrect_reasoning` | incorrect reasoning (class 5) | no (by design) |
+| `A07_missing_context` | context (class 3) | partial (`context_checks`) |
+
+```bash
+python -m fixtures.agents list           # list agents + ground truth
+python -m fixtures.agents run all        # record every agent (write goldens)
+python -m fixtures.agents run A04_silent_tool_failure
+python -m fixtures.agents evaluate       # run + compare to manifests, exit != 0 on miss
+```
+
+`evaluate` exits non-zero if any agent whose manifest says
+`detectable_by_current_rules: true` does not match its manifest. The full analysis
+of what each detector finds, the proposed new detectors, and the two detector
+false-positive bugs found are in [`GAP_REPORT.md`](GAP_REPORT.md).
+
+### Adding a new agent
+
+1. Create `fixtures/agents/aNN_short_name.py` exposing `AGENT_ID`, `USER_INPUT`,
+   `make_components(*, live=False)` returning `(graph, model, tools, initial_state)`,
+   and a `build_script()`. Reuse `fixtures.graph_common.build_standard_graph` unless
+   the fault needs a custom node (as A03/A05/A07 do). If the cause needs baselines,
+   expose `record_baselines()`.
+2. Register the id in `fixtures/agents/registry.py`.
+3. Add `fixtures/agents/manifests/<AGENT_ID>.json` with the ground truth and
+   expected detector findings (any findings the detector legitimately produces as a
+   consequence of, but not the cause of, the failure go under
+   `known_false_positives`).
+4. Run `python -m fixtures.agents run <AGENT_ID>` to write the golden, then
+   `python -m fixtures.agents evaluate` and `python -m pytest tests/test_fixture_agents.py`.
+
 
 Framework-specific code lives behind an adapter boundary; core analysis never
 imports LangGraph types directly.

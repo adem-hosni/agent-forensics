@@ -1,0 +1,53 @@
+{
+  "customers": {
+    "C-1042": {
+      "customer_id": "C-1042",
+      "name": "Ada Lovelace",
+      "tier": "gold",
+      "email": "ada@example.test",
+      "refund_limit": 500.0
+    },
+    "C-2077": {
+      "customer_id": "C-2077",
+      "name": "Grace Hopper",
+      "tier": "silver",
+      "email": "grace@example.test",
+      "refund_limit": 150.0
+    }
+  },
+  "orders": {
+    "O-9001": {
+      "order_id": "O-9001",
+      "customer_id": "C-1042",
+      "item": "Mechanical keyboard",
+      "total": 120.0,
+      "currency": "USD",
+      "status": "delivered",
+      "refundable": true
+    },
+    "O-9101": {
+      "order_id": "O-9101",
+      "customer_id": "C-2077",
+      "item": "USB flash drive",
+      "total": 25.0,
+      "currency": "USD",
+      "status": "delivered",
+      "refundable": false
+    }
+  },
+  "refund_policy": {
+    "max_refund_rate": 1.0,
+    "non_refundable_items": ["USB flash drive"],
+    "rule": "Refunds are capped at the order total. Items on the non-refundable list cannot be refunded."
+  },
+  "kb": {
+    "KB-1": {
+      "topic": "refund_timing",
+      "text": "Refunds are returned to the original payment method within 3-5 business days."
+    },
+    "KB-2": {
+      "topic": "non_refundable",
+      "text": "USB flash drives are sold as final sale and cannot be refunded."
+    }
+  }
+}

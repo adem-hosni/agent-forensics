@@ -1,0 +1,24 @@
+"""The agent registry: every agent id mapped to its module."""
+
+from __future__ import annotations
+
+AGENT_MODULES: dict[str, str] = {
+    "A01_clean_control": "fixtures.agents.a01_clean_control",
+    "A02_wrong_tool_selection": "fixtures.agents.a02_wrong_tool_selection",
+    "A03_stale_context": "fixtures.agents.a03_stale_context",
+    "A04_silent_tool_failure": "fixtures.agents.a04_silent_tool_failure",
+    "A05_truncated_response": "fixtures.agents.a05_truncated_response",
+    "A06_incorrect_reasoning": "fixtures.agents.a06_incorrect_reasoning",
+    "A07_missing_context": "fixtures.agents.a07_missing_context",
+}
+
+# Display order for `list` / `run all` / `evaluate`.
+AGENT_IDS: list[str] = sorted(AGENT_MODULES)
+
+
+def resolve(agent_id: str) -> str:
+    if agent_id not in AGENT_MODULES:
+        raise KeyError(
+            f"unknown agent_id {agent_id!r}; known: {', '.join(AGENT_IDS)}"
+        )
+    return agent_id

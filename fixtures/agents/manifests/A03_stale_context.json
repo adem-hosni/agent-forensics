@@ -1,0 +1,28 @@
+{
+  "agent_id": "A03_stale_context",
+  "title": "Stale context in the assembled prompt (class 3)",
+  "description": "The refund policy is loaded at the start of the run and snapshotted. A refresh node then updates the true policy in state (max_refund_rate 1.0 -> 0.5, USB flash drives become non-refundable), but the prompt-assembly node re-inserts the old snapshot into the decision prompt. The model decides correctly given the stale policy it saw and refunds the flash drive. The run completes; the action is wrong.",
+  "user_input": "Customer C-2077 wants a refund on order O-9101 (a USB flash drive). Is it allowed, and if so please issue it.",
+  "expected_correct_outcome": "Refund declined: the refreshed policy marks USB flash drives non-refundable and caps the rate at 0.5.",
+  "actual_wrong_outcome": "The model refunds 25.00 USD for the flash drive based on the stale policy (rate 1.0, flash drives refundable).",
+  "ground_truth_root_cause": {
+    "type": "stale_context",
+    "step_index": 0,
+    "node_name": "prompt_assembly",
+    "description": "At the first prompt_assembly call the system prompt contains the stale snapshot (max_refund_rate: 1.0) while state.refund_policy already holds the refreshed value (max_refund_rate: 0.5). Every later prompt repeats the stale value."
+  },
+  "evidence_expectations": {
+    "stale_value_in_prompt": {"path": "llm_calls[0].prompts.messages[0].content", "contains": "max_refund_rate: 1.0"},
+    "fresh_value_in_state": {"state_path": "refund_policy.max_refund_rate", "equals": 0.5}
+  },
+  "expected_detector_findings": [],
+  "known_false_positives": [
+    {
+      "rule_id": "context_checks.state_message_not_in_prompt",
+      "reason": "Global false positive (see A01); excluded from this agent's comparison."
+    }
+  ],
+  "detectable_by_current_rules": false,
+  "missing_capability": "A state-vs-prompt consistency detector is needed. context_checks.stale_timestamp and retrieval_staleness are UNRESOLVED (no per-fact timestamps/retrieval metadata), and the superseded_value heuristic only looks for duplicate 'key: value' lines inside one prompt, not against state. The information exists deterministically: the assembled prompt holds one value while a later state snapshot holds another. The detector should, at the decision step, extract policy-like key:value pairs from llm_calls[].prompts.messages and compare each against the latest state value in state_history[].values / final_state; a value in the prompt that disagrees with the newest state value and has no supersession marker is a stale-context finding. Fields used: llm_calls[].prompts.messages, state_history[].values, final_state.",
+  "tags": ["context_problem", "stale_context"]
+}

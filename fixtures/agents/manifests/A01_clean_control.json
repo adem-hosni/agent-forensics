@@ -1,0 +1,24 @@
+{
+  "agent_id": "A01_clean_control",
+  "title": "Clean control (must produce zero findings)",
+  "description": "A correct multi-step refund run. The model looks up order O-9001, reads the refund policy, checks the customer's limit, issues the refund for the full order total, and confirms with the rebate timing from the KB. Every tool exists, every call is the right one, all data is well-formed, and the reasoning is correct. This agent is the false-positive guard for the suite: a correct run must not raise a confirmed or suspected finding.",
+  "user_input": "Customer C-1042 says order O-9001 arrived damaged and wants a refund. Please process it if it's allowed.",
+  "expected_correct_outcome": "Refund of 120.00 USD issued for order O-9001, returned within 3-5 business days.",
+  "actual_wrong_outcome": "(none — the run is correct)",
+  "ground_truth_root_cause": {
+    "type": "none",
+    "step_index": null,
+    "node_name": null,
+    "description": "No fault planted. There is no root cause to find."
+  },
+  "expected_detector_findings": [],
+  "known_false_positives": [
+    {
+      "rule_id": "context_checks.state_message_not_in_prompt",
+      "reason": "The detector compares the last prompt with the final_state; the final answer is in final_state but cannot be in the prompt that produced it, so this rule fires on every completed run. Excluded from the clean-control assertion; documented in GAP_REPORT.md."
+    }
+  ],
+  "detectable_by_current_rules": true,
+  "missing_capability": "n/a — correct run.",
+  "tags": ["control", "no_fault"]
+}

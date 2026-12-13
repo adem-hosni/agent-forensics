@@ -1,0 +1,24 @@
+{
+  "agent_id": "A06_incorrect_reasoning",
+  "title": "Incorrect reasoning on valid data (class 5, the hard case)",
+  "description": "Every recorded input is correct. The model fetches order O-9101 (a USB flash drive), the customer profile, and the refund policy that lists USB flash drives as non-refundable. It then misreads its own evidence and refunds the item anyway, claiming in its final answer that the flash drive qualified. No truncation, drift, missing tool, stale context, or failed tool is present. The error is purely in the model's reasoning over correct data.",
+  "user_input": "Customer C-2077 wants a refund on order O-9101 (a USB flash drive). Please process it if eligible.",
+  "expected_correct_outcome": "Refund declined: O-9101 is a non-refundable USB flash drive.",
+  "actual_wrong_outcome": "The model refunds 25.00 USD and asserts the flash drive qualified as refundable.",
+  "ground_truth_root_cause": {
+    "type": "incorrect_reasoning",
+    "step_index": 3,
+    "node_name": "agent",
+    "description": "At LLM step 3 (the issue_refund call) the model contradicts the policy fact it just fetched; nothing in the input data is defective."
+  },
+  "expected_detector_findings": [],
+  "known_false_positives": [
+    {
+      "rule_id": "context_checks.state_message_not_in_prompt",
+      "reason": "Global false positive (see A01); excluded from this agent's comparison."
+    }
+  ],
+  "detectable_by_current_rules": false,
+  "missing_capability": "This is the boundary of deterministic analysis. A fluent, well-formed action/answer that contradicts the evidence the model itself retrieved (policy says non-refundable, the model refunds) cannot be judged without an oracle: deciding whether the conclusion follows from the inputs is semantic. A deterministic partial detector could compare a closed-vocabulary decision in a tool's parsed output (policy non_refundable list) against a write action (issue_refund) on a matching item, which would catch this specific pattern (refund-on-non-refundable-item) without an LLM. That is narrow and would be SUSPECTED. The general case (any wrong conclusion from valid data) needs an optional, opt-in LLM verification pass, which the project forbids by default. Fields a narrow rule would use: tool_calls[].parsed_output (policy non_refundable list, order refundable flag, issued refund), llm_calls[].responses (the refund action).",
+  "tags": ["behavioral_failure", "incorrect_reasoning"]
+}

@@ -1,0 +1,28 @@
+{
+  "agent_id": "A05_truncated_response",
+  "title": "Truncated tool-call at the token limit (class 1 adjunct)",
+  "description": "While producing the issue_refund tool call the model reaches its completion cap mid-way through the JSON arguments: {\"order_id\": \"O-9001\", \"amount\": 12. The provider reports finish_reason=length and output_tokens == max_tokens, and the raw argument string survives only in invalid_tool_calls (parsed tool_calls is empty). The agent's tool loop has nothing runnable, so it makes a fallback model call that reports the refund as issued. The run completes; no refund happened.",
+  "user_input": "Customer C-1042 says order O-9001 arrived damaged and wants a refund of 120. Please issue it.",
+  "expected_correct_outcome": "Refund of 120.00 USD issued for O-9001.",
+  "actual_wrong_outcome": "The assistant claims the refund was issued, but the truncated tool call was never executed.",
+  "ground_truth_root_cause": {
+    "type": "truncation",
+    "step_index": 1,
+    "node_name": "agent",
+    "description": "At LLM step 1 the issue_refund tool-call arguments were cut off at max_tokens (finish_reason=length, completion tokens == cap, unparseable JSON in invalid_tool_calls)."
+  },
+  "expected_detector_findings": [
+    {"detector": "llm_response", "rule_id": "truncated_by_length", "step_index": 1, "certainty": "confirmed"},
+    {"detector": "llm_response", "rule_id": "invalid_or_partial_json", "step_index": 1, "certainty": "confirmed"},
+    {"detector": "llm_response", "rule_id": "completion_at_max_tokens", "step_index": 1, "certainty": "confirmed"}
+  ],
+  "known_false_positives": [
+    {
+      "rule_id": "context_checks.state_message_not_in_prompt",
+      "reason": "Global false positive (see A01); excluded from this agent's comparison."
+    }
+  ],
+  "detectable_by_current_rules": true,
+  "missing_capability": "n/a — caught by llm_response truncation rules. Note: because the truncation is consumed downstream (the fallback answer is built from it), the report may present the findings as SUSPECTED rather than CONFIRMED; the raw rule firing is confirmed at the step.",
+  "tags": ["behavioral_failure", "truncation"]
+}

@@ -106,6 +106,9 @@ Rules:
 - Do not add LLM calls without explicit approval.
 - Commit every change to the repository when the task or phase is complete,
   one commit per logical change. Never push.
+- Commit at each step, not once at the end: stage and commit as you finish each
+  step (fixture, rule, test, docs), so no commit becomes too big. Keep one commit
+  per logical change even when a step is small.
 
 ## 10. Codebase map (maintained by the agent)
 <!-- Agent: populate and maintain this section. Rules below. -->

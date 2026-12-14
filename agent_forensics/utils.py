@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import traceback
 from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
@@ -204,3 +206,84 @@ def capture_value(
         snap, redacted = redact_value(snap)
     snap, truncated = truncate_value(snap, max_chars)
     return snap, redacted, truncated
+
+
+# Frames from Python's thread-pool dispatch (``concurrent.futures``) appear only
+# when a tool runs on a worker thread rather than inline, which happens
+# non-deterministically. They are dispatch plumbing, not part of the failure, so
+# they are dropped from the recorded traceback to keep it stable.
+_VOLATILE_TRACEBACK_FRAGMENT = ("concurrent/futures/", "concurrent\\futures\\")
+
+# LangChain wraps a tool invocation differently on the inline vs. thread-pool
+# path (a ``Runnable.invoke`` / ``config.wrapper`` re-raise shim adds frames in
+# one case only). Those frames are framing, not the failure, so they are dropped
+# too; the frames below (``tools/run`` + ``tools/structured.py`` and the user's
+# tool function) are identical on both paths.
+_TRACEBACK_DISPATCH_FILES = ("langchain_core/runnables/config.py",)
+_TRACEBACK_DISPATCH_FUNCS = {"invoke"}
+
+
+def _relative_frame_file(filename: str) -> str:
+    """Return a machine-independent label for a traceback frame's file.
+
+    Absolute interpreter/venv prefixes make the traceback differ per machine, so
+    library and project files are reduced to a stable suffix. Anything under a
+    ``site-packages`` directory is labelled by its path from there; a project
+    file is labelled by its path from the current working directory; the rest
+    falls back to the bare file name.
+    """
+    marker = "site-packages"
+    norm = filename.replace("\\", "/")
+    idx = norm.find(marker + "/")
+    if idx != -1:
+        return norm[idx + len(marker) + 1 :]
+    try:
+        rel = os.path.relpath(filename)
+    except (ValueError, OSError):
+        rel = filename
+    return rel.replace("\\", "/")
+
+
+def stable_traceback(exc: BaseException) -> str:
+    """Format ``exc`` as a deterministic, machine-independent traceback.
+
+    ``traceback.format_exception`` embeds absolute interpreter paths and, when a
+    tool executes on a thread pool, volatile ``concurrent.futures`` dispatch
+    frames and LangChain's re-raise wrappers — so two recordings of the same
+    failure differ byte-for-byte. This formatter walks the exception chain with
+    ``traceback.extract_tb``, drops the volatile frames, labels each file by a
+    stable relative path, and keeps the line number, function name and source
+    line. Frames are also de-duplicated by ``(file, function)`` keeping the
+    innermost occurrence, so a dispatch-wrapper frame that appears a different
+    number of times on the inline vs. thread-pool path collapses to the same
+    entry. The result is identical between runs of the same failure.
+    """
+    lines: list[str] = ["Traceback (most recent call last):"]
+    current: BaseException | None = exc
+    seen: set[int] = set()
+    while current is not None and id(current) not in seen:
+        seen.add(id(current))
+        # (file label, function name) -> frame, keeping the innermost occurrence
+        # while preserving the order of first appearance.
+        ordered: dict[tuple[str, str], traceback.FrameSummary] = {}
+        for frame in traceback.extract_tb(current.__traceback__):
+            if any(frag in frame.filename for frag in _VOLATILE_TRACEBACK_FRAGMENT):
+                continue
+            label = _relative_frame_file(frame.filename)
+            if any(label.endswith(frag) for frag in _TRACEBACK_DISPATCH_FILES):
+                continue
+            if frame.name in _TRACEBACK_DISPATCH_FUNCS:
+                continue
+            key = (label, frame.name)
+            ordered.pop(key, None)
+            ordered[key] = frame
+        for frame in ordered.values():
+            lines.append(
+                f'  File "{_relative_frame_file(frame.filename)}", '
+                f"line {frame.lineno}, in {frame.name}"
+            )
+            if frame.line:
+                lines.append(f"    {frame.line.strip()}")
+        lines.append(f"{type(current).__name__}: {current}")
+        current = current.__cause__ or current.__context__
+    return "\n".join(lines) + "\n"

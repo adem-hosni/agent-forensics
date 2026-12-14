@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import json as _json
 import logging
-import traceback
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from uuid import UUID
@@ -18,7 +17,7 @@ from .events import (
     ToolCall,
     WorkflowTrace,
 )
-from .utils import capture_value, jsonable_encoder, redact_value
+from .utils import capture_value, jsonable_encoder, redact_value, stable_traceback
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +32,7 @@ def _first_parent(event: Dict[str, Any]) -> Optional[UUID]:
 
 
 def _format_exception(exc: BaseException) -> str:
-    return "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+    return stable_traceback(exc)
 
 
 def _classify_error(exc: Optional[BaseException]) -> str:

@@ -3,7 +3,6 @@ from __future__ import annotations
 import contextlib
 import json
 import logging
-import traceback
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 from uuid import uuid4
@@ -12,7 +11,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from .events import ErrorRecord, StateSnapshot, ToolCall, WorkflowTrace
 from .processor import EventProcessor
-from .utils import jsonable_encoder
+from .utils import jsonable_encoder, stable_traceback
 
 try:
     from langgraph.types import Command as _LGCommand
@@ -379,8 +378,14 @@ class LangGraphCapture:
              We group by tool_call_id and assign 1-indexed attempt numbers.
           3. Failed tools have no model_visible_output; the error ToolMessage
              LangGraph creates (handle_tool_errors=True) lives only in state.
+
+        Tool calls execute in the AI message's declared order, and the recorder
+        appends tool_calls in that same order, so when several calls share the
+        identical (name, args) we pair them with their ids in order rather than
+        giving up on the ambiguity.
         """
-        # Build (name, args) -> list[tool_call_id] from final_state AIMessages
+        # Build (name, args) -> list[tool_call_id] from final_state AIMessages,
+        # preserving order so repeated identical calls can be paired in order.
         ai_to_ids: Dict[str, List[str]] = {}
         if trace.final_state:
             for msg in trace.final_state.get("messages", []) or []:
@@ -389,14 +394,28 @@ class LangGraphCapture:
                         key = _jsonkey((tc.get("name"), tc.get("args")))
                         ai_to_ids.setdefault(key, []).append(tc.get("id"))
 
-        # 1. Backfill missing tool_call_id (unambiguous only)
+        # 1. Backfill missing tool_call_id (unambiguous, or ordered when the
+        #    counts line up and every shared id is distinct).
+        pending: Dict[str, List[ToolCall]] = {}
         for tool in trace.tool_calls:
             if tool.tool_call_id:
                 continue
             key = _jsonkey((tool.tool_name, tool.input))
+            pending.setdefault(key, []).append(tool)
+        for key, tools in pending.items():
             ids = ai_to_ids.get(key) or []
+            if not ids:
+                continue
             if len(ids) == 1:
-                tool.tool_call_id = ids[0]
+                for tool in tools:
+                    tool.tool_call_id = ids[0]
+                continue
+            unordered = sorted(
+                tools, key=lambda t: (t.seq if t.seq is not None else 0, t.start_time)
+            )
+            if len(unordered) == len(ids) and len(set(ids)) == len(ids):
+                for tool, call_id in zip(unordered, ids):
+                    tool.tool_call_id = call_id
 
         # 2. Assign attempt numbers within each tool_call_id group
         groups: Dict[str, List[ToolCall]] = {}
@@ -425,7 +444,10 @@ class LangGraphCapture:
                         if err.retry_attempt is None:
                             err.retry_attempt = idx
 
-        # 3. Enrich model_visible_output from final_state messages
+        # 3. Enrich model-visible output from final_state messages. On a handled
+        #    tool error LangGraph never fires on_tool_end for the inner tool, so
+        #    the ToolMessage(status="error") it returns exists only in state; fill
+        #    the output fields from it so the model-visible error is recorded too.
         if trace.final_state:
             for tool in trace.tool_calls:
                 if tool.model_visible_output is not None:
@@ -438,8 +460,32 @@ class LangGraphCapture:
                         and msg.get("tool_call_id") == tool.tool_call_id
                     ):
                         tool.model_visible_output = msg
-                        if msg.get("status") == "error" and tool.status == "unknown":
-                            tool.status = "failed"
+                        if tool.parsed_output is None and tool.raw_tool_output is None:
+                            content = msg.get("content")
+                            tool.raw_tool_output = (
+                                content
+                                if isinstance(content, str)
+                                else jsonable_encoder(content)
+                            )
+                            if isinstance(content, str):
+                                try:
+                                    parsed = json.loads(content)
+                                except (json.JSONDecodeError, TypeError):
+                                    parsed = content
+                                tool.raw_output = parsed
+                                tool.parsed_output = parsed
+                                tool.output_type = (
+                                    "json"
+                                    if not isinstance(parsed, str)
+                                    else "string"
+                                )
+                            else:
+                                tool.raw_output = jsonable_encoder(content)
+                                tool.parsed_output = tool.raw_output
+                                tool.output_type = type(content).__name__
+                        if msg.get("status") == "error":
+                            if tool.status in ("unknown", "success"):
+                                tool.status = "failed"
                         break
 
     # ------------------------------------------------------------------
@@ -484,9 +530,7 @@ class LangGraphCapture:
         record = ErrorRecord(
             error_type=type(exc).__name__,
             error_message=str(exc),
-            traceback="".join(
-                traceback.format_exception(type(exc), exc, exc.__traceback__)
-            ),
+            traceback=stable_traceback(exc),
             event_type="stream_exception",
             category="unknown",
             run_id=target.run_id if target else trace.run_id,

@@ -54,23 +54,20 @@ def _non_global_rule_ids(result) -> list[str]:
 
 
 def test_a01_clean_control_has_zero_findings():
-    """The clean control must not raise any finding beyond the global FP."""
+    """The clean control must raise no finding at all (no global false positive)."""
     result = _record("A01_clean_control")
     assert result.trace.completed and not result.trace.failed
     assert _non_global_rule_ids(result) == [], (
         "clean run produced findings: " + repr(_non_global_rule_ids(result))
     )
-    # The known false positive is the only thing that fires.
-    assert set(_hard_rule_ids(result)) <= GLOBAL_FALSE_POSITIVES
+    # The former global false positive (state_message_not_in_prompt) no longer
+    # fires on a clean run, so the clean control is completely silent.
+    assert _hard_rule_ids(result) == []
 
 
-def test_a01_global_false_positive_is_documented():
-    """The one finding A01 produces is the known final_state compare artifact."""
-    result = _record("A01_clean_control")
-    manifest = load_manifest("A01_clean_control")
-    documented = {fp["rule_id"] for fp in manifest["known_false_positives"]}
-    assert GLOBAL_FALSE_POSITIVES <= documented
-    assert set(_hard_rule_ids(result)) == {"context_checks.state_message_not_in_prompt"}
+def test_no_global_false_positives_remain():
+    """No rule fires on every run: the documented global FP set is now empty."""
+    assert GLOBAL_FALSE_POSITIVES == set()
 
 
 # --------------------------------------------------------------------- determinism

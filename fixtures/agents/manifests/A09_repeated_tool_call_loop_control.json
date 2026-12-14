@@ -1,0 +1,27 @@
+{
+  "agent_id": "A09_repeated_tool_call_loop_control",
+  "title": "Negative control for A09: distinct searches that make progress (must stay clean)",
+  "description": "Same graph as A09, but the scripted agent issues three search calls with distinct queries (one per widget, then a comparison), the tracked findings state field grows after each call, and the agent then answers. This is the false-positive guard for a future repeated-tool-call loop detector: a run that makes progress must not be reported as a loop.",
+  "user_input": "Compare the market size of widget X with widget Y and tell me which is bigger.",
+  "expected_correct_outcome": "The agent searches for each widget's market size once, records what it learns, and reports that widget X is larger (USD 1.2B) than widget Y (USD 0.7B).",
+  "actual_wrong_outcome": "(none — the run is correct)",
+  "failure_class": "none",
+  "expected_failure": "none",
+  "ground_truth_root_cause": {
+    "type": "none",
+    "step_index": null,
+    "node_name": null,
+    "source": "AutoGPT issue #1994 negative control",
+    "synthetic": true,
+    "description": "No fault planted. The three search calls use distinct queries and the tracked state changes between them, so a repeated-tool-call loop detector must stay silent."
+  },
+  "expected_detector_findings": [],
+  "known_false_positives": [
+    {
+      "rule_id": "context_checks.state_message_not_in_prompt",
+      "reason": "Global false positive (see A01); excluded from this agent's comparison."
+    }
+  ],
+  "detectable_by_current_rules": true,
+  "missing_capability": "n/a — correct run."
+}

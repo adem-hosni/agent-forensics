@@ -26,6 +26,10 @@ from fixtures.fake_model import ScriptedChatModel
 
 RECORDINGS_DIR = Path(__file__).resolve().parent / "recordings"
 
+# LangGraph's default recursion limit (25) is too low for the 12-step loop
+# fixture (12 agent turns + 12 tool turns); the loop stops on its own step cap.
+RECURSION_LIMIT = 100
+
 
 @dataclass
 class RunResult:
@@ -49,11 +53,22 @@ def _agent_module(agent_id: str):
     from fixtures.agents.registry import AGENT_MODULES
 
     mod_name = AGENT_MODULES.get(agent_id)
+    if mod_name is None and _is_control(agent_id):
+        mod_name = AGENT_MODULES[agent_id[: -len("_control")]]
     if mod_name is None:
         raise KeyError(
             f"unknown agent_id {agent_id!r}; known: {sorted(AGENT_MODULES)}"
         )
     return importlib.import_module(mod_name)
+
+
+def _is_control(agent_id: str) -> bool:
+    """True when ``agent_id`` selects a control variant of a registered agent."""
+    from fixtures.agents.registry import AGENT_MODULES
+
+    if agent_id.endswith("_control") and agent_id not in AGENT_MODULES:
+        return agent_id[: -len("_control")] in AGENT_MODULES
+    return False
 
 
 def run_agent(
@@ -63,11 +78,20 @@ def run_agent(
     baselines: Optional[list[WorkflowTrace]] = None,
     out_dir: Optional[str | Path] = None,
 ) -> RunResult:
-    """Record one agent and return its trace, findings and normalised copy."""
+    """Record one agent and return its trace, findings and normalised copy.
+
+    A ``<agent_id>_control`` name records the agent's control variant (its
+    ``make_components(control=True)``); see :func:`_is_control`.
+    """
     from agent_forensics import LangGraphCapture
 
     module = _agent_module(agent_id)
-    graph, model, tools, state = module.make_components(live=live)
+    if _is_control(agent_id):
+        graph, model, tools, state = module.make_components(
+            live=live, control=True
+        )
+    else:
+        graph, model, tools, state = module.make_components(live=live)
 
     # Agents whose planted cause needs baselines (e.g. tool drift) expose a
     # ``record_baselines`` helper; record them unless the caller supplied some.
@@ -81,7 +105,8 @@ def run_agent(
         checkpointer_config=config,
         bound_tools=tools,
     )
-    trace = capture.invoke(state, config=config)
+    invoke_config = {**config, "recursion_limit": RECURSION_LIMIT}
+    trace = capture.invoke(state, config=invoke_config)
 
     bundles = run_all_detectors(trace, baselines)
     trace_dict = capture.to_dict()
@@ -106,11 +131,11 @@ def _freeze(result: RunResult, out_dir: Path) -> None:
 
 
 def freeze_all(out_root: Path = RECORDINGS_DIR) -> list[Path]:
-    """Record every registered agent and write its golden ``run.json``."""
-    from fixtures.agents.registry import AGENT_IDS
+    """Record every registered agent and control, write golden ``run.json``."""
+    from fixtures.agents.registry import RECORDED_IDS
 
     paths: list[Path] = []
-    for agent_id in AGENT_IDS:
+    for agent_id in RECORDED_IDS:
         dest = out_root / agent_id
         run_agent(agent_id, out_dir=dest)
         paths.append(dest / "run.json")

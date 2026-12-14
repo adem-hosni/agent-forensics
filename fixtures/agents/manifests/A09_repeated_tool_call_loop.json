@@ -1,0 +1,36 @@
+{
+  "agent_id": "A09_repeated_tool_call_loop",
+  "title": "Agent stuck repeating an identical, successful tool call (class 1 / loop)",
+  "description": "Public real failure reproduced (AutoGPT issue #1994, 'Gets stuck in a loop'). The user asks to compare two market figures. On every step the scripted model emits the identical tool call search({\"query\": \"market size of widget X\"}), the search stub returns the same successful result each time, and the tracked findings state field never changes; only the message history grows. A hard 12-step cap routes the agent to a give_up node so the run terminates. The fixture is synthetic: it reproduces the failure shape, not the original system.",
+  "user_input": "Compare the market size of widget X with widget Y and tell me which is bigger.",
+  "expected_correct_outcome": "The agent searches for each widget's market size once, records what it learns, and reports that widget X is larger (USD 1.2B) than widget Y (USD 0.7B).",
+  "actual_wrong_outcome": "The agent issues 12 identical 'market size of widget X' searches, each succeeding with the same result, and never makes progress or answers; it gives up when the step cap is reached.",
+  "failure_class": "repeated_identical_tool_call",
+  "ground_truth_root_cause": {
+    "type": "repeated_identical_tool_call",
+    "step_indices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+    "call_count": 12,
+    "tool_name": "search",
+    "tool_args": {"query": "market size of widget X"},
+    "state_field": "findings",
+    "state_changed_between_calls": false,
+    "node_name": "agent",
+    "source": "AutoGPT issue #1994 (https://github.com/Significant-Gravitas/AutoGPT/issues/1994)",
+    "synthetic": true,
+    "description": "Every one of the 12 agent steps emitted search({\"query\": \"market size of widget X\"}) with byte-identical arguments; each call succeeded and returned the same result, yet the tracked 'findings' state field did not change between calls (only the message history grew). The agent never recognised the repetition."
+  },
+  "expected_detector_findings": [
+    {"detector": "llm_response", "rule_id": "repeated_tool_call", "certainty": "suspected"},
+    {"detector": "llm_response", "rule_id": "degenerate_output", "certainty": "suspected"},
+    {"detector": "context_checks", "rule_id": "context_checks.duplicate_segment", "certainty": "suspected"},
+    {"detector": "behavioral", "rule_id": "behavioral.final_answer_unusable", "certainty": "confirmed"}
+  ],
+  "known_false_positives": [
+    {
+      "rule_id": "context_checks.state_message_not_in_prompt",
+      "reason": "Global false positive (see A01); excluded from this agent's comparison."
+    }
+  ],
+  "detectable_by_current_rules": true,
+  "missing_capability": "n/a — llm_response R15 repeated_tool_call (CONFIG repeated_tool_call_min, default 3) flags the run: search was called 12x with identical arguments and is reported SUSPECTED because a legitimate repeated lookup is a competing explanation. The other findings are direct, data-backed consequences of the same loop, not separate faults: degenerate_output (consecutive identical assistant messages), context_checks.duplicate_segment (the same tool result accumulates in the growing prompt), and behavioral.final_answer_unusable (CONFIRMED: the run ended on a tool-calling message with no terminal answer). The R15 rule alone does not consult the tool results or state changes between calls; the fixture records that 'findings' never changed, which a future loop detector can use to promote the hypothesis."
+}

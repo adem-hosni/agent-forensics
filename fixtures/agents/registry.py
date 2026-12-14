@@ -13,10 +13,19 @@ AGENT_MODULES: dict[str, str] = {
     "A08_empty_response_no_tool_call": (
         "fixtures.agents.a08_empty_response_no_tool_call"
     ),
+    "A09_repeated_tool_call_loop": "fixtures.agents.a09_repeated_tool_call_loop",
 }
 
 # Display order for `list` / `run all` / `evaluate`.
 AGENT_IDS: list[str] = sorted(AGENT_MODULES)
+
+# Negative controls: same graph as a registered agent, no planted fault. They get
+# a recorded golden and run through the same determinism tests, but are kept out
+# of `evaluate`'s detectable gate (they must simply stay clean).
+CONTROL_IDS: list[str] = ["A09_repeated_tool_call_loop_control"]
+
+# Every agent id that has a committed golden under fixtures/recordings/.
+RECORDED_IDS: list[str] = AGENT_IDS + CONTROL_IDS
 
 
 def resolve(agent_id: str) -> str:

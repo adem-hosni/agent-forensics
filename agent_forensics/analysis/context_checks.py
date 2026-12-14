@@ -232,21 +232,37 @@ def _rule_truncation_or_dropped(
             )
         )
 
-    # (d) Messages in final_state absent from prompt
+    # (d) Messages available before this prompt that are absent from it.
+    #
+    # Only messages that existed *before this prompt was sent* can be missing
+    # from it; the full history lands in final_state, so later assistant/tool
+    # messages are legitimately absent and counting them would fire on every
+    # completed run. The window is the history prefix up to the *last* message
+    # the prompt actually contains (its content matches a history entry). Any
+    # earlier history message whose content is absent from the prompt was dropped
+    # during assembly (the planted cause of A07). Locating the prompt's tail by
+    # content, rather than by message count, keeps the check correct when
+    # assembly also injects a system message or drops a middle message.
     if trace.final_state and isinstance(trace.final_state.get("messages"), list):
-        state_hashes = set()
-        for m in trace.final_state["messages"]:
+        history = trace.final_state["messages"]
+        prompt_hashes = {_content_hash(s.content) for s in segments}
+        # Index of the last history message whose content appears in the prompt.
+        end = -1
+        for i, m in enumerate(history):
+            if isinstance(m, dict) and isinstance(m.get("content"), str):
+                if _content_hash(m["content"]) in prompt_hashes:
+                    end = i
+        dropped = set()
+        for m in history[: max(0, end + 1)]:
             if isinstance(m, dict):
                 content = m.get("content")
-                if isinstance(content, str):
-                    state_hashes.add(_content_hash(content))
-        prompt_hashes = {_content_hash(s.content) for s in segments}
-        dropped = state_hashes - prompt_hashes
+                if isinstance(content, str) and _content_hash(content) not in prompt_hashes:
+                    dropped.add(_content_hash(content))
         if dropped:
             findings.append(
                 Finding(
                     rule_id="context_checks.state_message_not_in_prompt",
-                    title="Message(s) present in final_state are absent from the prompt",
+                    title="Message(s) available before the prompt are absent from it",
                     status=FindingStatus.CONFIRMED,
                     step_ids=[step_id],
                     field_paths=[
@@ -257,15 +273,22 @@ def _rule_truncation_or_dropped(
                         Evidence(
                             step_id=step_id,
                             field_path="final_state.messages",
-                            excerpt=f"{len(dropped)} distinct content hashes not seen in prompt",
+                            excerpt=(
+                                f"{len(dropped)} distinct content hash(es) from the "
+                                f"first {end + 1} history message(s) are not in the "
+                                "prompt"
+                            ),
                         )
                     ],
                     contradicting_evidence=[],
                     how_to_verify=(
-                        "Compare final_state.messages[*].content with the prompt's "
-                        "segments."
+                        "Compare final_state.messages[*].content (up to the last "
+                        "message the prompt contains) with the prompt's segments."
                     ),
-                    detail="matched by exact content hash; no message id field recorded",
+                    detail=(
+                        "matched by exact content hash against the messages that "
+                        "existed before this prompt; no message id field recorded"
+                    ),
                 )
             )
 

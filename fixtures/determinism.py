@@ -36,6 +36,14 @@ _TIME_FIELDS = {
     "duration_ms",
 }
 
+# Fields whose string value is environment-dependent and must be pinned.
+# ``traceback`` embeds absolute interpreter/venv paths and, for a tool that
+# raises inside LangGraph's ToolNode (dispatched on a thread pool), a frame stack
+# that varies between runs — so two recordings of the same failure differ.
+_OPAQUE_FIELDS = {
+    "traceback",
+}
+
 
 def _placeholder_map(raw: Any) -> dict[str, str]:
     """Assign ``step-<n>`` to each distinct id-bearing token, in first-seen order.
@@ -77,6 +85,8 @@ def normalize_trace(trace_dict: dict) -> dict:
             return [walk(v, key) for v in obj]
         if key in _TIME_FIELDS and obj is not None:
             return "<time>"
+        if key in _OPAQUE_FIELDS and obj is not None:
+            return f"<{key}>"
         if isinstance(obj, str):
             obj = _ADDR_RE.sub("0x<addr>", obj)
             return _UUID_RE.sub(

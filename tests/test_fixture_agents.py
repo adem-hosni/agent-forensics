@@ -18,11 +18,14 @@ import json
 import pytest
 
 from agent_forensics.analysis.findings import FindingStatus
-from fixtures.agents.registry import AGENT_IDS
+from fixtures.agents.registry import AGENT_IDS, CONTROL_IDS, RECORDED_IDS
 from fixtures.harness import RECORDINGS_DIR, run_agent
 from fixtures.manifests import GLOBAL_FALSE_POSITIVES, compare, load_manifest
 
 HARD = (FindingStatus.CONFIRMED, FindingStatus.SUSPECTED)
+
+A09_LOOP = "A09_repeated_tool_call_loop"
+A09_CONTROL = "A09_repeated_tool_call_loop_control"
 
 # Cache one recording per agent per session (recording is ~0.1s but repeated
 # across many tests otherwise).
@@ -71,7 +74,7 @@ def test_a01_global_false_positive_is_documented():
 # --------------------------------------------------------------------- determinism
 
 
-@pytest.mark.parametrize("agent_id", AGENT_IDS)
+@pytest.mark.parametrize("agent_id", RECORDED_IDS)
 def test_rerecord_matches_golden(agent_id):
     """Re-recording reproduces the committed golden run byte-for-byte."""
     golden_path = RECORDINGS_DIR / agent_id / "run.json"
@@ -81,7 +84,7 @@ def test_rerecord_matches_golden(agent_id):
     assert fresh == golden, f"re-recorded run differs from golden for {agent_id}"
 
 
-@pytest.mark.parametrize("agent_id", AGENT_IDS)
+@pytest.mark.parametrize("agent_id", RECORDED_IDS)
 def test_recording_is_normalized(agent_id):
     """No UUIDs, timestamps or heap addresses survive normalisation."""
     from fixtures.determinism import is_normalized
@@ -89,7 +92,7 @@ def test_recording_is_normalized(agent_id):
     assert is_normalized(_record(agent_id).normalized)
 
 
-@pytest.mark.parametrize("agent_id", AGENT_IDS)
+@pytest.mark.parametrize("agent_id", RECORDED_IDS)
 def test_every_scripted_response_consumed(agent_id):
     """The model script must be fully consumed (no leftover, no exhaustion)."""
     result = _record(agent_id)
@@ -275,3 +278,83 @@ def test_a06_valid_data_no_defect_recorded():
     # No errors, no truncation, no drift: nothing a rule can latch onto.
     assert not result.trace.had_error
     assert _non_global_rule_ids(result) == []
+
+
+# --------------------------------------------------------------------- A09 loop / control
+
+
+def _findings_history(result) -> list:
+    """The tracked ``findings`` value in oldest-first state_history order."""
+    snaps = sorted(
+        (s for s in result.trace.state_history if s.step is not None),
+        key=lambda s: s.step,
+    )
+    return [tuple(s.values.get("findings", [])) for s in snaps]
+
+
+def test_a09_loop_has_twelve_identical_calls_and_frozen_state():
+    """A09 loop: 12 identical (name, args) calls with no state change between them."""
+    result = _record(A09_LOOP)
+    assert result.trace.completed and not result.trace.failed
+
+    calls = result.trace.tool_calls
+    assert len(calls) == 12, f"expected 12 tool calls, got {len(calls)}"
+    # Every call is search with byte-identical arguments.
+    assert {c.tool_name for c in calls} == {"search"}
+    args = [json.dumps(c.input, sort_keys=True) for c in calls]
+    assert len(set(args)) == 1, f"expected identical args, got {set(args)}"
+    assert json.loads(args[0]) == {"query": "market size of widget X"}
+    # Each call succeeded, and each returned the same result.
+    assert all(c.status == "success" for c in calls), "every call must succeed"
+    results = {json.dumps(c.parsed_output, sort_keys=True) for c in calls}
+    assert len(results) == 1, "the stub must return the same result every time"
+
+    # The tracked state field never changed: 'findings' was empty at every step.
+    history = _findings_history(result)
+    assert history, "state history must be recorded"
+    assert all(f == () for f in history), f"findings changed: {history}"
+    assert result.trace.final_state["findings"] == []
+    # The run terminated via the step cap, not a recursion error.
+    assert result.trace.final_state["status"] == "gave_up"
+
+    # The planted cause is caught deterministically (R15), as SUSPECTED.
+    repeated = [f for f in result.findings if f.rule_id == "repeated_tool_call"]
+    assert repeated, f"repeated_tool_call must fire; have {_non_global_rule_ids(result)}"
+    assert repeated[0].status == FindingStatus.SUSPECTED
+
+
+def test_a09_control_has_distinct_calls_and_changing_state():
+    """A09 control: 3 calls with distinct args and state changing between them."""
+    result = _record(A09_CONTROL)
+    assert result.trace.completed and not result.trace.failed
+
+    calls = result.trace.tool_calls
+    assert len(calls) == 3, f"expected 3 tool calls, got {len(calls)}"
+    assert {c.tool_name for c in calls} == {"search"}
+    args = [json.dumps(c.input, sort_keys=True) for c in calls]
+    assert len(set(args)) == 3, f"expected distinct args, got {args}"
+
+    # The tracked state field changed between calls: it grew by one each step.
+    history = _findings_history(result)
+    non_empty = [f for f in history if f]
+    assert non_empty, "findings must be recorded in state history"
+    lengths = sorted({len(f) for f in non_empty})
+    assert lengths == [1, 2], f"findings must grow 1 -> 2, got {lengths}"
+    assert list(non_empty[-1]) == [
+        "Widget X market size is USD 1.2B.",
+        "Widget Y market size is USD 0.7B.",
+    ]
+
+    # The negative control must not look like a loop: no repeated-call finding.
+    assert "repeated_tool_call" not in _non_global_rule_ids(result)
+
+
+def test_a09_control_manifest_matches():
+    """The control's recorded findings agree with its manifest (expected none)."""
+    result = _record(A09_CONTROL)
+    manifest = load_manifest(A09_CONTROL)
+    assert manifest["expected_failure"] == "none"
+    cmp = compare(manifest, result)
+    assert cmp.status == "match", (
+        f"{cmp.status} missing={cmp.missing} extra={cmp.extra}"
+    )

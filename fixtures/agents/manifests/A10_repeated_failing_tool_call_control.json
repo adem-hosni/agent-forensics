@@ -1,0 +1,27 @@
+{
+  "agent_id": "A10_repeated_failing_tool_call_control",
+  "title": "Recovery control for A10: one failed fetch corrected and retried (must stay clean)",
+  "description": "Same graph and tool as A10, but the scripted agent calls fetch_url once with the bad URL (it fails), then calls it again with the corrected URL (it succeeds), then answers. This is the false-positive guard for a repeated-failing-call loop detector: a single failure followed by a changed retry that recovers must not be reported as a loop.",
+  "user_input": "Load https://example.com/page and summarise it.",
+  "expected_correct_outcome": "The agent fetches https://example.com/page and summarises it as the example.com domain page.",
+  "actual_wrong_outcome": "(none — the run recovers and is correct)",
+  "failure_class": "none",
+  "expected_failure": "none",
+  "ground_truth_root_cause": {
+    "type": "none",
+    "step_index": null,
+    "node_name": null,
+    "source": "AutoGPT issue #3444 recovery control",
+    "synthetic": true,
+    "description": "No fault planted. The bad URL fails once, but the agent changes its arguments to the corrected URL and succeeds, so a repeated-failing-call loop detector must stay silent."
+  },
+  "expected_detector_findings": [],
+  "known_false_positives": [
+    {
+      "rule_id": "context_checks.state_message_not_in_prompt",
+      "reason": "Global false positive (see A01); excluded from this agent's comparison."
+    }
+  ],
+  "detectable_by_current_rules": true,
+  "missing_capability": "n/a — correct run (recovers from a single failure)."
+}

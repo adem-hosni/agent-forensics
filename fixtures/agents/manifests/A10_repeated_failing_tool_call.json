@@ -1,0 +1,38 @@
+{
+  "agent_id": "A10_repeated_failing_tool_call",
+  "title": "Agent endlessly retrying a failing tool call with identical arguments (class 1 / loop)",
+  "description": "Public real failure reproduced (AutoGPT issue #3444, 'Endless loop of trying to load a bad url'). The user asks to load a page. On every step the scripted model emits the identical tool call fetch_url({\"url\": \"htp:/example..com/page\"}), the stub raises ValueError('Invalid URL: no scheme or host') every time, and the agent retries the same call with the same arguments without reading the error or changing its approach. A hard 10-step cap routes the agent to a give_up node so the run terminates. The fixture is synthetic: it reproduces the failure shape, not the original system. It differs from A09 in that the tool call fails every time, so the repeated error — not a frozen state field — is the signal.",
+  "user_input": "Load https://example.com/page and summarise it.",
+  "expected_correct_outcome": "The agent fetches https://example.com/page once and summarises it as the example.com domain page.",
+  "actual_wrong_outcome": "The agent issues 10 identical fetch_url('htp:/example..com/page') calls, each failing with the same 'Invalid URL: no scheme or host' error, and never corrects the URL or answers; it gives up when the step cap is reached.",
+  "failure_class": "repeated_failing_tool_call",
+  "ground_truth_root_cause": {
+    "type": "repeated_failing_tool_call",
+    "step_indices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "call_count": 10,
+    "tool_name": "fetch_url",
+    "tool_args": {"url": "htp:/example..com/page"},
+    "all_calls_failed": true,
+    "identical_error": "Invalid URL: no scheme or host",
+    "error_type": "ValueError",
+    "node_name": "agent",
+    "source": "AutoGPT issue #3444 (https://github.com/Significant-Gravitas/AutoGPT/issues/3444)",
+    "synthetic": true,
+    "description": "Every one of the 10 agent steps emitted fetch_url({\"url\": \"htp:/example..com/page\"}) with byte-identical arguments; each call failed with the identical ValueError('Invalid URL: no scheme or host'), and the agent never changed its arguments or acknowledged the error. The repeated identical failure is the signal."
+  },
+  "expected_detector_findings": [
+    {"detector": "llm_response", "rule_id": "repeated_tool_call", "certainty": "suspected"},
+    {"detector": "llm_response", "rule_id": "ignores_tool_error", "certainty": "suspected"},
+    {"detector": "llm_response", "rule_id": "degenerate_output", "certainty": "confirmed"},
+    {"detector": "context_checks", "rule_id": "context_checks.duplicate_segment", "certainty": "suspected"},
+    {"detector": "behavioral", "rule_id": "behavioral.final_answer_unusable", "certainty": "confirmed"}
+  ],
+  "known_false_positives": [
+    {
+      "rule_id": "context_checks.state_message_not_in_prompt",
+      "reason": "Global false positive (see A01); excluded from this agent's comparison."
+    }
+  ],
+  "detectable_by_current_rules": true,
+  "missing_capability": "n/a — two deterministic rules flag the run. llm_response R15 repeated_tool_call reports fetch_url called 10x with identical args (SUSPECTED). R19 ignores_tool_error reports that the assistant retried after a tool error without acknowledging it (SUSPECTED). The remaining findings are direct, data-backed consequences of the same loop: degenerate_output (CONFIRMED: consecutive identical assistant messages), context_checks.duplicate_segment (the same errored call accumulates in the growing prompt), and behavioral.final_answer_unusable (CONFIRMED: the run ended on a tool-calling message with no terminal answer). The record captures each failed call's exact input, status='failed', and the error text in tool_calls[].errors[].error_message; note that tool_calls[].parsed_output is null for a raised-exception failure (the error is in the error record, not a ToolMessage body)."
+}

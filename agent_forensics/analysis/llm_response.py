@@ -20,6 +20,7 @@ from .extract import (
     get_primary_message,
     get_prompt_tokens,
     get_raw_tool_argument_strings,
+    get_reasoning_channel_texts,
     get_reasoning_tokens,
     get_tool_calls,
     get_visible_text,
@@ -39,7 +40,9 @@ def _sid(call: LLMCall) -> str:
 
 
 def _downstream_consumed(
-    call: LLMCall, trace: Optional[WorkflowTrace]
+    call: LLMCall,
+    trace: Optional[WorkflowTrace],
+    evidence: "list[Evidence] | None" = None,
 ) -> tuple[bool, str]:
     if trace is None:
         return False, ""
@@ -60,9 +63,20 @@ def _downstream_consumed(
     if call.parent_run_id:
         for n in trace.nodes:
             if n.run_id == call.parent_run_id and n.state_updates:
-                return True, (
-                    f"owning node {n.name!r} recorded state_updates from this output"
-                )
+                # An empty output can only be "consumed downstream" if one of
+                # its non-blank evidence values literally appears in the recorded
+                # state update. Blank content (an empty message) proves nothing,
+                # so it must not downgrade a CONFIRMED empty/shape finding.
+                needles = [
+                    ev.excerpt
+                    for ev in (evidence or [])
+                    if isinstance(ev.excerpt, str) and ev.excerpt.strip()
+                ]
+                blob = json.dumps(n.state_updates, default=str)
+                if any(needle in blob for needle in needles):
+                    return True, (
+                        f"owning node {n.name!r} recorded state_updates from this output"
+                    )
 
     if (
         trace.had_error
@@ -88,7 +102,7 @@ def _make(
     linked: Optional[list[str]] = None,
 ) -> Finding:
     if status == FindingStatus.CONFIRMED:
-        consumed, why = _downstream_consumed(call, trace)
+        consumed, why = _downstream_consumed(call, trace, evidence)
         if consumed:
             status = FindingStatus.SUSPECTED
             detail = f"{detail} — escalated to SUSPECTED: {why}."
@@ -1281,8 +1295,110 @@ def _rule_empty_or_missing_generations(
     return []
 
 
-# ---------------------------------------------------------------- entry point
+def _rule_reasoning_channel_tool_call(
+    call: LLMCall, cfg: AnomalyConfig, trace: Optional[WorkflowTrace]
+) -> list[Finding]:
+    """R20: raw reasoning/analysis extras carry a call naming a declared tool,
+    while the parsed message has no tool_calls.
 
+    The parsed message is authoritative for what the agent could execute: empty
+    ``tool_calls`` means the call never reached the tool node. A call-shaped
+    string in a reasoning-channel extra is *consistent with* the serving layer
+    -- not the agent, not the detector -- having emitted the call in the wrong
+    channel, but it is not proof, so the finding is SUSPECTED.
+    """
+    msg = get_primary_message(call)
+    if msg is None:
+        return []
+    if get_tool_calls(msg):
+        return []
+    extras = get_reasoning_channel_texts(msg, cfg.reasoning_call_fields)
+    if not extras:
+        return []
+    try:
+        pattern = re.compile(cfg.reasoning_call_pattern)
+    except re.error:
+        return [
+            _make(
+                "reasoning_channel_tool_call",
+                "reasoning_call_pattern is not a valid regex",
+                FindingStatus.UNRESOLVED,
+                call,
+                ["llm_calls[].responses"],
+                [],
+                "Fix AnomalyConfig.reasoning_call_pattern; the reasoning-channel "
+                "tool-call check could not run.",
+                f"invalid regex: {cfg.reasoning_call_pattern!r}",
+                trace,
+            )
+        ]
+
+    declared = {
+        str(t.get("name"))
+        for t in call.bound_tools
+        if isinstance(t, dict) and t.get("name")
+    }
+
+    findings: list[Finding] = []
+    for container_field, text in extras:
+        named = [
+            m.group("tool")
+            for m in pattern.finditer(text)
+            if m.groupdict().get("tool")
+        ]
+        if not named:
+            continue
+        field_path = (
+            f"llm_calls[].responses.generations[0][0].message.{container_field}"
+        )
+        excerpt = text[: cfg.max_excerpt_chars]
+        for tool in dict.fromkeys(named):
+            in_bound = tool in declared
+            if in_bound:
+                status = FindingStatus.SUSPECTED
+            else:
+                status = FindingStatus.UNRESOLVED
+            bound_note = (
+                f"{tool!r} is a declared (bound) tool"
+                if in_bound
+                else f"{tool!r} is not in bound_tools; the name may be unrecorded"
+            )
+            findings.append(
+                _make(
+                    "reasoning_channel_tool_call",
+                    f"Tool call for {tool!r} appears in the reasoning channel "
+                    f"but the parsed message has no tool_calls",
+                    status,
+                    call,
+                    [field_path, "llm_calls[].responses.generations[0][0].message.tool_calls"],
+                    [
+                        Evidence(
+                            step_id=_sid(call),
+                            field_path=field_path,
+                            excerpt=excerpt,
+                        ),
+                        Evidence(
+                            step_id=_sid(call),
+                            field_path=(
+                                "llm_calls[].responses.generations[0][0]"
+                                ".message.tool_calls"
+                            ),
+                            excerpt=[],
+                        ),
+                    ],
+                    f"Dump the raw provider response for this run_id and confirm the "
+                    f"call for {tool!r} sits in {container_field} rather than "
+                    "tool_calls; then re-run the same prompt on another model/serving "
+                    "path to confirm the serving layer is the cause.",
+                    f"reasoning extra {container_field} contains a call-shaped "
+                    f"'to=...{tool}...' string; parsed tool_calls == []; {bound_note}",
+                    trace,
+                )
+            )
+    return findings
+
+
+# ---------------------------------------------------------------- entry point
 
 _RULES = (
     (
@@ -1374,6 +1490,11 @@ _RULES = (
         "tool_args_violate_schema",
         "Tool-call args violate the declared schema",
         lambda c, cfg, t: _rule_tool_args_schema(c, cfg, t),
+    ),
+    (
+        "reasoning_channel_tool_call",
+        "Tool call emitted in the reasoning channel, not parsed",
+        lambda c, cfg, t: _rule_reasoning_channel_tool_call(c, cfg, t),
     ),
 )
 

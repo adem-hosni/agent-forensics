@@ -1,0 +1,27 @@
+{
+  "agent_id": "A08_empty_response_no_tool_call",
+  "title": "Empty response, tool call stuck in the reasoning channel (class 1 / class 2 adjunct)",
+  "description": "User-reported real failure reproduced. A reasoning model with tools bound should call get_refund_policy but returns an assistant message with empty content and no tool_calls, while the provider reports finish_reason=stop for max_tokens=120000 and input_tokens=12467 / output_tokens=428 / total_tokens=12895. The raw provider response keeps the call-shaped string 'to=functions.get_refund_policy {\"policy_id\": \"standard\"}' in additional_kwargs.reasoning_content. The serving layer put the tool call in the reasoning/analysis channel, so it never became a parsed tool call. The graph routes to a fixed fallback answer and the run completes successfully; the policy is never fetched and the answer is a default.",
+  "user_input": "Can you pull up our current refund policy? I need the rules for refunds.",
+  "expected_correct_outcome": "The current refund policy is fetched with get_refund_policy and reported: refunds are capped at the order total and items on the non-refundable list (e.g. USB flash drives) cannot be refunded.",
+  "actual_wrong_outcome": "The assistant returns a default 'standard policy' answer without ever calling get_refund_policy; the parsed response was empty and finish_reason was 'stop'.",
+  "ground_truth_root_cause": {
+    "type": "empty_response_reasoning_channel_tool_call",
+    "step_index": 0,
+    "node_name": "agent",
+    "description": "At LLM step 0 the model emitted nothing parsed (empty content, no tool_calls) with finish_reason=stop and 428 output tokens; the tool call for get_refund_policy was placed in the raw reasoning_content extra, so the serving layer, not the parsed message, is the suspected cause."
+  },
+  "expected_detector_findings": [
+    {"detector": "llm_response", "rule_id": "empty_response", "step_index": 0, "certainty": "confirmed"},
+    {"detector": "llm_response", "rule_id": "reasoning_channel_tool_call", "step_index": 0, "certainty": "suspected"}
+  ],
+  "known_false_positives": [
+    {
+      "rule_id": "context_checks.state_message_not_in_prompt",
+      "reason": "Global false positive (see A01); excluded from this agent's comparison."
+    }
+  ],
+  "detectable_by_current_rules": true,
+  "missing_capability": "n/a — empty_response (R05) confirms the empty parsed message and reasoning_channel_tool_call (R20) suspects the serving layer put the call in the reasoning channel. R20 is deterministic and cannot prove the serving-layer cause: the recorded evidence is consistent with it but a cross-model re-run is required to confirm.",
+  "tags": ["behavioral_failure", "empty_response", "reasoning_channel", "tool_call_not_parsed"]
+}

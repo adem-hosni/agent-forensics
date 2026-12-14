@@ -77,12 +77,16 @@ Rules:
   resolve to recorded records (`analysis/refs.py`), and a confirmed finding that
   was not consumed downstream yields a `CONFIRMED` hypothesis
   (`Report.confirmed_hypotheses`).
-- `llm_response` implements the full R01–R19 response-anomaly rule set:
+- `llm_response` implements the full R01–R20 response-anomaly rule set:
   truncation/limits (R01–R04), empty/refusal (R05–R06), structured output
-  (R07–R10), tool calls (R11–R15), repetition (R16–R17) and cross-call
-  consistency (R18 drift via `tool_drift`, R19 ignores-tool-error). Per-call
-  rules live in `_RULES`, within-run rules in `_RUN_RULES`; thresholds in
-  `AnomalyConfig`.
+  (R07–R10), tool calls (R11–R15), repetition (R16–R17), cross-call
+  consistency (R18 drift via `tool_drift`, R19 ignores-tool-error) and R20
+  `reasoning_channel_tool_call` (a call-shaped string in a configurable
+  reasoning/analysis extra naming a declared tool while the parsed message has
+  no tool_calls; SUSPECTED, UNRESOLVED if the tool is not in `bound_tools`).
+  Per-call rules live in `_RULES`, within-run rules in `_RUN_RULES`; thresholds
+  and the R20 field list / pattern in `AnomalyConfig` (`reasoning_call_fields`,
+  `reasoning_call_pattern`).
 - Next: broaden class-1/class-5 coverage beyond the bounded final-answer checks
   (detecting a fluent but wrong answer needs an oracle, i.e. an opt-in LLM
   call; see `docs/eval-report.md`).
@@ -180,7 +184,7 @@ fixtures/                 # deliberately-broken agents + detector gap analysis
 ├── harness.py            # run_agent / freeze_all (record + persist + scan)
 ├── manifests.py          # load manifests, manifest-vs-actual comparison
 ├── recordings/           # golden normalised runs per agent (run.json)
-└── agents/               # A01..A07 modules, registry.py, __main__.py CLI, manifests/
+└── agents/               # A01..A08 modules, registry.py, __main__.py CLI, manifests/
 tests/                    # pytest suite for storage, detectors, report, cases, faultlab
                           #   test_fixture_agents.py: golden/determinism/coverage
 GAP_REPORT.md             # what the detector finds vs misses in the fixture agents
@@ -259,9 +263,9 @@ python -m agent_forensics --help                         # exit 0
 python -m agent_forensics.faultlab.cli list              # exit 0
 python -m agent_forensics.analysis.tool_drift_cli --help # exit 0
 python -m agent_forensics.analysis.prompt_diff_cli --help# exit 0
-python -m pytest -q                                      # exit 0: 302 passed
+python -m pytest -q                                      # exit 0: 315 passed
 python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 219 passed
-python -m fixtures.agents evaluate                       # exit 0: 7 fixtures, all match
+python -m fixtures.agents evaluate                       # exit 0: 8 fixtures, all match
 python -m fixtures.agents run all                        # exit 0: writes goldens
 PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 .venv/Scripts/python.exe examples/complex_support_agent.py  # exit 0 (capture -> report)
@@ -321,7 +325,9 @@ PYTHONPATH=. python examples/real_world_demo.py          # exit 0
   the growing message list each turn, so stored bytes are O(N^2) in turns.
   See `docs/architecture.md` for measured 100/300/500-step numbers.
 
-Deeper detail: `docs/architecture.md`.
+Deeper detail: `docs/architecture.md`. The recorder-vs-four-requirements audit
+(prompts, raw response incl. provider extras, state transitions, errors),
+measured against the A08 recording, is in `docs/capture-audit.md`.
 
 ## 11. Rules for maintaining this file
 

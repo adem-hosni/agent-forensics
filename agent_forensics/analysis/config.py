@@ -128,6 +128,29 @@ class AnomalyConfig(BaseModel):
         description="Tokens that count as acknowledging a prior tool error.",
     )
 
+    # Rule R20 reasoning_channel_tool_call — raw reasoning/analysis extras that
+    # contain a call-shaped string naming a declared tool, while the parsed
+    # message carries no tool_calls. The field names providers use for the
+    # reasoning channel differ, so this is a configurable allowlist.
+    reasoning_call_fields: list[str] = Field(
+        default_factory=lambda: [
+            "reasoning_content",
+            "reasoning",
+            "thinking",
+            "analysis",
+            "thought",
+        ],
+        description="additional_kwargs / response_metadata field names that may "
+        "carry a call emitted in the reasoning channel (e.g. "
+        "'to=functions.<tool> {...}'). Confirm the list against your provider.",
+    )
+    reasoning_call_pattern: str = Field(
+        default=r"(?i)\bto\s*=\s*(?:functions\.)?(?P<tool>[A-Za-z_][A-Za-z0-9_.]*)\s*[({]",
+        description="Regex whose named group 'tool' captures the tool named in a "
+        "call-shaped substring. Default matches the 'to=functions.<tool>(...)' / "
+        "'to=<tool> {...}' envelope used by served reasoning models.",
+    )
+
     # Global evidence excerpt cap for the findings this detector emits.
     max_excerpt_chars: int = Field(
         default=240, description="Fixed truncation length for evidence excerpts."

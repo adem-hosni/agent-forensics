@@ -97,12 +97,24 @@ def test_every_scripted_response_consumed(agent_id):
     result.model.assert_consumed()
 
 
-@pytest.mark.parametrize("agent_id", AGENT_IDS)
+@pytest.mark.parametrize(
+    "agent_id",
+    [a for a in AGENT_IDS if a not in {"A08_empty_response_no_tool_call"}],
+)
 def test_agent_runs_to_completion_and_is_fully_recorded(agent_id):
     result = _record(agent_id)
     assert result.trace.completed and not result.trace.failed
     assert result.trace.llm_calls, "no LLM calls recorded"
     assert result.trace.tool_calls, "no tool calls recorded"
+    assert result.trace.raw_events, "no raw events recorded"
+
+
+def test_a08_completes_with_no_tool_execution():
+    """A08 is a completed run in which no tool ever executed (the planted failure)."""
+    result = _record("A08_empty_response_no_tool_call")
+    assert result.trace.completed and not result.trace.failed
+    assert result.trace.llm_calls, "no LLM calls recorded"
+    assert not result.trace.tool_calls, "the get_refund_policy call must never run"
     assert result.trace.raw_events, "no raw events recorded"
 
 
@@ -155,6 +167,48 @@ def test_a05_caught_by_truncation_rules():
     invalids = msg.get("invalid_tool_calls") or []
     assert invalids and '"amount": 12' in invalids[0]["args"]
     assert msg.get("response_metadata", {}).get("finish_reason") == "length"
+
+
+def test_a08_caught_by_empty_and_reasoning_channel_rules():
+    """A08: R05 confirms the empty message; R20 suspects the reasoning-channel call."""
+    result = _record("A08_empty_response_no_tool_call")
+    rules = {f.rule_id: f for f in result.findings}
+
+    empty = rules["empty_response"]
+    assert empty.status == FindingStatus.CONFIRMED, "R05 must be confirmed at step 0"
+
+    r20 = rules["reasoning_channel_tool_call"]
+    assert r20.status == FindingStatus.SUSPECTED, "R20 must stay suspected"
+
+    # Evidence: raw reasoning_content keeps the call-shaped string while the
+    # parsed message carries no tool_calls.
+    from agent_forensics.analysis.extract import get_primary_message
+
+    step0 = result.trace.llm_calls[0]
+    msg = get_primary_message(step0)
+    assert msg["content"] == ""
+    assert msg["tool_calls"] == []
+    assert (
+        msg["additional_kwargs"]["reasoning_content"]
+        == 'to=functions.get_refund_policy {"policy_id": "standard"}'
+    )
+    # The provider still reported a clean stop with a real token count. The
+    # scripted model's finish_reason lands in the message's response_metadata
+    # (generation_info stays empty), which is exactly what get_finish_reason reads.
+    from agent_forensics.analysis.extract import get_finish_reason
+
+    reason, _path = get_finish_reason(step0)
+    assert reason == "stop"
+    assert step0.token_usage == {
+        "input_tokens": 12467,
+        "output_tokens": 428,
+        "total_tokens": 12895,
+    }
+    # The tool was never executed, and the run still "completed".
+    assert result.trace.completed and not result.trace.failed
+    assert not any(
+        t.tool_name == "get_refund_policy" for t in result.trace.tool_calls
+    )
 
 
 def test_a07_partial_context_detection():

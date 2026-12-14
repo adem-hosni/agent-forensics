@@ -20,6 +20,16 @@ of:
 
 * ``{"kind": "empty"}`` — an empty assistant message (no text, no tool calls).
 
+* ``{"kind": "reasoning_channel_tool_call",
+   "reasoning_content": "to=functions.get_refund_policy {\\"policy_id\\": \\"standard\\"}",
+   ...}`` — the shape a serving layer emits when it routes the tool call into
+   the model's reasoning/analysis channel instead of the tool-call channel: the
+   *parsed* message has empty content and no tool_calls, while the raw provider
+   extra ``additional_kwargs["reasoning_content"]`` still carries the
+   call-shaped text ``to=functions.<tool_name> ...``. ``finish_reason`` and
+   usage come from the script entry, exactly as a provider would report them
+   (typically ``finish_reason="stop"`` with a non-zero token count).
+
 The model refuses to guess: calling it more times than the script has entries
 raises :class:`ScriptExhausted` so a test can prove every scripted response was
 consumed (a leftover script is also reported, see :meth:`remaining`).
@@ -83,6 +93,42 @@ def _truncated_tool_call_message(spec: dict) -> AIMessage:
 
 def _empty_message() -> AIMessage:
     return AIMessage(content="", tool_calls=[])
+
+
+DEFAULT_REASONING_CALL_TEMPLATE = 'to=functions.{tool_name} {json_args}'
+
+
+def _reasoning_channel_tool_call_message(spec: dict) -> AIMessage:
+    """An empty parsed message whose raw reasoning extra holds a call-shaped string.
+
+    The tool call never reaches the parsed ``tool_calls`` channel; it survives
+    only in ``additional_kwargs[reasoning_field]``. Mirrors a serving layer that
+    placed the call in the reasoning/analysis channel.
+    """
+    tool_name = spec["tool_name"]
+    reasoning_field = spec.get("reasoning_field", "reasoning_content")
+    reasoning = spec.get("reasoning_content")
+    if reasoning is None:
+        from json import dumps
+
+        raw_args = spec.get("arguments", {})
+        args_json = (
+            raw_args if isinstance(raw_args, str) else dumps(raw_args)
+        )
+        template = spec.get("reasoning_template", DEFAULT_REASONING_CALL_TEMPLATE)
+        reasoning = template.format(tool_name=tool_name, json_args=args_json)
+    usage = spec.get("usage") or {
+        "input_tokens": spec.get("input_tokens", 120),
+        "output_tokens": spec.get("output_tokens", 40),
+        "total_tokens": spec.get("input_tokens", 120)
+        + spec.get("output_tokens", 40),
+    }
+    return AIMessage(
+        content=spec.get("content", ""),
+        tool_calls=[],
+        additional_kwargs={reasoning_field: reasoning},
+        usage_metadata=usage,
+    )
 
 
 class ScriptedChatModel(BaseChatModel):
@@ -150,6 +196,8 @@ class ScriptedChatModel(BaseChatModel):
                 return _truncated_tool_call_message(entry)
             if kind == "empty":
                 return _empty_message()
+            if kind == "reasoning_channel_tool_call":
+                return _reasoning_channel_tool_call_message(entry)
             if kind == "message":
                 return AIMessage(
                     content=entry.get("content", ""),

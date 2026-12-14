@@ -116,6 +116,7 @@ def test_clean_stop_no_findings():
         "raw_parsed_disagree",
         "degenerate_ngram_repetition",
         "tool_args_violate_schema",
+        "reasoning_channel_tool_call",
         "repeated_tool_call",
         "near_duplicate_responses",
         "ignores_tool_error",

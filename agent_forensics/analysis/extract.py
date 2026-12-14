@@ -232,3 +232,29 @@ def expects_json(call: LLMCall) -> bool:
     if isinstance(rf, dict) and rf.get("type") in {"json_object", "json_schema"}:
         return True
     return get_expected_output_schema(call) is not None
+
+
+def get_reasoning_channel_texts(
+    msg: Optional[dict], fields: "list[str]"
+) -> list[tuple[str, str]]:
+    """Return ``(field_name, text)`` for every raw reasoning-channel extra.
+
+    Probes ``message.additional_kwargs`` and ``message.response_metadata`` for
+    the configured field names (``reasoning_content``, ``reasoning``, ...). Only
+    string values are returned; each value is checked for a call-shaped
+    substring by the caller. The recorded location is
+    ``...message.<container>.<field>`` (see R20's field paths).
+    """
+    if not msg:
+        return []
+    out: list[tuple[str, str]] = []
+    for container in ("additional_kwargs", "response_metadata"):
+        block = msg.get(container) or {}
+        if not isinstance(block, dict):
+            continue
+        for field in fields:
+            value = block.get(field)
+            if isinstance(value, str) and value.strip():
+                out.append((f"{container}.{field}", value))
+    return out
+

@@ -10,6 +10,9 @@ AGENT_MODULES: dict[str, str] = {
     "A05_truncated_response": "fixtures.agents.a05_truncated_response",
     "A06_incorrect_reasoning": "fixtures.agents.a06_incorrect_reasoning",
     "A07_missing_context": "fixtures.agents.a07_missing_context",
+    "A08_empty_response_no_tool_call": (
+        "fixtures.agents.a08_empty_response_no_tool_call"
+    ),
 }
 
 # Display order for `list` / `run all` / `evaluate`.

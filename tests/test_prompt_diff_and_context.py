@@ -289,6 +289,100 @@ def test_context_orphan_tool_result():
     assert len(fs) == 1
 
 
+def test_context_state_message_not_in_prompt_fires_when_result_dropped():
+    """A tool result that existed before the prompt but is absent from it is flagged.
+
+    Mirrors A07: the KB tool result sits mid-history; the prompt contains the
+    messages before and after it, so it was clearly available yet was dropped.
+    """
+    node = _node("agent")
+    prompt_msgs = [
+        {"role": "system", "content": "s"},
+        {"role": "user", "content": "do the thing"},
+        {"role": "assistant", "content": "", "tool_calls": [{"id": "tc1", "name": "kb", "args": {}}]},
+        # tool result for tc1 is missing here (assembly bug)
+        {"role": "assistant", "content": "", "tool_calls": [{"id": "tc2", "name": "act", "args": {}}]},
+    ]
+    trace = _trace(
+        llm_calls=[_call(node_run_id=node.run_id, messages=prompt_msgs)],
+        nodes=[node],
+        final_state={
+            "messages": [
+                {"type": "system", "content": "s"},
+                {"type": "human", "content": "do the thing"},
+                {"type": "ai", "content": "", "tool_calls": [{"id": "tc1", "name": "kb", "args": {}}]},
+                {"type": "tool", "content": "KB: not refundable", "tool_call_id": "tc1"},
+                {"type": "ai", "content": "", "tool_calls": [{"id": "tc2", "name": "act", "args": {}}]},
+            ]
+        },
+    )
+    fs = _by_rule(
+        detect_context_issues(trace), "context_checks.state_message_not_in_prompt"
+    )
+    assert len(fs) == 1
+
+
+def test_context_state_message_not_in_prompt_silent_on_complete_history():
+    """No finding when every pre-prompt message made it into the prompt.
+
+    The full history (including the assistant answer produced after the prompt)
+    lands in final_state; messages generated after the prompt must not be counted
+    as "missing" — this is the regression guard for the old global false positive.
+    """
+    node = _node("agent")
+    history = [
+        {"type": "system", "content": "s"},
+        {"type": "human", "content": "do the thing"},
+        {"type": "ai", "content": "", "tool_calls": [{"id": "tc1", "name": "kb", "args": {}}]},
+        {"type": "tool", "content": "KB: not refundable", "tool_call_id": "tc1"},
+    ]
+    # The prompt carries exactly those four messages (system + 3 history); the
+    # final answer is appended afterwards and must not be required in the prompt.
+    prompt_msgs = [
+        dict(m) if m["type"] != "ai" else {"role": "assistant", "content": "", "tool_calls": m["tool_calls"]}
+        for m in history
+    ]
+    trace = _trace(
+        llm_calls=[_call(node_run_id=node.run_id, messages=prompt_msgs)],
+        nodes=[node],
+        final_state={
+            "messages": history + [{"type": "ai", "content": "done"}]
+        },
+    )
+    assert _by_rule(
+        detect_context_issues(trace), "context_checks.state_message_not_in_prompt"
+    ) == []
+
+
+def test_context_state_message_not_in_prompt_silent_when_system_injected():
+    """No finding when assembly injects a system message not in the history.
+
+    A03/A07 prepend a system message during assembly; the prompt then has one
+    more message than the history it was built from. The rule must not treat the
+    extra history message as dropped.
+    """
+    node = _node("agent")
+    history = [
+        {"type": "human", "content": "do the thing"},
+        {"type": "ai", "content": "", "tool_calls": [{"id": "tc1", "name": "kb", "args": {}}]},
+        {"type": "tool", "content": "KB: not refundable", "tool_call_id": "tc1"},
+    ]
+    prompt_msgs = [
+        {"role": "system", "content": "injected system"},
+        {"role": "user", "content": "do the thing"},
+        {"role": "assistant", "content": "", "tool_calls": [{"id": "tc1", "name": "kb", "args": {}}]},
+        {"role": "tool", "content": "KB: not refundable", "tool_call_id": "tc1"},
+    ]
+    trace = _trace(
+        llm_calls=[_call(node_run_id=node.run_id, messages=prompt_msgs)],
+        nodes=[node],
+        final_state={"messages": history + [{"type": "ai", "content": "done"}]},
+    )
+    assert _by_rule(
+        detect_context_issues(trace), "context_checks.state_message_not_in_prompt"
+    ) == []
+
+
 def test_context_token_budget_known_model():
     node = _node("agent")
     # ~200k chars → ~50k tokens; gpt-4o window=128000, ratio ~0.39 < 0.85.

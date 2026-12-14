@@ -119,6 +119,94 @@ async def test_tool_output_captured_raw_and_parsed():
     assert loaded.parsed_output == call.parsed_output
 
 
+@tool
+def failing_lookup(q: str) -> str:
+    """Always raises, so a handled tool call records an error."""
+    raise ValueError("lookup failed for " + q)
+
+
+def _handled_error_graph(n_calls: int):
+    responses = [
+        AIMessage(
+            content="",
+            tool_calls=[{"name": "failing_lookup", "args": {"q": "X"}, "id": f"c{i}"}],
+        )
+        for i in range(n_calls)
+    ]
+    responses.append(AIMessage(content="done"))
+    model = FakeMessagesListChatModel(responses=responses, name="mock-llm")
+
+    def agent_node(state: MessagesState, config: RunnableConfig):
+        return {"messages": [model.invoke(state["messages"], config=config)]}
+
+    def route(state: MessagesState):
+        last = state["messages"][-1]
+        if isinstance(last, AIMessage) and last.tool_calls:
+            return "tools"
+        return END
+
+    builder = StateGraph(MessagesState)
+    builder.add_node("agent", agent_node)
+    builder.add_node(
+        "tools", ToolNode([failing_lookup], handle_tool_errors=True)
+    )
+    builder.add_edge(START, "agent")
+    builder.add_conditional_edges("agent", route, {"tools": "tools", END: END})
+    builder.add_edge("tools", "agent")
+    return builder.compile(checkpointer=MemorySaver())
+
+
+@pytest.mark.asyncio
+async def test_handled_tool_error_is_recorded_with_model_visible_message():
+    """A handled tool error (handle_tool_errors=True) keeps its error ToolMessage.
+
+    LangGraph fires ``on_tool_error`` for the inner tool and never ``on_tool_end``,
+    so the ``ToolMessage(status="error")`` lives only in state. The recorder must
+    recover it: each of two identical calls gets a distinct tool_call_id, a
+    failed status, and the model-visible error text.
+    """
+    graph = _handled_error_graph(2)
+    trace = await _run(graph, thread="handled-error")
+
+    calls = trace.tool_calls
+    assert len(calls) == 2
+    assert [c.tool_call_id for c in calls] == ["c0", "c1"]
+    assert all(c.status == "failed" for c in calls)
+    assert all(
+        c.parsed_output
+        and "lookup failed for X" in c.parsed_output
+        for c in calls
+    )
+    assert all(c.model_visible_output["status"] == "error" for c in calls)
+    # The error is recorded once per call, with the exact message.
+    assert all(
+        [e.error_message for e in c.errors] == ["lookup failed for X"]
+        for c in calls
+    )
+
+
+@pytest.mark.asyncio
+async def test_handled_tool_error_traceback_is_stable():
+    """The recorded traceback is identical across identical failing calls/paths.
+
+    LangGraph may run the tool inline or on a thread pool run-to-run; the
+    recorder strips that volatile framing and interpreter paths so both records
+    of the same failure are byte-identical.
+    """
+    graph = _handled_error_graph(3)
+    trace = await _run(graph, thread="stable-tb")
+
+    tracebacks = {e.traceback for c in trace.tool_calls for e in c.errors}
+    assert len(tracebacks) == 1, tracebacks
+    tb = tracebacks.pop()
+    assert "ValueError: lookup failed for X" in tb
+    assert "failing_lookup" in tb
+    # No absolute interpreter/venv paths and no thread-pool framing survive.
+    assert "site-packages" not in tb
+    assert ":\\" not in tb and ":\\\\" not in tb
+    assert "concurrent" not in tb
+
+
 # ------------------------------------------------------------------ state
 
 

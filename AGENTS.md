@@ -196,7 +196,7 @@ fixtures/                 # deliberately-broken agents + detector gap analysis
 ├── harness.py            # run_agent / freeze_all (record + persist + scan)
 ├── manifests.py          # load manifests, manifest-vs-actual comparison
 ├── recordings/           # golden normalised runs per agent (run.json)
-└── agents/               # A01..A08 modules, registry.py, __main__.py CLI, manifests/
+└── agents/               # A01..A09 modules, registry.py, __main__.py CLI, manifests/
 tests/                    # pytest suite for storage, detectors, report, cases, faultlab
                           #   test_fixture_agents.py: golden/determinism/coverage
 GAP_REPORT.md             # what the detector finds vs misses in the fixture agents

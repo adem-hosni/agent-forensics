@@ -191,7 +191,7 @@ examples/                 # capture demos (simple, LLM, mock LLM, end-to-end)
 fixtures/                 # deliberately-broken agents + detector gap analysis
 ├── domain/               # shared order/customer/refund/KB tools + data.json
 ├── fake_model.py         # scriptable ScriptedChatModel (truncation, invalid args)
-├── determinism.py        # normalize UUIDs/timestamps/addresses/tracebacks for golden compare
+├── determinism.py        # normalize UUIDs/timestamps/addresses for golden compare
 ├── detector_scan.py      # run all detectors on a trace (mirrors report engine)
 ├── harness.py            # run_agent / freeze_all (record + persist + scan)
 ├── manifests.py          # load manifests, manifest-vs-actual comparison

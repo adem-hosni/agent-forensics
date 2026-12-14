@@ -86,7 +86,7 @@
       "tags": [
         "seq:step:1"
       ],
-      "traceback": "<traceback>"
+      "traceback": "Traceback (most recent call last):\n  File \"langchain_core/tools/base.py\", line 1099, in run\n    response = context.run(self._run, *tool_args, **tool_kwargs)\n  File \"langchain_core/tools/structured.py\", line 152, in _run\n    return self.func(*args, **kwargs)\n  File \"fixtures/agents/a10_repeated_failing_tool_call.py\", line 80, in fetch_url\n    raise ValueError(TOOL_ERROR)\nValueError: Invalid URL: no scheme or host\n"
     }
   ],
   "failed": false,
@@ -7628,7 +7628,7 @@
           "tags": [
             "seq:step:1"
           ],
-          "traceback": "<traceback>"
+          "traceback": "Traceback (most recent call last):\n  File \"langchain_core/tools/base.py\", line 1099, in run\n    response = context.run(self._run, *tool_args, **tool_kwargs)\n  File \"langchain_core/tools/structured.py\", line 152, in _run\n    return self.func(*args, **kwargs)\n  File \"fixtures/agents/a10_repeated_failing_tool_call.py\", line 80, in fetch_url\n    raise ValueError(TOOL_ERROR)\nValueError: Invalid URL: no scheme or host\n"
         }
       ],
       "http_status": null,
@@ -7647,11 +7647,11 @@
         "type": "tool"
       },
       "output": null,
-      "output_type": null,
+      "output_type": "string",
       "parent_run_id": "step-12",
-      "parsed_output": null,
-      "raw_output": null,
-      "raw_tool_output": null,
+      "parsed_output": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+      "raw_output": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+      "raw_tool_output": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
       "redacted": false,
       "run_id": "step-24",
       "seq": 5,

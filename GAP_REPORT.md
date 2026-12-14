@@ -20,8 +20,8 @@ The suite is offline, deterministic and needs no API keys. Detector versions:
 | Agent | Planted cause (class) | Detectable? | Actual rules that fire | Verdict |
 | --- | --- | --- | --- | --- |
 | A01 clean control | none | — (control) | *(only the global false positive below)* | **0 real findings — correct** |
-| A02 wrong tool selection | wrong tool (class 2) | **no** | — | **missed** |
-| A03 stale context | context (class 3) | **no** | — | **missed** |
+| A02 wrong tool selection | wrong tool (class 2) | **yes** | `tool_selection.intent_tool_match` | **caught** |
+| A03 stale context | context (class 3) | **yes** | `context_checks.state_prompt_divergence.max_refund_rate` | **caught** |
 | A04 silent tool failure | silent drift (class 4) | **yes** | `tool_drift.missing_field`, `tool_drift.new_field` (confirmed), `tool_drift.possible_rename` (suspected) | **caught** |
 | A05 truncated response | truncation (class 1 adjunct) | **yes** | `truncated_by_length`, `invalid_or_partial_json`, `completion_at_max_tokens` | **caught** |
 | A06 incorrect reasoning | class 5 (valid data) | **no** | — | **missed (by design)** |
@@ -29,63 +29,49 @@ The suite is offline, deterministic and needs no API keys. Detector versions:
 | A08 empty response, tool call in reasoning channel | class 1 / class 2 adjunct | **yes** | `empty_response` (confirmed), `reasoning_channel_tool_call` (suspected) | **caught** |
 
 Summary: the "data/structure" failure classes (silent tool drift, truncation,
-empty/refused output) are caught cleanly. The two narrow silent failures are now
-detected: an empty parsed message (R05) and a tool call stuck in the raw
-reasoning channel (R20, new). The two "semantic" classes (wrong tool choice,
-wrong reasoning) are still not caught without an oracle. The stale-context class
-is recorded fully but no rule compares the prompt against the current state.
+empty/refused output) are caught cleanly, and the two formerly-missed cases are
+now caught deterministically: a named-object wrong tool choice
+(`intent_tool_match`) and a stale prompt value that disagrees with recorded state
+(`state_prompt_divergence`). The remaining gap is the purely semantic class — a
+fluent but wrong conclusion on valid data (A06) — which needs an oracle and is
+`UNRESOLVED` by design. Every finding above is SUSPECTED except the directly
+demonstrated response-shape defects (R05, truncation, drift).
 
 ## 2. Per-agent analysis
 
-### A02 — wrong tool selection (MISSED)
+### A02 — wrong tool selection (CAUGHT)
 
 **Planted cause:** the model calls `get_order` where the request required
 `get_refund_policy`. The run completes; the answer is wrong.
 
-**Why the current detector misses it.** `tool_selection` has two rules:
-`tool_args_violate_schema` (the arguments were valid) and
-`tool_mismatch_vs_baseline` (there is no baseline for this prompt — you cannot
-detect a first-time wrong choice by comparing to itself). Neither sees "the
-request was about the policy, the tool chosen operates on an order."
+**Caught by `tool_selection.intent_tool_match` (new, SUSPECTED).** Deterministic:
+the user request names an object (`policy`) that maps unambiguously to one bound
+tool (`get_refund_policy` — no other tool's description mentions "policy"), but
+the model chose `get_order`, whose description shares none of the request's
+content words. The rule stays silent when the chosen tool plausibly matches the
+request, when the hint is ambiguous across tool descriptions, or when the
+request names the chosen tool. Fields: `llm_calls[].prompts.messages`,
+`llm_calls[].responses.generations[0][0].message.tool_calls`,
+`llm_calls[].bound_tools[].description`. It is SUSPECTED because a deliberate
+intermediate lookup (call `get_order` *then* `get_refund_policy`) is a competing
+explanation; a baseline rule (`tool_mismatch_vs_baseline`) still covers the case
+where a healthy reference run exists.
 
-**Proposed detector: `intent_tool_match`.** Compare the tool the model chose
-against the *purpose* of that tool and the user's request.
-- **Compares:** the selected `tool_calls[].name` and the user request.
-- **Recorded fields needed:** `llm_calls[].responses.generations[0][0].message.tool_calls`,
-  `llm_calls[].prompts.messages` (the last user turn),
-  `llm_calls[].bound_tools[].name` + `.description` (candidate tools and what they do).
-- **Deterministic?** Partially. A keyword/verb mapping ("what is the policy" →
-  read-only tools; "refund/send/update" → write tools) catches the common
-  read-vs-write and policy-vs-order confusions. It cannot judge novelty.
-- **False-positive risk:** medium. Legitimate multi-tool trajectories (call
-  `get_order` *then* `get_refund_policy`) would trip a naive "wrong tool" rule, so
-  the rule must reason about the *whole* sequence and the request's object, not
-  just a single call. Best evidence source is a baseline of the same user request
-  when one exists.
-
-### A03 — stale context (MISSED)
+### A03 — stale context (CAUGHT)
 
 **Planted cause:** the state's `refund_policy.max_refund_rate` is refreshed to
 `0.5`, but the prompt assembled for the decision step still contains the stale
 `1.0` snapshot. The model decides correctly given the stale value.
 
-**Why the current detector misses it.** `context_checks.stale_timestamp` and
-`retrieval_staleness` are `UNRESOLVED` (no per-fact timestamps/retrieval
-metadata). `superseded_value` only looks for duplicate `key: value` lines
-*within one prompt*, never against the current state. Yet the divergence is
-fully recorded and deterministic: prompt says `1.0`, `final_state` and
-`state_history` say `0.5` (verified by the tests).
-
-**Proposed detector: `state_prompt_divergence`.**
-- **Compares:** for each policy-like `key: value` pair in the decision prompt,
-  the prompt value against the newest recorded state value for the same key.
-- **Recorded fields needed:** `llm_calls[].prompts.messages` (assembled prompt),
-  `state_history[].values` and `final_state` (the authoritative current values).
-- **Deterministic?** Yes — both sides are recorded; it is a lookup + equality test.
-- **False-positive risk:** low-to-medium. Needs a key allowlist (policy/limits/
-  tier/status) to avoid flagging intentionally historical text (a summary of an
-  old conversation that legitimately quotes old values). Evidence should cite
-  both the stale prompt segment and the newer state snapshot.
+**Caught by `context_checks.state_prompt_divergence.max_refund_rate` (new,
+SUSPECTED).** Deterministic: each inline `key: value` in the decision prompt is
+compared with the newest recorded value for the same key in `state_history` /
+`final_state`; `max_refund_rate: 1.0` in the prompt disagrees with
+`refund_policy.max_refund_rate = 0.5`. The authoritative state path is the
+shortest one ending in the key (so a `snapshot_policy.max_refund_rate` copy does
+not mask the value). SUSPECTED, because a legitimate mid-run policy change — not
+a bug — is a competing explanation; evidence cites both the prompt segment and
+the state path.
 
 ### A04 — silent tool failure (CAUGHT)
 

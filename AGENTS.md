@@ -87,15 +87,24 @@ Rules:
   Per-call rules live in `_RULES`, within-run rules in `_RUN_RULES`; thresholds
   and the R20 field list / pattern in `AnomalyConfig` (`reasoning_call_fields`,
   `reasoning_call_pattern`).
+- `tool_selection` adds `intent_tool_match` (class 2): the user request names
+  one tool's object unambiguously (hint words in `intent_noun_hints` map to a
+  bound tool and appear in no other tool's description) but the model chose a
+  tool whose description shares no request content word — SUSPECTED. Stays
+  silent on ambiguous hints, on a plausibly-matching choice, and when the chosen
+  tool is the signaled one.
+- `context_checks` adds `state_prompt_divergence` (class 3): an inline
+  `key: value` in the prompt that disagrees with the newest recorded state value
+  (`state_history` / `final_state`; shortest state path wins) — SUSPECTED at the
+  decision prompt. Gated by `ContextChecksConfig.state_divergence_enabled`.
 - Next: broaden class-1/class-5 coverage beyond the bounded final-answer checks
   (detecting a fluent but wrong answer needs an oracle, i.e. an opt-in LLM
   call; see `docs/eval-report.md`).
-- Not started: framework adapters other than LangGraph. Wrong tool selection
-  (class 2) is covered by `tool_selection` (schema-violation and
-  baseline-mismatch rules). Behavioral wrongness (class 1) is only partly
-  covered by `behavioral` (`final_answer_unusable`,
+- Not started: framework adapters other than LangGraph. Behavioral wrongness
+  (class 1) is only partly covered by `behavioral` (`final_answer_unusable`,
   `final_answer_contradicts_tool_status`); a fluent wrong answer stays
-  `UNRESOLVED` by design.
+  `UNRESOLVED` by design (A06). Every fixture except A06 and A07 (partial) is now
+  caught deterministically.
 
 ## 9. Conventions
 
@@ -266,10 +275,11 @@ python -m agent_forensics --help                         # exit 0
 python -m agent_forensics.faultlab.cli list              # exit 0
 python -m agent_forensics.analysis.tool_drift_cli --help # exit 0
 python -m agent_forensics.analysis.prompt_diff_cli --help# exit 0
-python -m pytest -q                                      # exit 0: 315 passed
+python -m pytest -q                                      # exit 0: 328 passed
 python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 219 passed
 python -m fixtures.agents evaluate                       # exit 0: 8 fixtures, all match
 python -m fixtures.agents run all                        # exit 0: writes goldens
+python -m ruff check .                                   # exit 0: All checks passed
 PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 .venv/Scripts/python.exe examples/complex_support_agent.py  # exit 0 (capture -> report)
 .venv/Scripts/python.exe examples/warehouse_restock_agent.py # exit 0 (full pipeline, fake LLM)
@@ -286,8 +296,12 @@ PYTHONPATH=. python examples/real_world_demo.py          # exit 0
   is not callable`) with SQLAlchemy 2.1.10 / Python 3.13; this is an external
   tooling incompatibility, not a test failure. Run non-DB targets with `--cov`;
   run the full suite without it.
-- Lint: not configured. `pyproject.toml` has no lint section and no linter is
-  installed; no lint command was verified.
+- Lint: `python -m ruff check .` (ruff, configured in `pyproject.toml` as the
+  `dev` extra). Rule set is correctness-focused (`E9`, `F`) with `F401` ignored;
+  style/pyupgrade rules are intentionally off. `--output-format concise` lists
+  violations. Install with `pip install ruff`. The gate was clean at the time of
+  writing (10 pre-existing findings across store/metrics/claims/examples/fixtures
+  fixed in the lint commit).
 
 ### Known gaps and open questions
 

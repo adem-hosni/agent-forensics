@@ -21,6 +21,8 @@ selection moment; the bound tool list and its schema come from
 
 from __future__ import annotations
 
+import re
+
 from typing import Any, Optional
 
 from ..events import LLMCall, WorkflowTrace
@@ -270,6 +272,136 @@ def _rule_mismatch_vs_baseline(
     return findings
 
 
+def _last_user_text(call: LLMCall) -> str:
+    prompts = call.prompts if isinstance(call.prompts, dict) else {}
+    msgs = prompts.get("messages") or []
+    for m in reversed(msgs):
+        if not isinstance(m, dict):
+            continue
+        role = m.get("role") or m.get("type")
+        if role in ("user", "human"):
+            content = m.get("content")
+            if isinstance(content, str):
+                return content
+            if isinstance(content, list):
+                return " ".join(
+                    b.get("text", "")
+                    for b in content
+                    if isinstance(b, dict) and isinstance(b.get("text"), str)
+                )
+    return ""
+
+
+def _tool_description(call: LLMCall, name: str) -> str:
+    for t in call.bound_tools or []:
+        if isinstance(t, dict) and t.get("name") == name:
+            return str(t.get("description") or "")
+    return ""
+
+
+_WORD_RE = re.compile(r"[a-z0-9]+")
+
+
+def _rule_intent(
+    call: LLMCall, cfg: ToolSelectionConfig, trace: WorkflowTrace
+) -> list[Finding]:
+    """R3: the user named one tool's object; a different, unrelated tool was chosen.
+
+    Deterministic. A *non-ambiguous* signal tool is one whose hint words (see
+    ``intent_noun_hints``) do **not** appear in any other bound tool's
+    description — i.e. the request word unambiguously names that tool. When the
+    request contains such a word, the model chose a single other tool, and that
+    chosen tool's own description shares none of the request's content words
+    (so it was not plausibly invoked for this intent), the choice is flagged.
+    """
+    if not cfg.intent_match_enabled:
+        return []
+    selected = _selected_tool(call)
+    if selected is None:
+        return []
+    request = _last_user_text(call).lower()
+    if not request:
+        return []
+    req_tokens = {t for t in _WORD_RE.findall(request) if len(t) >= cfg.intent_min_token_len}
+    if not req_tokens:
+        return []
+
+    bound = [t.get("name") for t in (call.bound_tools or []) if isinstance(t, dict) and t.get("name")]
+    signaled: list[str] = []
+    for tool_key, hints in cfg.intent_noun_hints.items():
+        # The signal key names a tool *role* ("refund_policy"); the bound tool may
+        # be named "get_refund_policy". Match by substring so the mapping holds
+        # for any get_/lookup_/fetch_ prefix.
+        targets = [n for n in bound if tool_key in n]
+        if not targets:
+            continue
+        if not any(re.search(rf"\b{re.escape(h)}\b", request) for h in hints):
+            continue
+        # Ambiguity guard: another tool's description also mentions a hint word
+        # that is not in the target tools' descriptions.
+        others = " ".join(
+            _tool_description(call, n).lower() for n in bound if n not in targets
+        )
+        if any(re.search(rf"\b{re.escape(h)}\b", others) for h in hints):
+            continue
+        signaled.extend(targets)
+
+    if not signaled or selected in signaled:
+        return []
+
+    chosen_desc_tokens = set(_WORD_RE.findall(_tool_description(call, selected).lower()))
+    if req_tokens & chosen_desc_tokens:
+        # The chosen tool's description shares a content word with the request;
+        # its selection is at least plausibly relevant, so stay silent.
+        return []
+
+    expected = signaled[0]
+    step_id = _sid(call)
+    return [
+        Finding(
+            rule_id="tool_selection.intent_tool_match",
+            title=f"Chose {selected!r} but the request names {expected!r}",
+            status=FindingStatus.SUSPECTED,
+            step_ids=[step_id],
+            field_paths=[_response_path(trace, call), "llm_calls[].prompts.messages"],
+            evidence=[
+                Evidence(
+                    step_id=step_id,
+                    field_path=_response_path(trace, call),
+                    excerpt=selected,
+                    locator="tool_calls[0].name (chosen)",
+                ),
+                Evidence(
+                    step_id=step_id,
+                    field_path="llm_calls[].prompts.messages",
+                    excerpt=request[:240],
+                    locator="user request names the expected tool's object",
+                ),
+            ],
+            contradicting_evidence=[
+                Evidence(
+                    step_id=step_id,
+                    field_path="llm_calls[].bound_tools",
+                    excerpt=_tool_description(call, selected)[:200],
+                    locator=(
+                        f"{selected!r} description shares no content word with the "
+                        "request (why it was flagged)"
+                    ),
+                )
+            ],
+            how_to_verify=(
+                f"Check whether the request's stated intent ({expected!r}) needed "
+                f"that tool; confirm the chosen {selected!r} was not a deliberate "
+                "intermediate step."
+            ),
+            detail=(
+                f"request names {expected!r}'s object; model chose {selected!r} whose "
+                f"description shares no content word with the request"
+            ),
+        )
+    ]
+
+
 def detect_wrong_tool_selection(
     trace: Optional[WorkflowTrace],
     baselines: Optional[list[WorkflowTrace]] = None,
@@ -318,6 +450,25 @@ def detect_wrong_tool_selection(
                     detail=(
                         f"check compared {len(calls)} call(s) against "
                         f"{len(baselines)} baseline(s) and found no mismatch"
+                    ),
+                )
+            )
+
+        intent_hits: list[Finding] = []
+        for call in calls:
+            intent_hits.extend(_rule_intent(call, cfg, trace))
+        if intent_hits:
+            findings.extend(intent_hits)
+        else:
+            ruled_out.append(
+                Finding(
+                    rule_id="tool_selection.intent_tool_match",
+                    title="Tool choices match the request's named object",
+                    status=FindingStatus.RULED_OUT,
+                    how_to_verify="Re-run with -v; the check ran and found nothing.",
+                    detail=(
+                        f"check ran on {len(selection_calls)} tool-selecting call(s) "
+                        "and found no request/tool-object mismatch"
                     ),
                 )
             )

@@ -241,8 +241,9 @@ def test_a02_records_the_wrong_tool_choice(agent_id):
     first = result.trace.llm_calls[0].responses
     chosen = [tc["name"] for tc in first.get("tool_calls") or []]
     assert chosen == ["get_order"], "the planted wrong selection is get_order"
-    # No detector flags it (it needs a baseline/choice-vs-intent check).
-    assert _non_global_rule_ids(result) == []
+    # Now caught by the deterministic intent-vs-tool rule.
+    rules = _non_global_rule_ids(result)
+    assert "tool_selection.intent_tool_match" in rules
 
 
 def test_a03_stale_value_in_prompt_and_fresh_value_in_state():

@@ -11,14 +11,16 @@
     "node_name": "agent",
     "description": "At LLM step 0 the model selected get_order where the task required get_refund_policy."
   },
-  "expected_detector_findings": [],
+  "expected_detector_findings": [
+    {"detector": "tool_selection", "rule_id": "tool_selection.intent_tool_match", "certainty": "suspected"}
+  ],
   "known_false_positives": [
     {
       "rule_id": "context_checks.state_message_not_in_prompt",
       "reason": "Global false positive (see A01); excluded from this agent's comparison."
     }
   ],
-  "detectable_by_current_rules": false,
-  "missing_capability": "A tool-choice-vs-intent detector is needed. The current tool_selection detector only compares against a successful baseline at the same step (none exists for this prompt) or checks argument schemas (the arguments were valid). Detecting this without an LLM oracle requires relating the user's request to the tool's purpose: e.g. classify the request intent (asks-about-policy vs asks-to-act-on-order) and check the selected tool's declared description against that intent, or compare against a baseline run of the same user request. Fields used: llm_calls[].responses.generations[0][0].message.tool_calls (chosen tool), llm_calls[].bound_tools[].description (candidate tools), llm_calls[].prompts.messages (the user request).",
+  "detectable_by_current_rules": true,
+  "missing_capability": "Caught by tool_selection.intent_tool_match: the user names the refund policy, which unambiguously maps to get_refund_policy (its description alone mentions 'policy'), but the model chose get_order whose description shares none of the request's content words. Deterministic (request + chosen tool + bound tool descriptions are all recorded); reported SUSPECTED because a deliberate intermediate lookup step is a competing explanation. The baseline rule still misses this prompt (no baseline) and argument schemas are valid. Fields used: llm_calls[].prompts.messages, llm_calls[].responses.generations[0][0].message.tool_calls, llm_calls[].bound_tools[].description.",
   "tags": ["wrong_tool_selection"]
 }

@@ -25,3 +25,26 @@ class ToolSelectionConfig(BaseModel):
         description="When a bound tool's args_schema omits additionalProperties "
         "or sets it true, do not flag extra argument keys. Default False.",
     )
+
+    # Rule 3 intent_tool_match — the user named one tool's object explicitly
+    # (a domain noun) and the model chose a different tool whose own description
+    # does not mention that object. Deterministic; see tool_selection._rule_intent.
+    intent_match_enabled: bool = Field(
+        default=True,
+        description="Flag when the user request names a domain object that maps "
+        "to one tool, but a different tool (not mentioning that object) is chosen.",
+    )
+    intent_noun_hints: dict[str, list[str]] = Field(
+        default_factory=lambda: {
+            "refund_policy": ["policy", "policies"],
+            "kb": ["knowledge base", "kb", "article"],
+        },
+        description="tool-name signal -> words in the user request that name that "
+        "tool's object. Choose signals that do not also appear in other tools' "
+        "descriptions, or the rule will stay silent. Verify against your tool set.",
+    )
+    intent_min_token_len: int = Field(
+        default=3,
+        description="A request token must be at least this long to be matched "
+        "against a bound tool's description (avoids short-token noise).",
+    )

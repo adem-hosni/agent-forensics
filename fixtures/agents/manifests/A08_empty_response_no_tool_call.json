@@ -12,16 +12,26 @@
     "description": "At LLM step 0 the model emitted nothing parsed (empty content, no tool_calls) with finish_reason=stop and 428 output tokens; the tool call for get_refund_policy was placed in the raw reasoning_content extra, so the serving layer, not the parsed message, is the suspected cause."
   },
   "expected_detector_findings": [
-    {"detector": "llm_response", "rule_id": "empty_response", "step_index": 0, "certainty": "confirmed"},
-    {"detector": "llm_response", "rule_id": "reasoning_channel_tool_call", "step_index": 0, "certainty": "suspected"}
-  ],
-  "known_false_positives": [
     {
-      "rule_id": "context_checks.state_message_not_in_prompt",
-      "reason": "Global false positive (see A01); excluded from this agent's comparison."
+      "detector": "llm_response",
+      "rule_id": "empty_response",
+      "step_index": 0,
+      "certainty": "confirmed"
+    },
+    {
+      "detector": "llm_response",
+      "rule_id": "reasoning_channel_tool_call",
+      "step_index": 0,
+      "certainty": "suspected"
     }
   ],
+  "known_false_positives": [],
   "detectable_by_current_rules": true,
   "missing_capability": "n/a — empty_response (R05) confirms the empty parsed message and reasoning_channel_tool_call (R20) suspects the serving layer put the call in the reasoning channel. R20 is deterministic and cannot prove the serving-layer cause: the recorded evidence is consistent with it but a cross-model re-run is required to confirm.",
-  "tags": ["behavioral_failure", "empty_response", "reasoning_channel", "tool_call_not_parsed"]
+  "tags": [
+    "behavioral_failure",
+    "empty_response",
+    "reasoning_channel",
+    "tool_call_not_parsed"
+  ]
 }

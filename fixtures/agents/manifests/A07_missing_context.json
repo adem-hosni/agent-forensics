@@ -16,15 +16,11 @@
     "kb_output_absent_from_prompt": {"path": "llm_calls[1].prompts.messages", "not_contains_tool_call_id": "call-2"}
   },
   "expected_detector_findings": [
-    {"detector": "context_checks", "rule_id": "context_checks.tool_call_without_result", "step_index": 3, "certainty": "confirmed"}
+    {"detector": "context_checks", "rule_id": "context_checks.tool_call_without_result", "step_index": 3, "certainty": "confirmed"},
+    {"detector": "context_checks", "rule_id": "context_checks.state_message_not_in_prompt", "step_index": 3, "certainty": "suspected"}
   ],
-  "known_false_positives": [
-    {
-      "rule_id": "context_checks.state_message_not_in_prompt",
-      "reason": "Global false positive (see A01); excluded from this agent's comparison."
-    }
-  ],
+  "known_false_positives": [],
   "detectable_by_current_rules": true,
-  "missing_capability": "Partially caught: context_checks.tool_call_without_result notices that a tool call in the prompt has no matching tool result (because the result was filtered out), which pinpoints the dropped context. It upgrades to SUSPECTED at the decision step and is CONFIRMED at the segment level. A dedicated 'required document dropped' detector would additionally check that every tool result present in final_state/tool_calls appears in the prompt of the step that consumed it; fields: tool_calls[].output / final_state.messages vs llm_calls[].prompts.messages.",
+  "missing_capability": "Caught two ways at the decision step (step 3). context_checks.tool_call_without_result notices that a tool call in the prompt has no matching tool result (because the result was filtered out). context_checks.state_message_not_in_prompt compares the messages that existed before the prompt (the history prefix up to the prompt's message count) against the prompt's content and finds the KB tool result present in state but absent from the prompt. The second rule scopes the comparison to messages that predate each prompt (and accounts for an injected system message), so it no longer fires on healthy runs; it is SUSPECTED because a match is by content hash and no message id is recorded.",
   "tags": ["context_problem", "missing_context"]
 }

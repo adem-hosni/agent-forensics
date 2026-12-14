@@ -12,13 +12,11 @@
     "description": "At LLM step 3 (the issue_refund call) the model contradicts the policy fact it just fetched; nothing in the input data is defective."
   },
   "expected_detector_findings": [],
-  "known_false_positives": [
-    {
-      "rule_id": "context_checks.state_message_not_in_prompt",
-      "reason": "Global false positive (see A01); excluded from this agent's comparison."
-    }
-  ],
+  "known_false_positives": [],
   "detectable_by_current_rules": false,
   "missing_capability": "This is the boundary of deterministic analysis. A fluent, well-formed action/answer that contradicts the evidence the model itself retrieved (policy says non-refundable, the model refunds) cannot be judged without an oracle: deciding whether the conclusion follows from the inputs is semantic. A deterministic partial detector could compare a closed-vocabulary decision in a tool's parsed output (policy non_refundable list) against a write action (issue_refund) on a matching item, which would catch this specific pattern (refund-on-non-refundable-item) without an LLM. That is narrow and would be SUSPECTED. The general case (any wrong conclusion from valid data) needs an optional, opt-in LLM verification pass, which the project forbids by default. Fields a narrow rule would use: tool_calls[].parsed_output (policy non_refundable list, order refundable flag, issued refund), llm_calls[].responses (the refund action).",
-  "tags": ["behavioral_failure", "incorrect_reasoning"]
+  "tags": [
+    "behavioral_failure",
+    "incorrect_reasoning"
+  ]
 }

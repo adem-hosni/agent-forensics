@@ -8,10 +8,23 @@
   "failure_class": "repeated_failing_tool_call",
   "ground_truth_root_cause": {
     "type": "repeated_failing_tool_call",
-    "step_indices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "step_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
     "call_count": 10,
     "tool_name": "fetch_url",
-    "tool_args": {"url": "htp:/example..com/page"},
+    "tool_args": {
+      "url": "htp:/example..com/page"
+    },
     "all_calls_failed": true,
     "identical_error": "Invalid URL: no scheme or host",
     "error_type": "ValueError",
@@ -21,18 +34,33 @@
     "description": "Every one of the 10 agent steps emitted fetch_url({\"url\": \"htp:/example..com/page\"}) with byte-identical arguments; each call failed with the identical ValueError('Invalid URL: no scheme or host'), and the agent never changed its arguments or acknowledged the error. The repeated identical failure is the signal."
   },
   "expected_detector_findings": [
-    {"detector": "llm_response", "rule_id": "repeated_tool_call", "certainty": "suspected"},
-    {"detector": "llm_response", "rule_id": "ignores_tool_error", "certainty": "suspected"},
-    {"detector": "llm_response", "rule_id": "degenerate_output", "certainty": "confirmed"},
-    {"detector": "context_checks", "rule_id": "context_checks.duplicate_segment", "certainty": "suspected"},
-    {"detector": "behavioral", "rule_id": "behavioral.final_answer_unusable", "certainty": "confirmed"}
-  ],
-  "known_false_positives": [
     {
-      "rule_id": "context_checks.state_message_not_in_prompt",
-      "reason": "Global false positive (see A01); excluded from this agent's comparison."
+      "detector": "llm_response",
+      "rule_id": "repeated_tool_call",
+      "certainty": "suspected"
+    },
+    {
+      "detector": "llm_response",
+      "rule_id": "ignores_tool_error",
+      "certainty": "suspected"
+    },
+    {
+      "detector": "llm_response",
+      "rule_id": "degenerate_output",
+      "certainty": "confirmed"
+    },
+    {
+      "detector": "context_checks",
+      "rule_id": "context_checks.duplicate_segment",
+      "certainty": "suspected"
+    },
+    {
+      "detector": "behavioral",
+      "rule_id": "behavioral.final_answer_unusable",
+      "certainty": "confirmed"
     }
   ],
+  "known_false_positives": [],
   "detectable_by_current_rules": true,
   "missing_capability": "n/a — two deterministic rules flag the run. llm_response R15 repeated_tool_call reports fetch_url called 10x with identical args (SUSPECTED). R19 ignores_tool_error reports that the assistant retried after a tool error without acknowledging it (SUSPECTED). The remaining findings are direct, data-backed consequences of the same loop: degenerate_output (CONFIRMED: consecutive identical assistant messages), context_checks.duplicate_segment (the same errored call accumulates in the growing prompt), and behavioral.final_answer_unusable (CONFIRMED: the run ended on a tool-calling message with no terminal answer). The record captures each failed call's exact input, status='failed', the error text in tool_calls[].errors[].error_message, and — via the recorder's handled-error enrichment — the model-visible ToolMessage(status='error') in tool_calls[].model_visible_output with the same text in tool_calls[].parsed_output."
 }

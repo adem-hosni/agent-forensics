@@ -12,9 +12,24 @@
     "description": "The get_order tool call (invoked during LLM step 0) returned the nested regressed shape {order:{amount:{value,currency}}} instead of the flat baseline contract. Detected by comparing the output's structural signature/fields against the learned baseline profile."
   },
   "expected_detector_findings": [
-    {"detector": "tool_drift", "rule_id": "tool_drift.missing_field", "step": "tool", "certainty": "confirmed"},
-    {"detector": "tool_drift", "rule_id": "tool_drift.new_field", "step": "tool", "certainty": "confirmed"},
-    {"detector": "tool_drift", "rule_id": "tool_drift.possible_rename", "step": "tool", "certainty": "suspected"}
+    {
+      "detector": "tool_drift",
+      "rule_id": "tool_drift.missing_field",
+      "step": "tool",
+      "certainty": "confirmed"
+    },
+    {
+      "detector": "tool_drift",
+      "rule_id": "tool_drift.new_field",
+      "step": "tool",
+      "certainty": "confirmed"
+    },
+    {
+      "detector": "tool_drift",
+      "rule_id": "tool_drift.possible_rename",
+      "step": "tool",
+      "certainty": "suspected"
+    }
   ],
   "known_false_positives": [
     {
@@ -32,13 +47,12 @@
     {
       "rule_id": "prompt_diff.segment_counts",
       "reason": "Same downstream consequence: the changed tool-result changes prompt token counts, reported by prompt_diff.segment_counts."
-    },
-    {
-      "rule_id": "context_checks.state_message_not_in_prompt",
-      "reason": "Global false positive (see A01); excluded from this agent's comparison."
     }
   ],
   "detectable_by_current_rules": true,
   "missing_capability": "n/a — caught by tool_drift (structural rules).",
-  "tags": ["silent_tool_failure", "tool_output_drift"]
+  "tags": [
+    "silent_tool_failure",
+    "tool_output_drift"
+  ]
 }

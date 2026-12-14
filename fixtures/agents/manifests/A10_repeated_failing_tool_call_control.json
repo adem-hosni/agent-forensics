@@ -16,12 +16,7 @@
     "description": "No fault planted. The bad URL fails once, but the agent changes its arguments to the corrected URL and succeeds, so a repeated-failing-call loop detector must stay silent."
   },
   "expected_detector_findings": [],
-  "known_false_positives": [
-    {
-      "rule_id": "context_checks.state_message_not_in_prompt",
-      "reason": "Global false positive (see A01); excluded from this agent's comparison."
-    }
-  ],
+  "known_false_positives": [],
   "detectable_by_current_rules": true,
   "missing_capability": "n/a — correct run (recovers from a single failure)."
 }

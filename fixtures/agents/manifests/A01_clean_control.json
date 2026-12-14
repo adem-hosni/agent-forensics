@@ -12,13 +12,8 @@
     "description": "No fault planted. There is no root cause to find."
   },
   "expected_detector_findings": [],
-  "known_false_positives": [
-    {
-      "rule_id": "context_checks.state_message_not_in_prompt",
-      "reason": "The detector compares the last prompt with the final_state; the final answer is in final_state but cannot be in the prompt that produced it, so this rule fires on every completed run. Excluded from the clean-control assertion; documented in GAP_REPORT.md."
-    }
-  ],
+  "known_false_positives": [],
   "detectable_by_current_rules": true,
-  "missing_capability": "n/a — correct run.",
+  "missing_capability": "n/a — correct run. Produces zero findings.",
   "tags": ["control", "no_fault"]
 }

@@ -16,12 +16,7 @@
     "description": "No fault planted. The three search calls use distinct queries and the tracked state changes between them, so a repeated-tool-call loop detector must stay silent."
   },
   "expected_detector_findings": [],
-  "known_false_positives": [
-    {
-      "rule_id": "context_checks.state_message_not_in_prompt",
-      "reason": "Global false positive (see A01); excluded from this agent's comparison."
-    }
-  ],
+  "known_false_positives": [],
   "detectable_by_current_rules": true,
   "missing_capability": "n/a — correct run."
 }

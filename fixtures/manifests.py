@@ -9,10 +9,13 @@ from typing import Optional
 
 MANIFEST_DIR = Path(__file__).resolve().parent / "agents" / "manifests"
 
-# Findings every agent shares because of one detector rule that mis-compares the
-# last prompt against final_state. Documented in GAP_REPORT.md; excluded from the
-# per-agent "unexpected extra" comparison.
-GLOBAL_FALSE_POSITIVES = {"context_checks.state_message_not_in_prompt"}
+# Findings every agent shares because of a rule that mis-compares against
+# final_state. This set is now empty: the former global false positive
+# (``context_checks.state_message_not_in_prompt``) was fixed to compare only the
+# messages that predate each prompt, so it stays silent on healthy runs and fires
+# only when a real message was dropped. Per-agent ``known_false_positives`` still
+# apply on top of this set.
+GLOBAL_FALSE_POSITIVES: set[str] = set()
 
 
 def manifest_path(agent_id: str) -> Path:

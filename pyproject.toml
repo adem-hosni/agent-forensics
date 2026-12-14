@@ -18,6 +18,26 @@ test = [
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
 ]
+dev = [
+    "ruff>=0.17.0",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+# Generated demo artifacts and caches are not linted.
+exclude = [".venv", "__pycache__", "trace_*.json"]
+
+[tool.ruff.lint]
+# Correctness-focused: undefined names, unused imports/variables, real bugs.
+# Style-only rules (line length, import ordering, pyupgrade) are intentionally
+# left off so the gate catches defects without churning the existing codebase.
+select = ["E9", "F"]
+ignore = ["F401"]  # re-exported names / fixtures keep imports without callers
+
+[tool.ruff.lint.per-file-ignores]
+# Byte-compact intentional unused names in fixtures/conftest are allowed.
+"conftest.py" = ["F401"]

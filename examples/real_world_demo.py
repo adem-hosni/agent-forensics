@@ -172,7 +172,7 @@ async def main() -> None:
         baseline_ids.append(str(trace.run_id))
     print(f"  saved {len(baseline_ids)} baseline runs")
     print(f"  store:  {db_path}")
-    print(f"  all runs successful, all tools returning correct types")
+    print("  all runs successful, all tools returning correct types")
 
     # ─── Phase 2 ────────────────────────────────────────────────
     _banner("Phase 2 — The regression ships.")

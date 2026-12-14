@@ -207,7 +207,7 @@ def _rule_claim_after_failed_tool(
                         ),
                         Evidence(
                             step_id=_sid(bad),
-                            field_path=f"tool_calls[].raw_tool_output",
+                            field_path="tool_calls[].raw_tool_output",
                             excerpt=bad.raw_tool_output,
                             locator=(
                                 f"tool {bad.tool_name!r} status={bad.status!r}"

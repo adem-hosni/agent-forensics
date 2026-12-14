@@ -473,13 +473,13 @@ class SqlAlchemyStore:
                 )
             )
 
-        for i, event in enumerate(trace.raw_events):
+        for i, raw_event in enumerate(trace.raw_events):
             run_row.raw_events.append(
                 RawEvent(
                     workflow_run_id=trace.run_id,
                     ordinal=i,
-                    event_type=(event or {}).get("event"),
-                    payload=as_json_native(event or {}),
+                    event_type=(raw_event or {}).get("event"),
+                    payload=as_json_native(raw_event or {}),
                 )
             )
 

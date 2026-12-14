@@ -103,10 +103,6 @@ def compare(manifest: dict, result) -> Comparison:
 
     # Verify step_index for every expected finding that has one.
     steps_ok = True
-    observed = {
-        _step_index_for(f, llm_order): f
-        for f in hard
-    }
     # Build a set of observed (rule_id, step_index) pairs.
     observed_pairs = {
         (f.rule_id, _step_index_for(f, llm_order)) for f in hard

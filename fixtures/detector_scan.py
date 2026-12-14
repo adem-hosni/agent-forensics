@@ -24,7 +24,6 @@ from agent_forensics.analysis import (
 from agent_forensics.analysis.protocol import run_detector
 from agent_forensics.analysis.tool_profiles import learn_tool_profiles
 from agent_forensics.events import WorkflowTrace
-from agent_forensics.storage.ids import compute_graph_id
 
 # Detectors that need baselines to say anything; none of the fixture agents
 # supply baselines, so these are reported as "no baseline" rather than "clean".
@@ -40,7 +39,6 @@ def detector_plan(
     baselines = list(baselines or [])
     baseline_one = baselines[0] if baselines else None
     profiles = learn_tool_profiles(baselines) if baselines else {}
-    graph_id = compute_graph_id(trace.graph_topology)
     return {
         "llm_response": ((), {"store": store, "config": AnomalyConfig()}),
         "config_diff": ((baselines,), {"store": store, "config": ConfigDiffConfig()}),

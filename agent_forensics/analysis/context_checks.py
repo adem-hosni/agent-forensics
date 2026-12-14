@@ -169,12 +169,6 @@ def _rule_truncation_or_dropped(
         )
 
     # (c) Orphan tool results / unmatched tool calls
-    declared: set[str] = set()
-    for s in segments:
-        if s.role == "assistant":
-            # tool_call_ids are not exposed on the segment; read from raw message
-            pass  # handled below from prompts
-
     prompts_msgs = (
         (call.prompts or {}).get("messages") if isinstance(call.prompts, dict) else []
     )
@@ -778,7 +772,7 @@ def _rule_ungrounded_argument(
                     title=f"Tool {tc.tool_name!r} argument value not seen in prior context",
                     status=FindingStatus.CONFIRMED,
                     step_ids=[step_id, str(tc.run_id)],
-                    field_paths=[f"tool_calls[].input"],
+                    field_paths=["tool_calls[].input"],
                     evidence=[
                         Evidence(
                             step_id=str(tc.run_id),

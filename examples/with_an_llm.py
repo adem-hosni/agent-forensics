@@ -118,15 +118,15 @@ async def main() -> None:
             print(f"       ERROR         : {node.error}")
 
     # ── Tool calls ─────────────────────────────────────────────────
-    for tool in trace.tool_calls:
-        print(f"\n[TOOL] {tool.tool_name}")
-        print(f"       tool_call_id  : {tool.tool_call_id}")
-        print(f"       run_id        : {tool.run_id}")
-        print(f"       parent_run_id : {tool.parent_run_id}")
-        print(f"       input         : {tool.input}")
-        print(f"       output        : {tool.output}")
-        print(f"       tool_metadata : {json.dumps(tool.tool_metadata, default=str)}")
-        print(f"       duration      : {tool.start_time} → {tool.end_time}")
+    for tc in trace.tool_calls:
+        print(f"\n[TOOL] {tc.tool_name}")
+        print(f"       tool_call_id  : {tc.tool_call_id}")
+        print(f"       run_id        : {tc.run_id}")
+        print(f"       parent_run_id : {tc.parent_run_id}")
+        print(f"       input         : {tc.input}")
+        print(f"       output        : {tc.output}")
+        print(f"       tool_metadata : {json.dumps(tc.tool_metadata, default=str)}")
+        print(f"       duration      : {tc.start_time} → {tc.end_time}")
 
     # ── LLM calls ──────────────────────────────────────────────────
     for llm in trace.llm_calls:

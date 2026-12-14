@@ -204,7 +204,6 @@ def _check_prompt_no_unmatched_tool_call(exp, case, response):
 
 def _check_prompt_no_duplicate_segments(exp, case, response):
     from ..analysis.segments import segment_call as _seg
-    from ..analysis.context_config import PromptDiffConfig
 
     cfg = PromptDiffConfig()
     call = _synthesize_trace(case, response).llm_calls[0]

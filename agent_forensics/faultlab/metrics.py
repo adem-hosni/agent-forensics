@@ -62,7 +62,6 @@ def compute(results: list[dict], baseline_fpr: int = 20) -> dict:
     for fid, rows in sorted(by_fault.items()):
         n = len(rows)
         detected = sum(1 for r in rows if _matches_expected(r))
-        correct_anchor = sum(1 for r in rows if r.get("detected_rule") is not None)
         top1 = sum(
             1
             for r in rows

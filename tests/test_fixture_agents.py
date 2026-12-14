@@ -26,6 +26,8 @@ HARD = (FindingStatus.CONFIRMED, FindingStatus.SUSPECTED)
 
 A09_LOOP = "A09_repeated_tool_call_loop"
 A09_CONTROL = "A09_repeated_tool_call_loop_control"
+A10_LOOP = "A10_repeated_failing_tool_call"
+A10_CONTROL = "A10_repeated_failing_tool_call_control"
 
 # Cache one recording per agent per session (recording is ~0.1s but repeated
 # across many tests otherwise).
@@ -353,6 +355,71 @@ def test_a09_control_manifest_matches():
     """The control's recorded findings agree with its manifest (expected none)."""
     result = _record(A09_CONTROL)
     manifest = load_manifest(A09_CONTROL)
+    assert manifest["expected_failure"] == "none"
+    cmp = compare(manifest, result)
+    assert cmp.status == "match", (
+        f"{cmp.status} missing={cmp.missing} extra={cmp.extra}"
+    )
+
+
+# --------------------------------------------------------------------- A10 failing-call loop / recovery control
+
+
+def _tool_error_text(call) -> list[str]:
+    return [e.error_message for e in call.errors]
+
+
+def test_a10_loop_has_ten_identical_failing_calls():
+    """A10 loop: 10 identical (name, args) calls, every one failing identically."""
+    result = _record(A10_LOOP)
+    assert result.trace.completed and not result.trace.failed
+
+    calls = result.trace.tool_calls
+    assert len(calls) == 10, f"expected 10 tool calls, got {len(calls)}"
+    # Every call is fetch_url with byte-identical arguments.
+    assert {c.tool_name for c in calls} == {"fetch_url"}
+    args = [json.dumps(c.input, sort_keys=True) for c in calls]
+    assert len(set(args)) == 1, f"expected identical args, got {set(args)}"
+    assert json.loads(args[0]) == {"url": "htp:/example..com/page"}
+    # No call succeeds; every call failed with the identical error text.
+    assert all(c.status == "failed" for c in calls), "every call must fail"
+    errors = [tuple(_tool_error_text(c)) for c in calls]
+    assert len(set(errors)) == 1, f"expected identical errors, got {set(errors)}"
+    assert errors[0] == ("Invalid URL: no scheme or host",)
+    # The run terminated via the step cap, not a recursion error.
+    assert result.trace.final_state["status"] == "gave_up"
+
+    # The repeated failing call is flagged (R15), as SUSPECTED.
+    repeated = [f for f in result.findings if f.rule_id == "repeated_tool_call"]
+    assert repeated, f"repeated_tool_call must fire; have {_non_global_rule_ids(result)}"
+    assert repeated[0].status == FindingStatus.SUSPECTED
+
+
+def test_a10_control_recovers_from_a_single_failure():
+    """A10 control: 2 calls, different args, first errors, second succeeds."""
+    result = _record(A10_CONTROL)
+    assert result.trace.completed and not result.trace.failed
+
+    calls = result.trace.tool_calls
+    assert len(calls) == 2, f"expected 2 tool calls, got {len(calls)}"
+    assert {c.tool_name for c in calls} == {"fetch_url"}
+    args = [json.dumps(c.input, sort_keys=True) for c in calls]
+    assert len(set(args)) == 2, f"expected distinct args, got {args}"
+
+    first, second = calls
+    assert first.status == "failed"
+    assert _tool_error_text(first) == ["Invalid URL: no scheme or host"]
+    assert second.status == "success"
+    assert json.loads(args[1]) == {"url": "https://example.com/page"}
+
+    # A single failure followed by a changed, successful retry is not a loop.
+    assert "repeated_tool_call" not in _non_global_rule_ids(result)
+
+
+def test_a10_control_manifest_matches():
+    """The control's recorded findings agree with its manifest (expected none)."""
+    result = _record(A10_CONTROL)
+    manifest = load_manifest(A10_CONTROL)
     assert manifest["expected_failure"] == "none"
     cmp = compare(manifest, result)
     assert cmp.status == "match", (

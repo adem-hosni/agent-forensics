@@ -101,3 +101,17 @@ class ContextChecksConfig(BaseModel):
         description="A finding whose segment is within this many LLM calls of the "
         "decision step is eligible for SUSPECTED escalation.",
     )
+    # Rule context_checks.state_prompt_divergence — compare a key: value pair in
+    # the assembled prompt against the newest value of the same key in recorded
+    # state. Only enabled when state_history/final_state are recorded.
+    state_divergence_enabled: bool = Field(
+        default=True,
+        description="Compare policy-like 'key: value' pairs in the decision "
+        "prompt against the newest value for the same key in state_history / "
+        "final_state; a disagreement with no supersession marker is stale context.",
+    )
+    state_divergence_min_value_len: int = Field(
+        default=1,
+        description="Ignore prompt values shorter than this (avoids empty/boolean "
+        "noise). Default 1 keeps single-digit numerics like '0.5'.",
+    )

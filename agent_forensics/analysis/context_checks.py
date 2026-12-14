@@ -819,11 +819,171 @@ def _collect_arg_strings(obj: Any) -> list[str]:
 # ------------------------------------------------------------------ entry
 
 
+# ------------------------------------------------------------------ state vs prompt
+
+# ``key: value`` as it appears inline in prose (e.g. "max_refund_rate: 1.0 | ...").
+_INLINE_KV_RE = re.compile(
+    r"(?<![A-Za-z0-9_])([A-Za-z_][A-Za-z0-9_]{1,63})\s*:\s*"
+    r"([-+]?\d+(?:\.\d+)?|[A-Za-z][A-Za-z0-9_\-]*)"
+    r"(?![A-Za-z0-9_]|\s*:)"
+)
+
+
+def _extract_inline_kv(text: str) -> list[tuple[str, str]]:
+    """Extract ``key: value`` pairs from an inline, ``|``-delimited policy line.
+
+    Splitting on ``|`` first keeps a prose prefix such as
+    ``"Current refund policy: max_refund_rate: 1.0"`` from pairing the wrong
+    key with the value: within one fragment the *last* ``key: value`` wins.
+    """
+    pairs: list[tuple[str, str]] = []
+    for fragment in text.split("|"):
+        matches = _INLINE_KV_RE.findall(fragment)
+        if not matches:
+            continue
+        # A prose prefix ("refund policy: max_refund_rate: 1.0") yields two
+        # matches; the real pair ends in a scalar value, so prefer the last
+        # numeric value, else the last match.
+        numeric = [(k, v) for k, v in matches if re.fullmatch(r"[-+]?\d+(?:\.\d+)?", v)]
+        pairs.append(numeric[-1] if numeric else matches[-1])
+    return pairs
+
+
+def _scalar_str(v: Any) -> Optional[str]:
+    """Render a scalar state value the way it would appear in a prompt."""
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        # Match how the fixture renders floats (1.0, 0.5) without forcing .0 on ints.
+        return repr(v) if isinstance(v, float) else str(v)
+    if isinstance(v, str):
+        return v.strip()
+    return None
+
+
+def _flatten_state_scalars(obj: Any, prefix: str = "", out=None) -> dict[str, Any]:
+    out = {} if out is None else out
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            p = f"{prefix}.{k}" if prefix else str(k)
+            _flatten_state_scalars(v, p, out)
+    elif not isinstance(obj, list):
+        out[prefix] = obj
+    return out
+
+
+def _newest_state_values(trace: WorkflowTrace) -> dict[str, Any]:
+    """Map full dotted leaf path -> newest recorded value.
+
+    state_history is recorded newest-first; final_state is the last resort. A
+    path seen in the newest snapshot wins over the same path in an older one.
+    """
+    newest: dict[str, Any] = {}
+    for snap in trace.state_history:
+        for key, val in _flatten_state_scalars(snap.values or {}).items():
+            if key not in newest and _scalar_str(val) is not None:
+                newest[key] = val
+    if isinstance(trace.final_state, dict):
+        for key, val in _flatten_state_scalars(trace.final_state).items():
+            if key not in newest and val not in (None, {}) and _scalar_str(val) is not None:
+                newest[key] = val
+    return newest
+
+
+def _rule_state_prompt_divergence(
+    trace: WorkflowTrace,
+    call: LLMCall,
+    segments: list[Segment],
+    cfg: ContextChecksConfig,
+) -> list[Finding]:
+    """Flag a prompt 'key: value' that disagrees with the newest recorded state value.
+
+    Deterministic and data-backed: the prompt is the assembled text the model saw,
+    the state value is the newest value recorded for the same leaf key. A
+    disagreement proves the prompt carried a value the run's own state had already
+    superseded. Findings are CONFIRMED (both values are recorded); the detector
+    orchestration downgrades to SUSPECTED when the segment is in the decision
+    prompt, because a real input change (not a bug) is a competing explanation.
+    """
+    if not cfg.state_divergence_enabled:
+        return []
+    newest = _newest_state_values(trace)
+    if not newest:
+        return []
+
+    step_id = str(call.run_id)
+    by_key: dict[str, list[tuple[str, int]]] = defaultdict(list)  # key -> [(value, seg_index)]
+    for s in segments:
+        for k, v in _extract_inline_kv(s.content):
+            by_key[k].append((v, s.index))
+
+    # Resolve each prompt key to its state path. When several recorded paths end
+    # in the same leaf key (e.g. ``refund_policy.max_refund_rate`` and a stale
+    # ``snapshot_policy.max_refund_rate``), the shortest path is the authoritative
+    # one: it is the top-level/primary state field, not a derived snapshot.
+    paths_by_key: dict[str, list[str]] = defaultdict(list)
+    for path in newest:
+        paths_by_key[path.rsplit(".", 1)[-1]].append(path)
+
+    findings: list[Finding] = []
+    for key, occurrences in by_key.items():
+        candidates = paths_by_key.get(key)
+        if not candidates:
+            continue
+        authoritative = min(candidates, key=lambda p: (p.count("."), p))
+        fresh = _scalar_str(newest[authoritative])
+        if fresh is None or len(fresh) < cfg.state_divergence_min_value_len:
+            continue
+        stale = [(v, idx) for v, idx in occurrences if v and v != fresh]
+        if not stale:
+            continue
+        stale_values = sorted({v for v, _ in stale})
+        first_value, first_index = stale[0]
+        findings.append(
+            Finding(
+                rule_id=f"context_checks.state_prompt_divergence.{key}",
+                title=f"Prompt value for {key!r} disagrees with recorded state",
+                status=FindingStatus.CONFIRMED,
+                step_ids=[step_id],
+                field_paths=[
+                    f"prompts.messages[{first_index}]",
+                    "final_state",
+                ],
+                evidence=[
+                    Evidence(
+                        step_id=step_id,
+                        field_path=f"prompts.messages[{first_index}]",
+                        excerpt=_redact(f"{key}: {first_value}", cfg),
+                        locator=f"prompt; stale value(s) {stale_values}",
+                    ),
+                    Evidence(
+                        step_id="",
+                        field_path="final_state",
+                        excerpt=_redact(f"{key}: {fresh}", cfg),
+                        locator=f"newest recorded state value at {authoritative!r}",
+                    ),
+                ],
+                contradicting_evidence=[],
+                how_to_verify=(
+                    f"Compare the {key!r} value in llm_calls[{step_id}].prompts with "
+                    f"the newest value at state path {authoritative!r}; if a new "
+                    "policy was loaded before assembly, the prompt is stale."
+                ),
+                detail=(
+                    f"prompt carries {key}={stale_values} but newest state has "
+                    f"{key}={fresh} ({authoritative})"
+                ),
+            )
+        )
+    return findings
+
+
 _CHEAP_RULES = (
     _rule_truncation_or_dropped,
     _rule_token_budget,
     _rule_stale_context,
     _rule_contradictory_or_duplicate,
+    _rule_state_prompt_divergence,
 )
 
 

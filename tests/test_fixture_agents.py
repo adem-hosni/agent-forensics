@@ -260,8 +260,9 @@ def test_a03_stale_value_in_prompt_and_fresh_value_in_state():
         s.values.get("refund_policy", {}).get("max_refund_rate") == 0.5
         for s in result.trace.state_history
     )
-    # No current detector catches it.
-    assert _non_global_rule_ids(result) == []
+    # Now caught: the prompt-vs-state divergence rule flags the stale value.
+    rules = _non_global_rule_ids(result)
+    assert "context_checks.state_prompt_divergence.max_refund_rate" in rules
 
 
 def test_a06_valid_data_no_defect_recorded():

@@ -15,14 +15,16 @@
     "stale_value_in_prompt": {"path": "llm_calls[0].prompts.messages[0].content", "contains": "max_refund_rate: 1.0"},
     "fresh_value_in_state": {"state_path": "refund_policy.max_refund_rate", "equals": 0.5}
   },
-  "expected_detector_findings": [],
+  "expected_detector_findings": [
+    {"detector": "context_checks", "rule_id": "context_checks.state_prompt_divergence.max_refund_rate", "certainty": "suspected"}
+  ],
   "known_false_positives": [
     {
       "rule_id": "context_checks.state_message_not_in_prompt",
       "reason": "Global false positive (see A01); excluded from this agent's comparison."
     }
   ],
-  "detectable_by_current_rules": false,
-  "missing_capability": "A state-vs-prompt consistency detector is needed. context_checks.stale_timestamp and retrieval_staleness are UNRESOLVED (no per-fact timestamps/retrieval metadata), and the superseded_value heuristic only looks for duplicate 'key: value' lines inside one prompt, not against state. The information exists deterministically: the assembled prompt holds one value while a later state snapshot holds another. The detector should, at the decision step, extract policy-like key:value pairs from llm_calls[].prompts.messages and compare each against the latest state value in state_history[].values / final_state; a value in the prompt that disagrees with the newest state value and has no supersession marker is a stale-context finding. Fields used: llm_calls[].prompts.messages, state_history[].values, final_state.",
+  "detectable_by_current_rules": true,
+  "missing_capability": "Caught by context_checks.state_prompt_divergence: the decision prompt's 'max_refund_rate: 1.0' disagrees with the newest recorded state value (refund_policy.max_refund_rate = 0.5). The rule is deterministic (both values are recorded) and is reported SUSPECTED because a legitimate mid-run policy change, rather than a stale snapshot, is a competing explanation. Fields used: llm_calls[].prompts.messages, state_history[].values, final_state.",
   "tags": ["context_problem", "stale_context"]
 }

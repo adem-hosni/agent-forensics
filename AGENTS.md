@@ -191,12 +191,12 @@ examples/                 # capture demos (simple, LLM, mock LLM, end-to-end)
 fixtures/                 # deliberately-broken agents + detector gap analysis
 ├── domain/               # shared order/customer/refund/KB tools + data.json
 ├── fake_model.py         # scriptable ScriptedChatModel (truncation, invalid args)
-├── determinism.py        # normalize UUIDs/timestamps/addresses for golden compare
+├── determinism.py        # normalize UUIDs/timestamps/addresses/tracebacks for golden compare
 ├── detector_scan.py      # run all detectors on a trace (mirrors report engine)
 ├── harness.py            # run_agent / freeze_all (record + persist + scan)
 ├── manifests.py          # load manifests, manifest-vs-actual comparison
 ├── recordings/           # golden normalised runs per agent (run.json)
-└── agents/               # A01..A09 modules, registry.py, __main__.py CLI, manifests/
+└── agents/               # A01..A10 modules, registry.py, __main__.py CLI, manifests/
 tests/                    # pytest suite for storage, detectors, report, cases, faultlab
                           #   test_fixture_agents.py: golden/determinism/coverage
 GAP_REPORT.md             # what the detector finds vs misses in the fixture agents

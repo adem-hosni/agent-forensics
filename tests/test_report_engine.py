@@ -571,3 +571,22 @@ def test_suppressed_rule_dropped_from_report(store, monkeypatch):
     )
     report = build_report(fail.run_id, store, baseline=[], config=cfg)
     assert report.confirmed_findings == []
+
+def _record_a08_report():
+    from fixtures.harness import run_agent
+
+    store = SqlAlchemyStore("sqlite://")
+    result = run_agent("A08_empty_response_no_tool_call")
+    store.save_trace(result.trace)
+    return build_report(result.trace.run_id, store, baseline=[])
+
+
+def test_r20_surfaces_as_llm_response_anomaly_in_report():
+    """End-to-end: the A08 run yields one llm_response_anomaly hypothesis that
+    links R05 (empty_response) and R20 (reasoning_channel_tool_call)."""
+    report = _record_a08_report()
+    llm = [h for h in report.hypotheses if h.category == "llm_response_anomaly"]
+    assert len(llm) == 1
+    rules = {f.rule_id for f in llm[0].linked_findings}
+    assert "empty_response" in rules
+    assert "reasoning_channel_tool_call" in rules

@@ -106,6 +106,25 @@ def test_r20_no_finding_when_parsed_tool_call_present():
     ) == []
 
 
+def test_r20_no_finding_when_reasoning_names_other_tool_and_call_is_parsed():
+    # A well-behaved reasoning model: it reasons "to=functions.get_order ..."
+    # but the actual parsed call is the (different) required tool.
+    call = _call(
+        additional_kwargs={"reasoning_content": 'to=functions.get_order {"order_id": "O-1"}'},
+        tool_calls=[{"name": "get_refund_policy", "args": {}, "id": "c1"}],
+    )
+    assert _by(
+        detect_llm_response_anomalies(_trace(call)), "reasoning_channel_tool_call"
+    ) == []
+
+
+def test_r20_no_finding_when_reasoning_has_no_call_shape():
+    call = _call(additional_kwargs={"reasoning_content": "The user wants the policy."})
+    assert _by(
+        detect_llm_response_anomalies(_trace(call)), "reasoning_channel_tool_call"
+    ) == []
+
+
 def test_r20_no_finding_without_reasoning_extra():
     call = _call(content="Refunds are capped at the order total.")
     assert _by(

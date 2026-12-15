@@ -27,6 +27,7 @@ missing data is reported as `UNRESOLVED` rather than guessed at.
 - [Features](#features)
 - [Install](#install)
 - [Quickstart](#quickstart)
+- [Canonical trace format and the `agent-forensics` CLI](#canonical-trace-format-and-the-agent-forensics-cli)
 - [CLI reference](#cli-reference)
 - [Detectors](#detectors)
 - [The report](#the-report)
@@ -105,7 +106,8 @@ python -m venv .venv
 pip install -e ".[test]"
 ```
 
-Dependencies: `langgraph`, `langchain-core`, `sqlalchemy`, `pydantic`, `anyio`.
+Dependencies: `langgraph`, `langchain-core`, `sqlalchemy`, `pydantic`, `anyio`,
+`jsonschema` (tool-argument schema validation in the canonical detectors).
 
 ## Quickstart
 
@@ -169,6 +171,122 @@ python examples/warehouse_restock_agent.py
 
 It records healthy baselines, injects a silent tool-drift regression, builds a
 ranked report, and freezes the failure into a replayable regression case.
+
+## Canonical trace format and the `agent-forensics` CLI
+
+A second, framework-neutral analysis path lives in `agent_forensics/canonical`.
+It reads a versioned **canonical trace** (`trace_schema_version: "1"`), never a
+LangGraph type, and runs deterministic detectors that need no LLM call and no
+network. This is the path the console script `agent-forensics` drives.
+
+```
+trace.json  (recorder export, OTel, or OpenInference)
+     │
+     ▼
+agent-forensics analyze <file|dir> --format text|json|md [--redact]
+     │
+     ▼
+root-cause hypotheses + confirmed / suspected / unresolved buckets
+```
+
+### Install
+
+```bash
+pip install -e ".[test]"            # also installs the `agent-forensics` script
+# or run it without installing:
+python -m agent_forensics.canonical --help
+```
+
+### Record and analyse
+
+The recorder already writes a `WorkflowTrace` dict. The exporter turns it into a
+canonical trace without touching the recorder:
+
+```python
+import json
+from agent_forensics.canonical.recorder_export import export_recorder_trace
+from agent_forensics.canonical.report import analyze_trace, render_markdown
+
+trace = export_recorder_trace(json.load(open("run.json")))   # raw or normalised dict
+report = analyze_trace(trace)
+open("trace.json", "w").write(trace.canonical_json())
+print(render_markdown(report))
+```
+
+`analyze` also accepts a raw recorder `run.json` directly and exports it on the
+fly.
+
+### Analyse, import, validate, redact
+
+```bash
+agent-forensics validate trace.json
+agent-forensics analyze trace.json --format md
+agent-forensics analyze fixtures/canonical -o report.json --format json     # whole directory
+agent-forensics analyze trace.json --baseline baselines/ --loop-threshold 4
+agent-forensics analyze trace.json --format md --redact                     # secrets -> <EMAIL_1>, ...
+agent-forensics import otel spans.json -o trace.json
+agent-forensics import openinference spans.json -o trace.json
+```
+
+Exit codes: `0` analysed, `1` invalid trace or (with `--strict`) any finding,
+`2` usage error. Output is deterministic: the same input prints byte-identical
+text, findings carry no timestamps and no random ids.
+
+### Example report (a truncated refund tool call)
+
+```
+run trace-502137fb
+findings: 2 total, 2 confirmed, 0 suspected, 0 unresolved
+
+ROOT CAUSES
+  1. [confirmed] Invalid tool arguments (unparsable_json)  (severity high, id invalid_tool_args:060c15cb1a)
+     LLM step call-1 emitted tool call 'issue_refund' whose raw arguments are not valid JSON.
+     + call-1 llm_call.parsed_output.tool_calls[0]: {"name": "issue_refund", "parse_error": "invalid JSON: Expecting ',' delimiter", "raw_arguments": "{\"order_id\": \"O-9001\", \"amount\": 12"}
+
+CONFIRMED
+  - truncation:0d3eb52607 [confirmed] Model output truncated
+  - invalid_tool_args:060c15cb1a [confirmed] Invalid tool arguments (unparsable_json)
+
+SUSPECTED
+  none
+
+UNRESOLVED
+  none
+
+CAPTURE QUALITY
+  steps: raw=11
+```
+
+### Detectors
+
+| Failure type | Fires when |
+| --- | --- |
+| `empty_response` | no text and no tool calls; subtypes `blocked`, `refused`, `silent_empty` |
+| `truncation` | finish reason in the truncated class, unparsable tool arguments, an open tool block at stream end, or a truncated tool call that still ran |
+| `invalid_tool_args` | unparsable JSON, schema violation (`request.tools` via `jsonschema`), unregistered tool, Gemini `MALFORMED_FUNCTION_CALL`, missing `call_id` |
+| `loop` | N same-tool calls (default 3) with identical/near-identical arguments and no progress, or a recursion-limit error |
+| `tool_output_drift` | a tool output changes key set or types vs the run's (or `--baseline`'s) first successful output |
+| `empty_tool_output` | a tool returned `[]`, `{}`, `""` or `null` and the model continued without an error or retry |
+| `premature_termination` | the run ends on an empty/truncated/filtered model step with no final text |
+
+Status rules live in one function (`canonical/findings.py:derive_status`):
+`confirmed` needs evidence from a `raw` step and no contradicting evidence;
+`parsed_only`/`partial` data, contradicting evidence, or a heuristic rule gives
+`suspected`; missing data gives `unresolved` plus the exact `missing_data`
+fields. Provider finish-reason values are read raw and classified through the
+data file `canonical/provider_data.py` (every entry is marked `verified: false`).
+
+### Evaluation
+
+```bash
+python -m scripts.eval_fixtures        # per-failure-type precision/recall table
+python -m scripts.eval_fixtures --update
+```
+
+The suite lives in `fixtures/canonical/` (`trace.json` + `expected.json` per
+case, plus exported recorder goldens) and `fixtures/canonical/importers/`.
+`tests/canonical/` fails if any healthy fixture produces a finding or if recall
+drops below `scripts/baseline.json`.
 
 ## CLI reference
 

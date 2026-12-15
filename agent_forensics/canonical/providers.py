@@ -79,7 +79,9 @@ def classify_finish(
     """
     data = PROVIDER_DATA.get(provider)
     if data is None:
-        return "unknown"
+        # Unknown provider label: only a value that every table agrees on is
+        # usable; anything else stays unknown (an unresolved note, not a finding).
+        return _cross_provider_class(raw) if raw else "unknown"
     if raw is None:
         if block_reason:
             return data["no_candidates_classes"].get(block_reason, "unknown")
@@ -95,6 +97,30 @@ def classify_finish(
     if block_reason:
         return data["no_candidates_classes"].get(block_reason, "unknown")
     return table.get("_default", "unknown")
+
+
+def normalize(provider: Optional[str], raw: Optional[str]) -> tuple[Optional[str], bool]:
+    """Legacy alias: ``(canonical, recognized)`` using the class table.
+
+    Kept for callers written against ``analysis.finish_reasons.normalize``; the
+    canonical detectors use :func:`classify_finish` directly.
+    """
+    if not raw:
+        return None, False
+    cls = classify_finish(provider or "other", raw)
+    if cls == "unknown":
+        return None, False
+    return cls, True
+
+
+def _cross_provider_class(raw: str) -> str:
+    hits = {
+        classify_finish(provider, raw)
+        for provider in PROVIDER_DATA
+        if raw in PROVIDER_DATA[provider]["raw_chat"]
+    }
+    hits.discard("unknown")
+    return hits.pop() if len(hits) == 1 else "unknown"
 
 
 def is_truncated(provider: str, raw: Optional[str]) -> bool:

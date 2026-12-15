@@ -97,6 +97,13 @@ Rules:
   `key: value` in the prompt that disagrees with the newest recorded state value
   (`state_history` / `final_state`; shortest state path wins) — SUSPECTED at the
   decision prompt. Gated by `ContextChecksConfig.state_divergence_enabled`.
+- Canonical path (`agent_forensics/canonical`, console script `agent-forensics`):
+  versioned trace schema (`trace_schema_version: "1"`), recorder exporter, OTel
+  GenAI / OpenInference importers, seven deterministic detectors, one shared
+  status function, causal-chain linking, text/md/json reports, `--redact`.
+  Tests: `tests/canonical` (174). Fixtures: `fixtures/canonical` (regenerate
+  with `python -m fixtures.canonical.generate`); gate:
+  `python -m scripts.eval_fixtures` (0 findings on healthy runs).
 - Next: broaden class-1/class-5 coverage beyond the bounded final-answer checks
   (detecting a fluent but wrong answer needs an oracle, i.e. an opt-in LLM
   call; see `docs/eval-report.md`).
@@ -166,6 +173,19 @@ agent_forensics/          # importable package
 │   ├── render.py         # markdown / JSON rendering
 │   ├── config.py         # ReportConfig
 │   └── cli.py            # report subcommand
+├── canonical/            # framework-neutral canonical-trace analysis path
+│   ├── schema.py         # v1 trace models + validate_trace (path-based errors)
+│   ├── recorder_export.py# WorkflowTrace / dict -> canonical trace
+│   ├── findings.py       # Finding/Candidate, derive_status, causal chains, ranking
+│   ├── detectors.py      # empty_response, truncation, invalid_tool_args, loop,
+│   │                     #   tool_output_drift, empty_tool_output, premature_termination
+│   ├── provider_data.py  # raw finish-reason values per provider (unverified data)
+│   ├── providers.py      # classify_finish, provider_from_model/record
+│   ├── report.py         # analyze_trace + text/markdown render
+│   ├── redaction.py      # --redact placeholders
+│   ├── config.py         # DetectorConfig (loop threshold), RedactionConfig
+│   ├── __main__.py       # agent-forensics CLI: analyze / import / validate
+│   └── importers/        # otel_genai.py, openinference.py
 ├── cases/                # replayable regression cases
 │   ├── exporter.py       # export_case
 │   ├── harness.py        # decision/full-run case execution
@@ -198,6 +218,11 @@ fixtures/                 # deliberately-broken agents + detector gap analysis
 ├── recordings/           # golden normalised runs per agent (run.json)
 └── agents/               # A01..A10 modules, registry.py, __main__.py CLI, manifests/
 tests/                    # pytest suite for storage, detectors, report, cases, faultlab
+                          #   tests/canonical/: schema, findings, detectors, importers,
+                          #   CLI/redaction, eval baseline
+fixtures/canonical/       # canonical trace.json + expected.json per case, importers/,
+                          #   recordings/ (exported recorder goldens); builder.py, generate.py
+scripts/                  # eval_fixtures.py + baseline.json (recall/healthy gate)
                           #   test_fixture_agents.py: golden/determinism/coverage
 GAP_REPORT.md             # what the detector finds vs misses in the fixture agents
 docs/architecture.md      # detailed module/flow reference

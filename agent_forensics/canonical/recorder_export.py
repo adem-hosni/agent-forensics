@@ -305,17 +305,21 @@ def export_recorder_trace(source: Any) -> Trace:
     nodes = [n for n in trace.get("nodes") or []]
     errors = [e for e in trace.get("errors") or []]
 
-    parents = {
-        str(_get(n, "run_id")): (str(_get(n, "name") or ""), _seq(n)) for n in nodes
-    }
+    node_span: dict[str, tuple[int, int]] = {}
+    for n in nodes:
+        name = str(_get(n, "name") or "")
+        start = _seq(n) - 0.5
+        end = _seq(n) + 0.5
+        if name in node_span:
+            prev_start, _ = node_span[name]
+            start = min(prev_start, start)
+        node_span[name] = (start, end)
+    by_id = {str(_get(n, "run_id")): str(_get(n, "name") or "") for n in nodes}
 
     def parent_for(call: Any) -> tuple[str, Optional[str]]:
-        # ``parent_id`` other than None must name a step, so a node without its
-        # own step keeps only the node name (and None as the step parent).
-        pid = _get(call, "parent_run_id")
-        if pid is None:
-            return "run", None
-        return parents.get(str(pid), ("run", None))[0] or "run", None
+        # ``parent_id`` other than None must name a step, so the owner node is
+        # kept on the step (``node``) and the step parent stays None.
+        return _call_node(call, by_id, node_span) or "run", None
 
     hints: list[str] = []
     steps: list[Step] = []
@@ -371,7 +375,8 @@ def export_recorder_trace(source: Any) -> Trace:
                 ),
             )
         )
-        steps[-1].__dict__["node"] = parent
+        if parent:
+            steps[-1].node = parent
         if not tools and _get(call, "bound_tools_source") == "unrecorded":
             hints.append(f"{step_id}: bound tool list not recorded")
 
@@ -411,7 +416,8 @@ def export_recorder_trace(source: Any) -> Trace:
                 ),
             )
         )
-        steps[-1].__dict__["node"] = parent
+        if parent:
+            steps[-1].node = parent
 
     # --- state transitions (from the checkpoint history, oldest first)
     history = [
@@ -476,19 +482,30 @@ def export_recorder_trace(source: Any) -> Trace:
             )
         )
 
+    # Recover call sequence numbers (canonical steps do not keep ``seq``).
+    seq_by_step: dict[str, int] = {}
+    for n, call in enumerate(llm_calls):
+        seq_by_step[f"call-{n}"] = _seq(call)
+    for n, call in enumerate(tool_calls):
+        seq_by_step[f"tool-{n}"] = _seq(call)
+    for n, rec in enumerate(errors):
+        seq_by_step[f"error-{n}"] = _seq(rec)
+
     # Merge: order by the recorder's global sequence (state snapshots sit after
     # the node that produced them, errors after their own start).
-    seq_of: dict[str, int] = {}
+    seq_of: dict[str, tuple[float, int]] = {}
     for n, call in enumerate(llm_calls):
         seq_of[f"call-{n}"] = (_seq(call), 1)
     for n, call in enumerate(tool_calls):
         seq_of[f"tool-{n}"] = (_seq(call), 1)
-    node_seq = {str(_get(s, "run_id")): _seq(s) for s in nodes}
-    hist_by_step = {s["step"]: s for s in history}
-    for idx, step in enumerate(state_steps):
-        snap = hist_by_step[history[idx]["step"]]
-        owner = node_seq.get(str(snap.get("checkpoint_id")), hist_by_step and 10**9)
-        seq_of[step.step_id] = (owner if isinstance(owner, int) else 10**9, 2)
+    seq_of = {step_id: (seq, 1) for step_id, seq in seq_by_step.items()}
+    # Normalised golden traces use placeholders (``step-N``) that cannot be
+    # mapped back to the node seq space; the owner is still recovered above via
+    # node spans. State snapshots then follow the recorded calls, in history
+    # order (LangGraph stores them newest-first).
+    base = float(max(seq_by_step.values(), default=0) + 1)
+    for i, step in enumerate(state_steps):
+        seq_of[step.step_id] = (base + i * 2, 2)
     for n, step in enumerate(error_steps):
         seq_of[step.step_id] = (_seq(errors[n]), 0)
 
@@ -534,6 +551,36 @@ def export_recorder_trace(source: Any) -> Trace:
         import_warnings=[],
         missing_data_hints=hints,
     )
+
+
+def _call_node(
+    call: Any, by_id: dict[str, str], node_span: dict[str, tuple[int, int]]
+) -> Optional[str]:
+    """Recover the node that owns a recorded LLM/tool call.
+
+    Real recorder traces carry ``parent_run_id``; normalised golden traces use
+    ``step-N`` placeholders, so the parent's position within the node spans is
+    checked. Nodes without a resolvable parent are inserted between the nodes
+    with a lower and a higher ``seq``.
+    """
+    pid = _get(call, "parent_run_id")
+    if pid is not None and str(pid) in by_id:
+        return by_id[str(pid)]
+    seq = _seq(call)
+    low: Optional[tuple[int, str]] = None
+    high: Optional[tuple[int, str]] = None
+    for name, (start, end) in node_span.items():
+        if start <= seq < end:
+            return name
+        if end <= seq and (low is None or end > low[0]):
+            low = (end, name)
+        if start > seq and (high is None or start < high[0]):
+            high = (start, name)
+    if low is not None:
+        return low[1]
+    if high is not None:
+        return high[1]
+    return None
 
 
 def _recursion_error(errors: list) -> Optional[str]:

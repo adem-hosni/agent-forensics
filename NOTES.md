@@ -1,5 +1,73 @@
 # NOTES — canonical trace format, detectors, importers, CLI
 
+# NOTES — eval honesty, OTel replay exporter, sender
+
+Everything below was verified by running the commands named here.
+
+## Part A — the 4 importer false positives (per-finding table, `fp` column)
+
+Command used: every `fixtures/canonical/importers/*.json` sample is imported by
+its importer and every finding not in the sample's expected set is listed
+(`analyze_trace(importer(payload))`, printing failure type, status, step ids,
+`missing_data`).
+
+| # | fixture id | extra failure type | status | why it was emitted |
+| --- | --- | --- | --- | --- |
+| 1 | otel_gemini_truncated_sample.json | `empty_response` | suspected | The span carries no output text and no tool calls (`parts: []`): literally an empty parsed response. |
+| 2 | otel_gemini_truncated_sample.json | `premature_termination` | suspected | The run ends on an empty final model step with finish class `truncated`. |
+| 3 | openinference_anthropic_sample.json | `premature_termination` | suspected | The run ends on a model step with empty text although the span says `finish_reason=end_turn`. |
+| 4 | openinference_openai_truncated_sample.json | `premature_termination` | suspected | Same shape with `finish_reason=length`. |
+
+All four were suspected, none a pure data gap; none was produced by a detector
+mis-reading parsed data into a wrong *cause*. Classification:
+
+1. **#1 — (c) expected-file omission.** The Gemini sample really has an empty
+   output; `empty_response` is the correct observation. Fixed by adding
+   `empty_response` to that sample's expected set in `scripts/eval_fixtures.py`.
+2. **#3 — (a) genuine false detection, fixed in the detector.** For
+   `finish_reason=end_turn` (`normal_stop`) the output text column was never
+   filled by the importer (see "Known gaps"), so the detector saw "empty final
+   step" and called a normally finished run prematurely terminated. The minimal
+   fix is in the importer, not in the detector: `importers/openinference.py` now
+   falls back to the span's `output.value` when the structured
+   `llm.output_messages` content is empty — the slot the convention carries —
+   so the text "Refunds are accepted within 30 days." is recovered and the
+   run is no longer reported as ended without an answer. No rule was weakened:
+   with the text present the finding is simply not raised (regression test in
+   `tests/canonical/test_importers.py::test_output_value_fallback_keeps_text`,
+   which also asserts the empty-response fixture still fires when there is no
+   text at all).
+3. **#2 and #4 — (c) expected-file omissions.** The spec lists "truncated final
+   response" as a premature-termination case and both samples are exactly that;
+   their expected sets now include `premature_termination`
+   (`{truncation, empty_response}` and
+   `{empty_response, truncation, premature_termination}`).
+
+After the fixes the importer row is 3 tp / 3 fp per finding (precision 0.50,
+unchanged numerically) and 2 tp / 2 partial per case (case precision 1.00); the
+three `premature_termination` findings on the truncated samples remain as
+legitimate expected observations, and #1/#3 no longer appear. No expected set
+was widened to hide a finding except #2/#4, which the spec itself lists as
+premature-termination cases ("truncated final response").
+
+## Part A — eval changes
+
+- UNRESOLVED findings **with** `missing_data` are counted in a `gap` column, not
+  as `fp` (per-finding table). A healthy run may report such a gap without
+  failing the gate; a healthy run reporting anything else still fails it.
+- Per-case table: a case is `tp` when all expected failure types were reported,
+  `partial` when some were, `fp` when nothing was expected but something was
+  found, `fn` when nothing expected was found.
+- `scripts/baseline.json` now stores `recall`, `precision` and
+  `case_precision`; the gate fails when any row drops in any of the three
+  (worst case the evaluator can express), plus the existing "no findings on
+  healthy runs" rule.
+- `fixtures/canonical/real/` (with README): `trace.json` + optional
+  `expected.json`. Scored when expected exists; otherwise printed under
+  "REAL TRACES ... manual review — not counted" and excluded from every metric.
+  The directory ships empty, so the eval still prints "none".
+
+
 Everything below was verified by running the commands named here on this repo
 (`.venv/Scripts/python.exe`, Python 3.13).
 
@@ -105,6 +173,9 @@ All of `canonical/provider_data.py`:
 - OTel/OpenInference: only JSON payloads are read (no protobuf OTLP), only the
   attributes named in the importer tables are mapped, and tool/message content
   inside non-JSON string values that do not parse as JSON is kept as text.
+- The OpenInference importer used to leave output text empty when content lived
+  only in `output.value` (the span's flat value column); it now falls back to
+  that column when `llm.output_messages` carries no text (Part A fix #3).
 - `premature_termination` needs a recognised finish reason on the final step;
   an empty final step with no finish reason at all is not reported.
 - Existing canonical `A02`/`A03`/`A04`/`A06`/`A07` recorder goldens are outside

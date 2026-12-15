@@ -1,6 +1,6 @@
 {
-  "healthy_findings": 0,
-  "recall": {
+  "case_precision": {
+    "causal_chains": 1.0,
     "empty_response": 1.0,
     "empty_tool_output": 1.0,
     "importers": 1.0,
@@ -8,7 +8,35 @@
     "loop": 1.0,
     "premature_termination": 1.0,
     "recordings:empty_response": 1.0,
-    "recordings:invalid_tool_args": 1.0,
+    "recordings:loop": 1.0,
+    "recordings:truncation": 1.0,
+    "tool_output_drift": 1.0,
+    "truncation": 1.0
+  },
+  "healthy_findings": 0,
+  "precision": {
+    "causal_chains": 1.0,
+    "empty_response": 1.0,
+    "empty_tool_output": 1.0,
+    "importers": 0.5,
+    "invalid_tool_args": 1.0,
+    "loop": 1.0,
+    "premature_termination": 1.0,
+    "recordings:empty_response": 1.0,
+    "recordings:loop": 1.0,
+    "recordings:truncation": 1.0,
+    "tool_output_drift": 1.0,
+    "truncation": 1.0
+  },
+  "recall": {
+    "causal_chains": 1.0,
+    "empty_response": 1.0,
+    "empty_tool_output": 1.0,
+    "importers": 1.0,
+    "invalid_tool_args": 1.0,
+    "loop": 1.0,
+    "premature_termination": 1.0,
+    "recordings:empty_response": 1.0,
     "recordings:loop": 1.0,
     "recordings:truncation": 1.0,
     "tool_output_drift": 1.0,

@@ -235,8 +235,17 @@ def import_openinference(payload: Any, run_id: Optional[str] = None) -> Trace:
         outputs = _message_list(attrs, "output")
         if not inputs and isinstance(attrs.get("input.value"), str):
             inputs = [Message(role="user", content=attrs["input.value"])]
-        if not outputs and isinstance(attrs.get("output.value"), str):
-            outputs = [Message(role="assistant", content=attrs["output.value"])]
+        flat_output: Optional[str] = None
+        if isinstance(attrs.get("output.value"), str):
+            flat_output = attrs["output.value"]
+        if not outputs and flat_output is not None:
+            outputs = [Message(role="assistant", content=flat_output)]
+        elif outputs and flat_output is not None and not any(
+            isinstance(m.content, str) and m.content.strip() for m in outputs
+        ):
+            # The span's flat value column carries the text when the parsed
+            # message objects hold none (the convention's slot for it).
+            outputs[0] = Message(role="assistant", content=flat_output)
         raw = _decode_json(attrs.get("raw.response"))
         text = "".join(str(m.content) for m in outputs if isinstance(m.content, str))
         tool_calls = [tc for m in outputs for tc in m.tool_calls]

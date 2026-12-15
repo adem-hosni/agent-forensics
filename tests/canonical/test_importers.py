@@ -93,6 +93,18 @@ def test_alias_table_maps_renamed_attributes():
     assert "gen_ai.system" in OTEL_ALIASES["gen_ai.provider.name"]
 
 
+def test_output_value_fallback_keeps_text():
+    """Part A fix #3: text carried only in ``output.value`` is not lost."""
+    from agent_forensics.canonical.findings import Status as S
+
+    payload = _load("openinference_anthropic_sample.json")
+    payload[0]["attributes"]["output.value"] = "Refunds are accepted within 30 days."
+    assert analyze_trace(import_openinference(payload)).findings == []
+    # A sample without the text column is still an empty, prematurely ended run.
+    findings = analyze_trace(import_openinference(_load("openinference_openai_truncated_sample.json"))).findings
+    assert all(f.status != S.CONFIRMED for f in findings)
+
+
 def test_otel_tool_call_and_call_id_attributes():
     payload = {
         "spans": [

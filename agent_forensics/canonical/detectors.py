@@ -1059,8 +1059,10 @@ def detect_premature_termination(index: TraceIndex, config: DetectorConfig) -> l
         )
     if llm.parsed_output.tool_calls:
         trigger = "no final text was produced although tool calls were emitted"
+    elif cls == "normal_stop":
+        trigger = "the final response stopped normally but carries no text"
     else:
-        trigger = f"the final response is empty (finish class {cls})"
+        trigger = f"the final response is empty and was cut short (finish class {cls})"
     missing = []
     if index.trace.run_info.outcome in (None, "unknown"):
         missing.append("run_info.outcome")

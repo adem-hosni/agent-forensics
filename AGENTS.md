@@ -101,7 +101,7 @@ Rules:
   versioned trace schema (`trace_schema_version: "1"`), recorder exporter, OTel
   GenAI / OpenInference importers, seven deterministic detectors, one shared
   status function, causal-chain linking, text/md/json reports, `--redact`.
-  Tests: `tests/canonical` (174). Fixtures: `fixtures/canonical` (regenerate
+  Tests: `tests/canonical` (186). Fixtures: `fixtures/canonical` (regenerate
   with `python -m fixtures.canonical.generate`); gate:
   `python -m scripts.eval_fixtures` (0 findings on healthy runs).
 - Next: broaden class-1/class-5 coverage beyond the bounded final-answer checks
@@ -300,8 +300,8 @@ python -m agent_forensics --help                         # exit 0
 python -m agent_forensics.faultlab.cli list              # exit 0
 python -m agent_forensics.analysis.tool_drift_cli --help # exit 0
 python -m agent_forensics.analysis.prompt_diff_cli --help# exit 0
-python -m pytest -q                                      # exit 0: 328 passed
-python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 219 passed
+python -m pytest -q                                      # exit 0: 804 passed
+python -m pytest -q --ignore=tests/test_faultfab.py      # exit 0: 793 passed
 python -m fixtures.agents evaluate                       # exit 0: 8 fixtures, all match
 python -m fixtures.agents run all                        # exit 0: writes goldens
 python -m ruff check .                                   # exit 0: All checks passed
@@ -312,7 +312,7 @@ PYTHONPATH=. python examples/real_world_demo.py          # exit 0
 
 - Run: `python -m agent_forensics <command>` (ingest, list, show, delete,
   analyze, report, prompt-diff, profiles, diff, case).
-- Test: `python -m pytest -q` (259 tests; `test_faultfab.py` is included).
+- Test: `python -m pytest -q` (804 tests; `test_faultfab.py` is included).
 - Coverage: `python -m pytest -q --cov=<target> --cov-report=term-missing`
   per target. `--cov=agent_forensics.analysis.tool_selection` and
   `--cov=agent_forensics.analysis.behavioral` reach 99–100%. Whole-suite

@@ -1,0 +1,17 @@
+[
+  {
+    "name": "llm",
+    "span_kind": "LLM",
+    "attributes": {
+      "llm.model_name": "gpt-4o",
+      "llm.provider": "openai",
+      "llm.finish_reason": "length",
+      "llm.input_messages": [
+        {"message.role": "user", "message.content": "Extract every order id."}
+      ],
+      "llm.output_messages": [
+        {"message.role": "assistant", "message.content": "O-1, O-2, O-"}
+      ]
+    }
+  }
+]

@@ -1,0 +1,25 @@
+[
+  {
+    "name": "llm",
+    "span_kind": "LLM",
+    "start_time": "2026-01-14T10:00:00Z",
+    "end_time": "2026-01-14T10:00:01Z",
+    "attributes": {
+      "llm.model_name": "claude-3-5-sonnet",
+      "llm.provider": "anthropic",
+      "llm.finish_reason": "end_turn",
+      "llm.token_count.prompt": 88,
+      "llm.token_count.completion": 21,
+      "llm.input_messages": [
+        {"message.role": "user", "message.content": "What is the refund window?"}
+      ],
+      "llm.output_messages": [
+        {
+          "message.role": "assistant",
+          "message.content": "Refunds are accepted within 30 days."
+        }
+      ],
+      "llm.some_future_attribute": "ignored"
+    }
+  }
+]

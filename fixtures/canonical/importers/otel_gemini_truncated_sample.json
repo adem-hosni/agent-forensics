@@ -1,0 +1,42 @@
+{
+  "resourceSpans": [
+    {
+      "resource": {
+        "attributes": [
+          {"key": "service.name", "value": {"stringValue": "support-agent"}}
+        ]
+      },
+      "scopeSpans": [
+        {
+          "spans": [
+            {
+              "name": "chat gemini-1.5-pro",
+              "startTimeUnixNano": "1736790100000000000",
+              "endTimeUnixNano": "1736790100900000000",
+              "attributes": [
+                {"key": "gen_ai.operation.name", "value": {"stringValue": "chat"}},
+                {"key": "gen_ai.system", "value": {"stringValue": "google"}},
+                {"key": "gen_ai.request.model", "value": {"stringValue": "gemini-1.5-pro"}},
+                {
+                  "key": "gen_ai.input.messages",
+                  "value": {
+                    "stringValue": "[{\"role\": \"user\", \"parts\": [{\"type\": \"text\", \"content\": \"Write a haiku about refunds.\"}]}]"
+                  }
+                },
+                {
+                  "key": "gen_ai.output.messages",
+                  "value": {
+                    "stringValue": "[{\"role\": \"assistant\", \"parts\": [], \"finish_reason\": \"MAX_TOKENS\"}]"
+                  }
+                },
+                {"key": "gen_ai.response.finish_reasons", "value": {"arrayValue": {"values": [{"stringValue": "MAX_TOKENS"}]}}},
+                {"key": "gen_ai.usage.input_tokens", "value": {"intValue": "40"}},
+                {"key": "gen_ai.usage.output_tokens", "value": {"intValue": "2048"}}
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

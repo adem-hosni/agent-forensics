@@ -84,7 +84,16 @@ def collect_cases() -> list[Case]:
             cases.append(Case(name, "healthy", set(), got, True))
             continue
         for failure_type in want | got:
-            cases.append(Case(name, GROUP_NAMES.get(group, failure_type), want, got, False))
+            cases.append(Case(name, failure_type, want, got, False))
+
+    # The recorder goldens are separated so their behaviour stays visible
+    # next to the hand-authored cases for the same failure type.
+    for case in list(cases):
+        if case.name.startswith("recordings/") and not case.healthy:
+            cases.append(
+                Case(case.name, f"recordings:{case.failure_type}", case.expected, case.actual, False)
+            )
+            cases.remove(case)
 
     for filename, importer, want in IMPORT_SAMPLES:
         payload = json.loads((FIXTURES_DIR / "importers" / filename).read_text(encoding="utf-8"))
@@ -110,6 +119,10 @@ def _type_order(failure_type: str) -> tuple[int, str]:
         "recordings (recorder goldens)",
         "importers",
         "healthy",
+        "recordings:loop",
+        "recordings:truncation",
+        "recordings:invalid_tool_args",
+        "recordings:empty_response",
     ]
     return (order.index(failure_type) if failure_type in order else len(order), failure_type)
 

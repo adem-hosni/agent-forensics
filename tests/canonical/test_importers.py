@@ -128,12 +128,60 @@ def test_otel_tool_call_and_call_id_attributes():
         ]
     }
     trace = import_otel(payload)
-    # Tool spans carry a tool name and call id; the LLM request is absent, so
-    # the tool list is reported as missing, never guessed.
-    assert trace.steps[0].llm_call.request.tools == []
-    assert any("raw provider response absent" in h for h in trace.missing_data_hints)
+    # A tool-executing span becomes a canonical tool_call step with its name,
+    # call id and parsed arguments; there is no LLM step, so no tool list.
+    (step,) = trace.steps
+    assert step.type == "tool_call"
+    assert step.capture_level == "parsed_only"
+    assert step.tool_call.name == "get_order"
+    assert step.tool_call.call_id == "call_ot"
+    assert step.tool_call.arguments == '{"order_id": "O-1"}'
+    assert step.tool_call.error is None
     report = analyze_trace(trace)
     assert all(f.status != Status.CONFIRMED for f in report.findings)
+
+
+def test_otel_tool_span_with_error_status_keeps_error():
+    payload = {
+        "spans": [
+            {
+                "name": "execute_tool get_order",
+                "attributes": [
+                    {"key": "gen_ai.operation.name", "value": {"stringValue": "execute_tool"}},
+                    {"key": "gen_ai.tool.name", "value": {"stringValue": "get_order"}},
+                    {"key": "gen_ai.tool.call.id", "value": {"stringValue": "c1"}},
+                    {"key": "gen_ai.tool.call.result", "value": {"stringValue": "order not found"}},
+                ],
+                "status": {"code": "STATUS_CODE_ERROR", "message": "NotFound"},
+            }
+        ]
+    }
+    trace = import_otel(payload)
+    (step,) = trace.steps
+    assert step.type == "tool_call"
+    assert step.tool_call.error is not None and "NotFound" in step.tool_call.error
+    assert step.tool_call.raw_output == "order not found"
+
+
+def test_openinference_tool_span_becomes_tool_step():
+    payload = [
+        {
+            "name": "tool",
+            "attributes": {
+                "openinference.span.kind": "TOOL",
+                "tool.name": "search",
+                "tool.id": "c2",
+                "input.value": '{"query": "x"}',
+                "output.value": '{"results": []}',
+            },
+        }
+    ]
+    trace = import_openinference(payload)
+    (step,) = trace.steps
+    assert step.type == "tool_call" and step.capture_level == "parsed_only"
+    assert step.tool_call.name == "search" and step.tool_call.call_id == "c2"
+    assert step.tool_call.arguments == {"query": "x"}
+    assert step.tool_call.raw_output == {"results": []}
 
 
 def test_plain_span_list_is_accepted():

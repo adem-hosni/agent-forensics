@@ -29,6 +29,7 @@ from ..schema import (
     RunInfo,
     Step,
     ToolDefinition,
+    ToolStep,
     Trace,
 )
 
@@ -253,6 +254,45 @@ def _as_int(value: Any) -> Optional[int]:
     return None
 
 
+def _is_tool_span(attrs: dict[str, Any]) -> bool:
+    kind = attrs.get("openinference.span.kind")
+    if isinstance(kind, str) and kind.upper() == "TOOL":
+        return True
+    # A tool span that failed is written with kind ERROR; the tool slots tell
+    # it apart from a failed LLM span.
+    return isinstance(kind, str) and kind.upper() == "ERROR" and bool(
+        attrs.get("tool.name") or attrs.get("tool.id")
+    )
+
+
+def _tool_step(step_id: str, span: dict, attrs: dict[str, Any], index: int) -> Step:
+    kind = attrs.get("openinference.span.kind")
+    failed = isinstance(kind, str) and kind.upper() == "ERROR"
+    error = None
+    if failed:
+        error = str(attrs.get("error.message") or attrs.get("error.type") or "tool span error")
+    args = _decode_json(attrs.get("input.value"))
+    result = _decode_json(attrs.get("output.value"))
+    start = span.get("start_time") or span.get("startTime")
+    end = span.get("end_time") or span.get("endTime")
+    return Step(
+        step_id=step_id,
+        parent_id=None,
+        index=index,
+        type="tool_call",
+        started_at=str(start) if start is not None else None,
+        ended_at=str(end) if end is not None else None,
+        capture_level="parsed_only",
+        tool_call=ToolStep(
+            name=attrs.get("tool.name") if isinstance(attrs.get("tool.name"), str) else None,
+            call_id=str(attrs.get("tool.id")) if attrs.get("tool.id") is not None else None,
+            arguments=args,
+            raw_output=result,
+            error=error,
+        ),
+    )
+
+
 def import_openinference(payload: Any, run_id: Optional[str] = None) -> Trace:
     spans = _collect_spans(payload)
     warnings: list[str] = []
@@ -334,7 +374,12 @@ def import_openinference(payload: Any, run_id: Optional[str] = None) -> Trace:
                 if attrs.get("error.message")
                 else str(attrs.get("error.type") or "error")
             )
-        step_id = f"call-{len(steps)}"
+        call_count = sum(1 for st in steps if st.type == "llm_call")
+        tool_count = sum(1 for st in steps if st.type == "tool_call")
+        if _is_tool_span(attrs):
+            steps.append(_tool_step(f"tool-{tool_count}", span, attrs, len(steps)))
+            continue
+        step_id = f"call-{call_count}"
         llm = LLMStep(
             provider=provider,  # type: ignore[arg-type]
             model=str(model) if model else None,

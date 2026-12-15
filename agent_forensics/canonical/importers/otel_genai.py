@@ -220,7 +220,12 @@ def import_otel(payload: Any, run_id: Optional[str] = None) -> Trace:
             "ollama",
         ):
             provider = {"google": "gemini"}.get(provider_raw.lower(), provider_raw.lower())  # type: ignore[assignment]
-        step_id = f"call-{i}"
+        call_count = sum(1 for st in steps if st.type == "llm_call")
+        tool_count = sum(1 for st in steps if st.type == "tool_call")
+        if _is_tool_span(attrs):
+            steps.append(_tool_step(f"tool-{tool_count}", span, attrs, len(steps)))
+            continue
+        step_id = f"call-{call_count}"
         start = span.get("startTimeUnixNano") or span.get("start_time")
         end = span.get("endTimeUnixNano") or span.get("end_time")
         raw_attrs = attrs.get("gen_ai.raw_response") or attrs.get("raw.response")
@@ -310,6 +315,50 @@ def _as_int(value: Any) -> Optional[int]:
     if isinstance(value, str) and value.isdigit():
         return int(value)
     return None
+
+
+def _tool_step(step_id: str, span: dict, attrs: dict[str, Any], index: int) -> Step:
+    """A tool-executing span becomes a canonical ``tool_call`` step.
+
+    ``gen_ai.operation.name=execute_tool`` (or a ``gen_ai.tool.name`` on a span
+    that is not a chat call) is the convention's slot for a tool execution.
+    """
+    args = _alias_lookup(attrs, "gen_ai.tool.call.arguments")
+    result = _decode_json(attrs.get("gen_ai.tool.call.result"))
+    status = span.get("status") or {}
+    failed = status.get("code") == "STATUS_CODE_ERROR"
+    error = None
+    if failed:
+        error = str(status.get("message") or span.get("status_message") or "tool span error")
+    start = span.get("startTimeUnixNano") or span.get("start_time")
+    end = span.get("endTimeUnixNano") or span.get("end_time")
+    return Step(
+        step_id=step_id,
+        parent_id=None,
+        index=index,
+        type="tool_call",
+        started_at=_time_str(start),
+        ended_at=_time_str(end),
+        capture_level="parsed_only",
+        tool_call=ToolStep(
+            name=attrs.get("gen_ai.tool.name") if isinstance(attrs.get("gen_ai.tool.name"), str) else None,
+            call_id=(
+                str(attrs.get("gen_ai.tool.call.id"))
+                if attrs.get("gen_ai.tool.call.id") is not None
+                else None
+            ),
+            arguments=args,
+            raw_output=result,
+            error=error,
+        ),
+    )
+
+
+def _is_tool_span(attrs: dict[str, Any]) -> bool:
+    op = attrs.get("gen_ai.operation.name")
+    if isinstance(op, str) and op in ("execute_tool", "tool"):
+        return True
+    return False
 
 
 def _time_str(value: Any) -> Optional[str]:

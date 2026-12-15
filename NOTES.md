@@ -24,9 +24,6 @@ path (`/v1/traces` in the examples) is a TODO placeholder, not a claim.
 
 ## Part D — scoring sheet, round trip, protocol
 
-- The loop/empty-output/drift losses in the Part B table are a round-trip
-  artefact (the importers do not reconstruct `tool_call` steps), not a property
-  of the profiles; fixing that is the first item under "Remaining work".
 - `scripts/make_scoring_sheet.py` writes `scoring_sheet.csv` from a
   `MANIFEST.json`: one row per trace (healthy runs included, empty expected
   types), columns `opaque_name, fixture_id, expected_failure_types` then
@@ -75,22 +72,22 @@ Profile-specific choices that keep export/import symmetric:
   messages go to `gen_ai.input.messages` / `gen_ai.output.messages`, with the
   tool call's raw emitted argument string.
 
-**Round-trip losses (verified on all 42 active fixtures, both profiles).**
+**Round-trip status (verified on all 42 active fixtures, both profiles).**
 Every exported trace re-imports as `parsed_only` and yields **no confirmed
-finding** in either profile. Expected failure types lost:
+finding** in either profile. Tool-executing spans (`gen_ai.operation.name=execute_tool`,
+`openinference.span.kind=TOOL` or `ERROR` with a tool slot) now re-import as
+canonical `tool_call` steps, so the loop, `empty_tool_output`, drift and
+unregistered-tool causes survive the round trip as suspected/unresolved.
+Remaining losses:
 
 | failure type | otel_genai | openinference | why |
 | --- | --- | --- | --- |
-| `loop` | lost (7 fixtures) | lost (7) | the importers turn exported spans back into `llm_call` steps only; no tool steps are reconstructed, so there are no repeated tool calls to compare (and the state spans carry only change flags, not values) |
-| `empty_tool_output` | lost (2) | lost (2) | same cause: no tool steps after import, and the "empty output + model proceeded" pair needs a tool step next to an LLM step |
-| `tool_output_drift` | lost (3) | lost (3) | same cause: drift is a within-run comparison of successive tool-step outputs; without tool steps the rule stays silent |
-| `invalid_tool_args` | lost (1: unregistered tool) | lost (1) | the unregistered-tool cause needs `gen_ai.tool.definitions` / `llm.tools` to be complete; the fixture declares no tools at all, so the re-import sees no tool list and stays silent |
-| `premature_termination` | lost (1: Gemini blocked) | lost (1) | a blocked prompt (no candidates) is only expressible through `block_reason_raw`, a forensic-only field |
-| `truncation` | lost (2: `invalid_args_unparsable`, `truncation_silent_partial_call`) | not lost | those runs end on a `tool_calls` stop with unparsable arguments. Under `otel_genai` the importers keep only tool calls whose arguments parse as JSON, so the cut-off call disappears; under `openinference` the flat `output.value` JSON fallback keeps it with a parse error, so the step stays flagged |
+| `premature_termination` | lost (1: Gemini blocked) | lost (1: Gemini blocked) | a blocked prompt (no candidates) is only expressible through `block_reason_raw`, a forensic-only field |
+| `truncation` | lost (2: `invalid_args_unparsable`, `truncation_silent_partial_call`) | not lost | those runs end on a `tool_calls` stop with unparsable arguments; the `otel_genai` importer keeps only tool calls whose arguments parse as JSON, so the cut-off call disappears. Under `openinference` the flat `output.value` JSON fallback keeps it with a parse error |
 
-Everything else (`empty_response`, `truncation` from the stop reason,
-`invalid_tool_args` from schema/tool-call data) survives both profiles as
-suspected or unresolved.
+Everything else (`empty_response`, `loop`, `empty_tool_output`,
+`tool_output_drift`, `invalid_tool_args`, `truncation` from the stop reason)
+survives both profiles as suspected or unresolved.
 
 ## Part A — the 4 importer false positives (per-finding table, `fp` column)
 
@@ -301,11 +298,6 @@ python -m scripts.send_otlp --target phoenix --dir out/otel_genai        # dry r
    `agent_forensics.adapter.Recorder` boundary exists, but the only recorder is
    `LangGraphCapture`; OTel/OpenInference importers cover trace files, not live
    capture.
-4. **Tool-call span round trip.** The importers reconstruct `llm_call` steps
-   only, so after an export/re-import the loop, empty_tool_output and
-   tool_output_drift detectors are silent. Fix by mapping tool spans
-   (`gen_ai.operation.name=execute_tool`, `openinference.span.kind=TOOL`) back
-   to canonical `tool_call` steps; this is an import fix, not a detector change.
 5. **Head-to-head run with real vendors.** `competitors.config.yaml` is blank
    (endpoints, header names, project ids) and has never been called. Fill it,
    then run the protocol in `docs/head_to_head_protocol.md` and score

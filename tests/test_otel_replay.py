@@ -99,25 +99,20 @@ def test_round_trip_keeps_decidable_failure_types(profile):
     """Types decidable from parsed data survive every profile; loops do not."""
     lost = _lost_by_fixture(profile)
     recently_lost = set().union(*lost.values()) if lost else set()
-    assert "loop" in recently_lost, "a loop is expected to be lost (needs live state)"
-    # Inter-step context (tool definitions, prior output shape, live state) is
-    # what the conventions cannot carry; everything else must survive.
-    allowed_extras = {
-        "premature_termination",
-        "empty_tool_output",
-        "invalid_tool_args",
-        "tool_output_drift",
-    }
-    # truncation is checked per run below: one silent partial call still loses it.
-    assert recently_lost - {"truncation"} <= {"loop"} | allowed_extras, recently_lost
-    # The stop reason and the raw argument string are convention slots: a run
-    # cut off at the token limit stays visible under both profiles.
+    # Tool-call spans re-import as tool_call steps, so loop, empty_tool_output,
+    # drift and unregistered-tool all survive. Only two kinds are still lost:
+    # the blocked Gemini prompt (no candidates -> block_reason_raw, forensic
+    # only) and, under otel_genai, truncation of a run cut off with unparsable
+    # tool arguments.
+    allowed_extras = {"premature_termination", "truncation"}
+    assert recently_lost <= allowed_extras, recently_lost
     for name, missing in lost.items():
-        if "truncation" in missing:
+        if "truncation" in missing and profile == "otel_genai":
             assert name in (
                 "truncation/truncation_silent_partial_call",
                 "invalid_tool_args/invalid_args_unparsable",
             ), name
+        assert "loop" not in missing
 
 
 def test_one_case_per_expected_type_is_recovered():

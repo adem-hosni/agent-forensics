@@ -80,12 +80,11 @@ def collect_cases() -> list[Case]:
         got = {f.failure_type for f in report.findings}
         healthy = group == "healthy" or not want
         name = directory.relative_to(FIXTURES_DIR).as_posix()
-        label = GROUP_NAMES.get(group, group)
         if healthy:
             cases.append(Case(name, "healthy", set(), got, True))
             continue
         for failure_type in want | got:
-            cases.append(Case(name, failure_type, want, got, False))
+            cases.append(Case(name, GROUP_NAMES.get(group, failure_type), want, got, False))
 
     for filename, importer, want in IMPORT_SAMPLES:
         payload = json.loads((FIXTURES_DIR / "importers" / filename).read_text(encoding="utf-8"))

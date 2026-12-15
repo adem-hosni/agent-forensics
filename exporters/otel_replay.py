@@ -439,10 +439,13 @@ def export_trace(trace: Trace, profile: str) -> tuple[dict, dict]:
         elif step.type == "state_transition":
             attrs = _state_attrs(step, profile)
             kind = "CHAIN"
-        else:
+        elif step.type == "error":
             attrs = _error_attrs(step, profile)
-            kind = "CHAIN"
+            kind = "ERROR" if profile == "openinference" else "CHAIN"
             status = {"code": "STATUS_CODE_ERROR"}
+        else:  # unknown step type: a neutral, attribute-less span
+            attrs = {}
+            kind = "CHAIN"
         # Children hang off their canonical parent when it is a step; the root
         # span parents every top-level step (one tree, one root).
         parent = root_span_id

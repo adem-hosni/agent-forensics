@@ -276,6 +276,27 @@ Status rules live in one function (`canonical/findings.py:derive_status`):
 fields. Provider finish-reason values are read raw and classified through the
 data file `canonical/provider_data.py` (every entry is marked `verified: false`).
 
+### Head-to-head replay for competitor tools
+
+Export the same traces as OTLP/JSON spans under either semantic convention,
+then hand them to another tool and score what *it* can find:
+
+```bash
+python -m exporters.otel_replay fixtures/canonical --all-profiles -o out/
+#   out/otel_genai/*.otlp.json, out/openinference/*.otlp.json
+#   out/<profile>/MANIFEST.json   (fixture ids + expected types; never send it)
+#   out/export_report.md          (fields the convention cannot carry)
+
+python -m scripts.send_otlp --target phoenix --dir out/otel_genai          # dry run
+python -m scripts.send_otlp --target phoenix --dir out/otel_genai --send   # transmit
+
+python -m scripts.make_scoring_sheet out/otel_genai/MANIFEST.json -o scoring_sheet.csv
+```
+
+Endpoints and header names live in `competitors.config.yaml` (empty, with TODOs)
+and the secrets are read from environment variables (see `.env.example`). The
+step-by-step procedure is in [`docs/head_to_head_protocol.md`](docs/head_to_head_protocol.md).
+
 ### Evaluation
 
 ```bash

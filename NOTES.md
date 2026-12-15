@@ -4,6 +4,40 @@
 
 Everything below was verified by running the commands named here.
 
+## Part C — sender (`scripts/send_otlp.py`)
+
+Written, never executed against a real endpoint. `competitors.config.yaml` ships
+with **empty** `url`, `headers`, `secret_env`, `project_field`, `project_env`
+for `phoenix`, `braintrust`, `langsmith` plus `TODO(vendor)` comments; `.env.example`
+lists the variable names. Secrets are read from the environment at send time
+and are masked in the dry run, in per-file results and in response excerpts.
+`--dry-run` is the default; only `--send` transmits. `MANIFEST.json` is never in
+the file list. Retries: max 3 tries, **fixed** backoff (2 s by default) on
+429/5xx only; other 4xx are not retried. Tests mock the HTTP layer.
+
+Dependency added for this part: `pyyaml>=6.0` (config file parsing; PyYAML was
+already installed in the environment but is now declared in `pyproject.toml`).
+
+Unverified: the vendor endpoints/header names are deliberately blank (fill from
+vendor docs), so no request has ever been made to a real tool; the OTLP/HTTP
+path (`/v1/traces` in the examples) is a TODO placeholder, not a claim.
+
+## Part D — scoring sheet, round trip, protocol
+
+- `scripts/make_scoring_sheet.py` writes `scoring_sheet.csv` from a
+  `MANIFEST.json`: one row per trace (healthy runs included, empty expected
+  types), columns `opaque_name, fixture_id, expected_failure_types` then
+  `<tool>_detected, <tool>_named_correct_cause, <tool>_false_positive_notes,
+  <tool>_result_link` for phoenix/braintrust/langsmith and
+  `manual_time_minutes`; all result cells empty; byte-identical across runs.
+- Round-trip test (`tests/test_otel_replay.py`): every active fixture exported
+  under both profiles, re-imported, analysed — no confirmed findings anywhere
+  and every expected failure type except the ones listed in Part B survives as
+  suspected/unresolved. Loss summary is in the Part B table above.
+- `docs/head_to_head_protocol.md` (55 lines): export, configure/send, trigger
+  each tool's investigation view (TODO vendor placeholders), build the sheet,
+  fill it, and the rule to score from tool output only.
+
 ## Part B — OTel replay exporter (`exporters/otel_replay.py`)
 
 Profiles `otel_genai` and `openinference`; attribute names and alias tables are

@@ -290,7 +290,9 @@ drops below `scripts/baseline.json`.
 
 ## CLI reference
 
-Entry point: `python -m agent_forensics <command>`.
+Entry point: `python -m agent_forensics <command>` (the legacy stored-run pipeline);
+the canonical trace CLI is `agent-forensics` / `python -m agent_forensics.canonical`,
+see [above](#canonical-trace-format-and-the-agent-forensics-cli).
 
 | Command | Purpose |
 | --- | --- |

@@ -331,7 +331,7 @@ def baseline_payload(cases: list[Case]) -> dict:
     }
 
 
-def check_baseline(cases: list[Case], update: bool) -> list[str]:
+def check_baseline(cases: list[Case], update: bool, quiet: bool = False) -> list[str]:
     payload = baseline_payload(cases)
     problems: list[str] = []
     if payload["healthy_findings"]:
@@ -345,18 +345,20 @@ def check_baseline(cases: list[Case], update: bool) -> list[str]:
         problems.append(f"missing baseline {BASELINE_PATH}; run with --update")
         return problems
     base = json.loads(BASELINE_PATH.read_text(encoding="utf-8"))
-    print()
-    print(f"{'row':<34} {'recall':>6} {'now':>6} {'prec':>6} {'now':>6} {'c.prec':>6} {'now':>6}")
-    print("-" * 74)
+    if not quiet:
+        print()
+        print(f"{'row':<34} {'recall':>6} {'now':>6} {'prec':>6} {'now':>6} {'c.prec':>6} {'now':>6}")
+        print("-" * 74)
     for key, value in payload["recall"].items():
         prev = base.get("recall", {}).get(key)
         prev_p = base.get("precision", {}).get(key)
         prev_cp = base.get("case_precision", {}).get(key)
-        print(
-            f"{key:<34} {prev if prev is not None else '-':>6} {value:>6} "
-            f"{prev_p if prev_p is not None else '-':>6} {payload['precision'][key]:>6} "
-            f"{prev_cp if prev_cp is not None else '-':>6} {payload['case_precision'][key]:>6}"
-        )
+        if not quiet:
+            print(
+                f"{key:<34} {prev if prev is not None else '-':>6} {value:>6} "
+                f"{prev_p if prev_p is not None else '-':>6} {payload['precision'][key]:>6} "
+                f"{prev_cp if prev_cp is not None else '-':>6} {payload['case_precision'][key]:>6}"
+            )
         if prev is not None and value + 1e-9 < prev:
             problems.append(f"recall for {key} dropped {prev} -> {value}")
         if prev_p is not None and payload["precision"][key] + 1e-9 < prev_p:
@@ -373,20 +375,56 @@ def check_baseline(cases: list[Case], update: bool) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Evaluate canonical fixtures.")
     parser.add_argument("--update", action="store_true", help="rewrite scripts/baseline.json")
-    parser.add_argument("--quiet", action="store_true", help="only the baseline check")
+    parser.add_argument("--quiet", "-q", action="store_true", help="only the baseline check")
+    parser.add_argument("--json", action="store_true", help="print the metrics and baseline check as JSON")
     args = parser.parse_args(argv)
     cases, real = collect_cases()
-    if not args.quiet:
+    if args.json:
+        buckets = summarize(cases)
+        payload = baseline_payload(cases)
+        out = {
+            "rows": {
+                key: {
+                    "precision": payload["precision"].get(key),
+                    "recall": payload["recall"].get(key),
+                    "per_case_precision": payload["case_precision"].get(key),
+                    "tp": buckets.get(key, {}).get("tp", 0),
+                    "fp": buckets.get(key, {}).get("fp", 0),
+                    "gap": buckets.get(key, {}).get("gaps", 0),
+                    "fn": buckets.get(key, {}).get("fn", 0),
+                }
+                for key in sorted(buckets)
+            },
+            "healthy_findings": payload["healthy_findings"],
+            "real": [
+                {
+                    "name": entry.name,
+                    "scored": entry.scored,
+                    "findings": [
+                        {"failure_type": ft, "status": st, "missing_data": md}
+                        for ft, st, md in entry.findings
+                    ],
+                }
+                for entry in real
+            ],
+            "problems": [],
+        }
+    if not args.quiet and not args.json:
         print("\n".join(render_table(cases)))
         print()
         print("\n".join(render_real(real)))
-    problems = check_baseline(cases, args.update)
+    problems = check_baseline(cases, args.update, quiet=args.json)
+    if args.json:
+        out["problems"] = problems
+        print(json.dumps(out, indent=2, sort_keys=True))
+        return 1 if problems else 0
     if problems:
         print("\nFAILED:", file=sys.stderr)
         for problem in problems:
             print(f"  - {problem}", file=sys.stderr)
         return 1
-    print("\nOK: no false positives on healthy runs; recall and precision meet the baseline")
+    if not args.json:
+        print("\nOK: no false positives on healthy runs; recall and precision meet the baseline")
     return 0
 
 

@@ -96,6 +96,17 @@ def test_gate_fails_when_precision_drops(monkeypatch, tmp_path):
     assert any("precision for real dropped" in p for p in problems)
 
 
+def test_eval_json_mode_reports_rows_and_no_problems():
+    out = io.StringIO()
+    with redirect_stdout(out), redirect_stderr(out):
+        code = E.main(["--json"])
+    assert code == 0
+    payload = json.loads(out.getvalue())
+    assert payload["problems"] == [] and payload["healthy_findings"] == 0
+    assert payload["rows"]["importers"]["precision"] == 0.5
+    assert payload["rows"]["loop"]["recall"] == 1.0
+
+
 def test_eval_runs_clean_with_the_committed_baseline():
     out = io.StringIO()
     with redirect_stdout(out), redirect_stderr(out):

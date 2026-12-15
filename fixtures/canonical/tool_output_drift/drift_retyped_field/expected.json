@@ -1,0 +1,11 @@
+{
+  "findings": [
+    {
+      "failure_type": "tool_output_drift",
+      "status": "suspected",
+      "steps": [
+        "tool-1"
+      ]
+    }
+  ]
+}

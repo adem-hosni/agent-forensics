@@ -1,0 +1,789 @@
+{
+  "framework": "other",
+  "import_warnings": [],
+  "missing_data_hints": [],
+  "run_id": "run-1",
+  "run_info": {
+    "final_output": {
+      "answer": "ok"
+    },
+    "outcome": "completed",
+    "recursion_error": null
+  },
+  "source": "recorder",
+  "steps": [
+    {
+      "capture_level": "raw",
+      "ended_at": null,
+      "error": null,
+      "index": 0,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": "tool_calls",
+        "model": "gpt-4o",
+        "parsed_output": {
+          "text": "",
+          "tool_calls": [
+            {
+              "call_id": "call_c0",
+              "name": "search",
+              "parse_error": null,
+              "parsed_arguments": {
+                "query": "market size"
+              },
+              "raw_arguments": "{\"query\": \"market size\"}"
+            }
+          ]
+        },
+        "provider": "openai",
+        "provider_raw": null,
+        "raw_response": {
+          "content": "",
+          "finish_reason": "tool_calls",
+          "provider": "openai",
+          "tool_calls": [
+            {
+              "arguments": "{\"query\": \"market size\"}",
+              "id": "call_c0",
+              "name": "search"
+            }
+          ]
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "do the task",
+              "name": null,
+              "role": "user",
+              "tool_call_id": null,
+              "tool_calls": []
+            }
+          ],
+          "params": {
+            "max_tokens": 512
+          },
+          "tools": [
+            {
+              "description": null,
+              "name": "get_order",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "order_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order_id"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "description": null,
+              "name": "issue_refund",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  },
+                  "order_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order_id",
+                  "amount"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "description": null,
+              "name": "search",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 100,
+          "output_tokens": 20,
+          "total_tokens": 120
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": null,
+      "state_transition": null,
+      "step_id": "call-0",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": null,
+      "error": null,
+      "index": 1,
+      "llm_call": null,
+      "node": "tools",
+      "parent_id": null,
+      "started_at": null,
+      "state_transition": null,
+      "step_id": "tool-0",
+      "tool_call": {
+        "arguments": {
+          "query": "market size"
+        },
+        "call_id": "call_c0",
+        "duration_ms": 12.0,
+        "error": null,
+        "name": "search",
+        "raw_output": {
+          "results": [
+            "page 0"
+          ]
+        }
+      },
+      "type": "tool_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": null,
+      "error": null,
+      "index": 2,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": null,
+      "state_transition": {
+        "changed_keys": [
+          "k0"
+        ],
+        "node": null,
+        "state_after_hash": "s0",
+        "state_before_hash": null
+      },
+      "step_id": "state-0",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": null,
+      "error": null,
+      "index": 3,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": "tool_calls",
+        "model": "gpt-4o",
+        "parsed_output": {
+          "text": "",
+          "tool_calls": [
+            {
+              "call_id": "call_c1",
+              "name": "search",
+              "parse_error": null,
+              "parsed_arguments": {
+                "query": "market size"
+              },
+              "raw_arguments": "{\"query\": \"market size\"}"
+            }
+          ]
+        },
+        "provider": "openai",
+        "provider_raw": null,
+        "raw_response": {
+          "content": "",
+          "finish_reason": "tool_calls",
+          "provider": "openai",
+          "tool_calls": [
+            {
+              "arguments": "{\"query\": \"market size\"}",
+              "id": "call_c1",
+              "name": "search"
+            }
+          ]
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "do the task",
+              "name": null,
+              "role": "user",
+              "tool_call_id": null,
+              "tool_calls": []
+            }
+          ],
+          "params": {
+            "max_tokens": 512
+          },
+          "tools": [
+            {
+              "description": null,
+              "name": "get_order",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "order_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order_id"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "description": null,
+              "name": "issue_refund",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  },
+                  "order_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order_id",
+                  "amount"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "description": null,
+              "name": "search",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 100,
+          "output_tokens": 20,
+          "total_tokens": 120
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": null,
+      "state_transition": null,
+      "step_id": "call-1",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": null,
+      "error": null,
+      "index": 4,
+      "llm_call": null,
+      "node": "tools",
+      "parent_id": null,
+      "started_at": null,
+      "state_transition": null,
+      "step_id": "tool-1",
+      "tool_call": {
+        "arguments": {
+          "query": "market size"
+        },
+        "call_id": "call_c1",
+        "duration_ms": 12.0,
+        "error": null,
+        "name": "search",
+        "raw_output": {
+          "results": [
+            "page 1"
+          ]
+        }
+      },
+      "type": "tool_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": null,
+      "error": null,
+      "index": 5,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": null,
+      "state_transition": {
+        "changed_keys": [
+          "k1"
+        ],
+        "node": null,
+        "state_after_hash": "s1",
+        "state_before_hash": "s0"
+      },
+      "step_id": "state-1",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": null,
+      "error": null,
+      "index": 6,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": "tool_calls",
+        "model": "gpt-4o",
+        "parsed_output": {
+          "text": "",
+          "tool_calls": [
+            {
+              "call_id": "call_c2",
+              "name": "search",
+              "parse_error": null,
+              "parsed_arguments": {
+                "query": "market size"
+              },
+              "raw_arguments": "{\"query\": \"market size\"}"
+            }
+          ]
+        },
+        "provider": "openai",
+        "provider_raw": null,
+        "raw_response": {
+          "content": "",
+          "finish_reason": "tool_calls",
+          "provider": "openai",
+          "tool_calls": [
+            {
+              "arguments": "{\"query\": \"market size\"}",
+              "id": "call_c2",
+              "name": "search"
+            }
+          ]
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "do the task",
+              "name": null,
+              "role": "user",
+              "tool_call_id": null,
+              "tool_calls": []
+            }
+          ],
+          "params": {
+            "max_tokens": 512
+          },
+          "tools": [
+            {
+              "description": null,
+              "name": "get_order",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "order_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order_id"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "description": null,
+              "name": "issue_refund",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  },
+                  "order_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order_id",
+                  "amount"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "description": null,
+              "name": "search",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 100,
+          "output_tokens": 20,
+          "total_tokens": 120
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": null,
+      "state_transition": null,
+      "step_id": "call-2",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": null,
+      "error": null,
+      "index": 7,
+      "llm_call": null,
+      "node": "tools",
+      "parent_id": null,
+      "started_at": null,
+      "state_transition": null,
+      "step_id": "tool-2",
+      "tool_call": {
+        "arguments": {
+          "query": "market size"
+        },
+        "call_id": "call_c2",
+        "duration_ms": 12.0,
+        "error": null,
+        "name": "search",
+        "raw_output": {
+          "results": [
+            "page 2"
+          ]
+        }
+      },
+      "type": "tool_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": null,
+      "error": null,
+      "index": 8,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": null,
+      "state_transition": {
+        "changed_keys": [
+          "k2"
+        ],
+        "node": null,
+        "state_after_hash": "s2",
+        "state_before_hash": "s1"
+      },
+      "step_id": "state-2",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": null,
+      "error": null,
+      "index": 9,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": "tool_calls",
+        "model": "gpt-4o",
+        "parsed_output": {
+          "text": "",
+          "tool_calls": [
+            {
+              "call_id": "call_c3",
+              "name": "search",
+              "parse_error": null,
+              "parsed_arguments": {
+                "query": "market size"
+              },
+              "raw_arguments": "{\"query\": \"market size\"}"
+            }
+          ]
+        },
+        "provider": "openai",
+        "provider_raw": null,
+        "raw_response": {
+          "content": "",
+          "finish_reason": "tool_calls",
+          "provider": "openai",
+          "tool_calls": [
+            {
+              "arguments": "{\"query\": \"market size\"}",
+              "id": "call_c3",
+              "name": "search"
+            }
+          ]
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "do the task",
+              "name": null,
+              "role": "user",
+              "tool_call_id": null,
+              "tool_calls": []
+            }
+          ],
+          "params": {
+            "max_tokens": 512
+          },
+          "tools": [
+            {
+              "description": null,
+              "name": "get_order",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "order_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order_id"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "description": null,
+              "name": "issue_refund",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  },
+                  "order_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order_id",
+                  "amount"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "description": null,
+              "name": "search",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 100,
+          "output_tokens": 20,
+          "total_tokens": 120
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": null,
+      "state_transition": null,
+      "step_id": "call-3",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": null,
+      "error": null,
+      "index": 10,
+      "llm_call": null,
+      "node": "tools",
+      "parent_id": null,
+      "started_at": null,
+      "state_transition": null,
+      "step_id": "tool-3",
+      "tool_call": {
+        "arguments": {
+          "query": "market size"
+        },
+        "call_id": "call_c3",
+        "duration_ms": 12.0,
+        "error": null,
+        "name": "search",
+        "raw_output": {
+          "results": [
+            "page 3"
+          ]
+        }
+      },
+      "type": "tool_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": null,
+      "error": null,
+      "index": 11,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": null,
+      "state_transition": {
+        "changed_keys": [
+          "k3"
+        ],
+        "node": null,
+        "state_after_hash": "s3",
+        "state_before_hash": "s2"
+      },
+      "step_id": "state-3",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": null,
+      "error": null,
+      "index": 12,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": "stop",
+        "model": "gpt-4o",
+        "parsed_output": {
+          "text": "Done.",
+          "tool_calls": []
+        },
+        "provider": "openai",
+        "provider_raw": null,
+        "raw_response": {
+          "content": "Done.",
+          "finish_reason": "stop",
+          "provider": "openai",
+          "tool_calls": []
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "do the task",
+              "name": null,
+              "role": "user",
+              "tool_call_id": null,
+              "tool_calls": []
+            }
+          ],
+          "params": {
+            "max_tokens": 512
+          },
+          "tools": [
+            {
+              "description": null,
+              "name": "get_order",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "order_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order_id"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "description": null,
+              "name": "issue_refund",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  },
+                  "order_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order_id",
+                  "amount"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "description": null,
+              "name": "search",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 100,
+          "output_tokens": 20,
+          "total_tokens": 120
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": null,
+      "state_transition": null,
+      "step_id": "call-4",
+      "tool_call": null,
+      "type": "llm_call"
+    }
+  ],
+  "trace_schema_version": "1"
+}

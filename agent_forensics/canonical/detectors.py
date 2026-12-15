@@ -57,6 +57,12 @@ class TraceIndex:
     def evidence(self, step: Step, field_path: str, value: Any) -> EvidenceItem:
         return EvidenceItem(step_id=step.step_id, field_path=field_path, excerpt=excerpt(value))
 
+    def evidence_at(
+        self, step_id: str, field_path: str, value: Any
+    ) -> EvidenceItem:
+        """Evidence for a step that may live in another run (a baseline)."""
+        return EvidenceItem(step_id=step_id, field_path=field_path, excerpt=excerpt(value))
+
     def missing_level(self, step: Step) -> str:
         return step.capture_level
 
@@ -683,6 +689,9 @@ def detect_recursion_limit(index: TraceIndex, config: DetectorConfig) -> list[Ca
                 repeated = _last_repeated_tool_pattern(index, config)
                 if repeated:
                     evidence.append(repeated)
+                step_ids = [step.step_id] + (
+                    [repeated.step_id] if repeated is not None else []
+                )
                 out.append(
                     Candidate(
                         detector="loop",
@@ -695,7 +704,7 @@ def detect_recursion_limit(index: TraceIndex, config: DetectorConfig) -> list[Ca
                         severity=Severity.HIGH,
                         evidence=evidence,
                         missing_data=[] if repeated else ["repeated tool-call pattern"],
-                        step_ids=[step.step_id],
+                        step_ids=step_ids,
                         heuristic=True,
                     )
                 )
@@ -811,27 +820,47 @@ def _schema_from_baseline(trace: Trace, tool_name: str) -> Optional[dict[str, An
     return None
 
 
+def _baseline_output(trace: Trace, tool_name: str) -> Optional[tuple[str, Any]]:
+    for step in trace.ordered():
+        if step.type == "tool_call" and step.tool_call and step.tool_call.name == tool_name:
+            if _successful_output(step):
+                return step.step_id, step.tool_call.raw_output
+    return None
+
+
 def detect_tool_output_drift(
     index: TraceIndex,
     config: DetectorConfig,
     baselines: Optional[list[Trace]] = None,
 ) -> list[Candidate]:
     out: list[Candidate] = []
+    # Reference schemas: learned from the run's first successful outputs, or
+    # from the optional ``--baseline`` traces of earlier runs.
     schemas: dict[str, dict[str, Any]] = {}
     first_step: dict[str, Step] = {}
+    baseline_ref: dict[str, tuple[str, Any]] = {}
     if baselines:
         names = {s.tool_call.name for s in _tool_steps(index) if s.tool_call}
         for name in sorted(n for n in names if n):
             for base in baselines:
-                schema = _schema_from_baseline(base, name)
-                if schema is not None:
-                    schemas.setdefault(name, schema)
+                found = _baseline_output(base, name)
+                if found is not None:
+                    baseline_ref[name] = found
+                    schemas[name] = infer_schema(found[1])
                     break
 
+    # A repeated loop of the same call returns the same shape from the second
+    # call on: that is a loop signal, not output drift, so skipped calls are
+    # not compared against the pre-loop reference shape.
+    loop_members = {
+        sid for cand in detect_loop(index, config) for sid in cand.step_ids
+    }
     for step in _tool_steps(index):
         tool = step.tool_call
         name = tool.name
         if not name or tool.error is not None or _is_empty_output(tool.raw_output):
+            continue
+        if step.step_id in loop_members:
             continue
         if name not in schemas:
             schemas[name] = infer_schema(tool.raw_output)
@@ -840,20 +869,21 @@ def detect_tool_output_drift(
         diff = schema_diff(schemas[name], tool.raw_output)
         if not (diff["removed"] or diff["added"] or diff["retyped"]):
             continue
+        if name in baseline_ref:
+            ref_step_id, ref_output = baseline_ref[name]
+        else:
+            ref_step_id, ref_output = first_step[name].step_id, first_step[name].tool_call.raw_output
         is_rename = (
             len(diff["removed"]) == 1 and len(diff["added"]) == 1 and not diff["retyped"]
         )
-        if is_rename:
-            renamed = _args_equivalent_type_check(
-                schemas[name], tool.raw_output, diff["removed"][0], diff["added"][0]
-            )
-        else:
-            renamed = False
+        renamed = is_rename and _args_equivalent_type_check(
+            schemas[name], tool.raw_output, diff["removed"][0], diff["added"][0]
+        )
         kind = "renamed_key" if renamed else (
             "retyped" if diff["retyped"] else "shape_changed"
         )
         evidence = [
-            index.evidence(first_step[name], "tool_call.raw_output", first_step[name].tool_call.raw_output),
+            index.evidence_at(ref_step_id, "tool_call.raw_output", ref_output),
             index.evidence(step, "tool_call.raw_output", tool.raw_output),
         ]
         out.append(
@@ -863,18 +893,19 @@ def detect_tool_output_drift(
                 title=f"Tool output drift ({name}: {kind})",
                 explanation=(
                     f"Tool {name!r} output at {step.step_id} changed shape versus "
-                    f"{first_step[name].step_id}: removed={diff['removed']}, "
+                    f"{ref_step_id}: removed={diff['removed']}, "
                     f"added={diff['added']}, retyped={diff['retyped']}."
                 ),
                 severity=Severity.HIGH if renamed else Severity.MEDIUM,
                 evidence=evidence,
-                step_ids=[first_step[name].step_id, step.step_id],
+                step_ids=[step.step_id],
                 heuristic=not renamed,
             )
         )
         # Adopt the new shape so one change is reported once, not per call.
         schemas[name] = infer_schema(tool.raw_output)
-        first_step[name] = step
+        if name not in baseline_ref:
+            first_step[name] = step
     return out
 
 
@@ -912,12 +943,18 @@ def _args_equivalent_type_check(
 def detect_empty_tool_output(index: TraceIndex, config: DetectorConfig) -> list[Candidate]:
     out: list[Candidate] = []
     tools = _tool_steps(index)
+    looped_tool_steps = {
+        sid for cand in detect_loop(index, config) for sid in cand.step_ids
+    }
     for i, step in enumerate(tools):
         tool = step.tool_call
         if tool.error is not None or not _is_empty_output(tool.raw_output):
             continue
         nxt = index.next_llm(step)
         if nxt is None:
+            continue
+        if step.step_id in looped_tool_steps:
+            # The loop detector already reports the repeated empty calls.
             continue
         # The model proceeded without signalling a failure on the empty result.
         # An explicit retry of the same tool with the same (or equivalent)
@@ -997,31 +1034,35 @@ def detect_premature_termination(index: TraceIndex, config: DetectorConfig) -> l
     if not llm_steps:
         return []
     last = llm_steps[-1]
-    # A later tool/state/error step means the LLM step was not the end.
-    if any(index.position(s) > index.position(last) and s.type in ("tool_call", "llm_call") for s in index.steps):
+    # A later tool/state/error/LLM step means the LLM step was not the end.
+    if any(
+        index.position(s) > index.position(last) and s.type in ("tool_call", "llm_call")
+        for s in index.steps
+    ):
         return []
     llm = last.llm_call
+    # The stop reason must be a recorded, recognised provider value: an empty
+    # final answer with no usable stop reason cannot be called premature.
     cls, known = index.finish(llm)
-    no_text = _is_empty_text(llm.parsed_output.text)
-    no_calls = not llm.parsed_output.tool_calls
-
-    trigger: Optional[str] = None
-    if no_text and no_calls:
-        trigger = f"the final response is empty (finish class {cls})"
-    elif no_text and cls in ("truncated", "filtered", "refused", "error"):
-        trigger = f"the final response was cut off (finish class {cls}) and has no text"
-    if trigger is None:
+    if not known:
         return []
-
-    evidence = [
-        index.evidence(last, "llm_call.parsed_output", llm.parsed_output.model_dump()),
-    ]
+    if not _is_empty_text(llm.parsed_output.text):
+        return []
+    if cls == "tool_stop":
+        return []
+    evidence = [index.evidence(last, "llm_call.parsed_output", llm.parsed_output.model_dump())]
     if llm.finish_reason_raw is not None:
         evidence.append(index.evidence(last, "llm_call.finish_reason_raw", llm.finish_reason_raw))
+    if llm.block_reason_raw is not None:
+        evidence.append(
+            index.evidence(last, "llm_call.block_reason_raw", llm.block_reason_raw)
+        )
+    if llm.parsed_output.tool_calls:
+        trigger = "no final text was produced although tool calls were emitted"
+    else:
+        trigger = f"the final response is empty (finish class {cls})"
     missing = []
-    if not known:
-        missing.append(f"{last.step_id}.llm_call.finish_reason_raw")
-    if index.trace.run_info.outcome is None:
+    if index.trace.run_info.outcome in (None, "unknown"):
         missing.append("run_info.outcome")
     return [
         Candidate(

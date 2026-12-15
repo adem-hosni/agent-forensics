@@ -1,0 +1,14 @@
+{
+  "findings": [
+    {
+      "failure_type": "loop",
+      "status": "suspected",
+      "steps": [
+        "tool-0",
+        "tool-1",
+        "tool-2",
+        "tool-3"
+      ]
+    }
+  ]
+}

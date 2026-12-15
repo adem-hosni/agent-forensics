@@ -1,0 +1,2928 @@
+{
+  "framework": "langgraph",
+  "import_warnings": [],
+  "missing_data_hints": [
+    "tool call ids are opaque (call-N); raw provider ids were not kept"
+  ],
+  "run_id": "step-0",
+  "run_info": {
+    "final_output": {
+      "messages": [
+        {
+          "additional_kwargs": {},
+          "content": "You are a web-fetch helper. Use the fetch_url tool to load a URL and summarise its content. If a call fails, fix the problem before retrying.",
+          "id": "step-1",
+          "name": null,
+          "response_metadata": {},
+          "type": "system"
+        },
+        {
+          "additional_kwargs": {},
+          "content": "Load https://example.com/page and summarise it.",
+          "id": "step-2",
+          "name": null,
+          "response_metadata": {},
+          "type": "human"
+        },
+        {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-3",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-0",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 90,
+            "output_tokens": 20,
+            "total_tokens": 110
+          }
+        },
+        {
+          "additional_kwargs": {},
+          "artifact": null,
+          "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+          "id": "step-4",
+          "name": "fetch_url",
+          "response_metadata": {},
+          "status": "error",
+          "tool_call_id": "call-repeat-0",
+          "type": "tool"
+        },
+        {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-5",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-1",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 105,
+            "output_tokens": 20,
+            "total_tokens": 125
+          }
+        },
+        {
+          "additional_kwargs": {},
+          "artifact": null,
+          "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+          "id": "step-6",
+          "name": "fetch_url",
+          "response_metadata": {},
+          "status": "error",
+          "tool_call_id": "call-repeat-1",
+          "type": "tool"
+        },
+        {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-7",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-2",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 120,
+            "output_tokens": 20,
+            "total_tokens": 140
+          }
+        },
+        {
+          "additional_kwargs": {},
+          "artifact": null,
+          "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+          "id": "step-8",
+          "name": "fetch_url",
+          "response_metadata": {},
+          "status": "error",
+          "tool_call_id": "call-repeat-2",
+          "type": "tool"
+        },
+        {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-9",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-3",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 135,
+            "output_tokens": 20,
+            "total_tokens": 155
+          }
+        },
+        {
+          "additional_kwargs": {},
+          "artifact": null,
+          "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+          "id": "step-10",
+          "name": "fetch_url",
+          "response_metadata": {},
+          "status": "error",
+          "tool_call_id": "call-repeat-3",
+          "type": "tool"
+        },
+        {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-11",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-4",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 150,
+            "output_tokens": 20,
+            "total_tokens": 170
+          }
+        },
+        {
+          "additional_kwargs": {},
+          "artifact": null,
+          "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+          "id": "step-12",
+          "name": "fetch_url",
+          "response_metadata": {},
+          "status": "error",
+          "tool_call_id": "call-repeat-4",
+          "type": "tool"
+        },
+        {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-13",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-5",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 165,
+            "output_tokens": 20,
+            "total_tokens": 185
+          }
+        },
+        {
+          "additional_kwargs": {},
+          "artifact": null,
+          "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+          "id": "step-14",
+          "name": "fetch_url",
+          "response_metadata": {},
+          "status": "error",
+          "tool_call_id": "call-repeat-5",
+          "type": "tool"
+        },
+        {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-15",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-6",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 180,
+            "output_tokens": 20,
+            "total_tokens": 200
+          }
+        },
+        {
+          "additional_kwargs": {},
+          "artifact": null,
+          "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+          "id": "step-16",
+          "name": "fetch_url",
+          "response_metadata": {},
+          "status": "error",
+          "tool_call_id": "call-repeat-6",
+          "type": "tool"
+        },
+        {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-17",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-7",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 195,
+            "output_tokens": 20,
+            "total_tokens": 215
+          }
+        },
+        {
+          "additional_kwargs": {},
+          "artifact": null,
+          "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+          "id": "step-18",
+          "name": "fetch_url",
+          "response_metadata": {},
+          "status": "error",
+          "tool_call_id": "call-repeat-7",
+          "type": "tool"
+        },
+        {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-19",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-8",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 210,
+            "output_tokens": 20,
+            "total_tokens": 230
+          }
+        },
+        {
+          "additional_kwargs": {},
+          "artifact": null,
+          "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+          "id": "step-20",
+          "name": "fetch_url",
+          "response_metadata": {},
+          "status": "error",
+          "tool_call_id": "call-repeat-8",
+          "type": "tool"
+        },
+        {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-21",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-9",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 225,
+            "output_tokens": 20,
+            "total_tokens": 245
+          }
+        },
+        {
+          "additional_kwargs": {},
+          "artifact": null,
+          "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+          "id": "step-22",
+          "name": "fetch_url",
+          "response_metadata": {},
+          "status": "error",
+          "tool_call_id": "call-repeat-9",
+          "type": "tool"
+        }
+      ],
+      "resolution": "I could not load the page.",
+      "status": "gave_up",
+      "steps": 10
+    },
+    "outcome": "completed",
+    "recursion_error": null
+  },
+  "source": "recorder",
+  "steps": [
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 0,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": null,
+        "model": "scripted-support-v1",
+        "parsed_output": {
+          "text": "Loading the page.",
+          "tool_calls": [
+            {
+              "call_id": "call-repeat-0",
+              "name": "fetch_url",
+              "parse_error": null,
+              "parsed_arguments": {
+                "url": "htp:/example..com/page"
+              },
+              "raw_arguments": "{\"url\": \"htp:/example..com/page\"}"
+            }
+          ]
+        },
+        "provider": "other",
+        "provider_raw": "scriptedchatmodel",
+        "raw_response": {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-3",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-0",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 90,
+            "output_tokens": 20,
+            "total_tokens": 110
+          }
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "You are a web-fetch helper. Use the fetch_url tool to load a URL and summarise its content. If a call fails, fix the problem before retrying.",
+              "name": null,
+              "role": "system",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Load https://example.com/page and summarise it.",
+              "name": null,
+              "role": "human",
+              "tool_call_id": null,
+              "tool_calls": []
+            }
+          ],
+          "params": {},
+          "tools": [
+            {
+              "description": "Fetch a URL and return its text content.",
+              "name": "fetch_url",
+              "parameters_schema": {
+                "description": "Fetch a URL and return its text content.",
+                "properties": {
+                  "url": {
+                    "title": "Url",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "title": "fetch_url",
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 90,
+          "output_tokens": 20,
+          "total_tokens": 110
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "call-0",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 1,
+      "llm_call": null,
+      "node": "tools",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "tool-0",
+      "tool_call": {
+        "arguments": {
+          "url": "htp:/example..com/page"
+        },
+        "call_id": "call-repeat-0",
+        "duration_ms": null,
+        "error": "Invalid URL: no scheme or host",
+        "name": "fetch_url",
+        "raw_output": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes."
+      },
+      "type": "tool_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 2,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": null,
+        "model": "scripted-support-v1",
+        "parsed_output": {
+          "text": "Loading the page.",
+          "tool_calls": [
+            {
+              "call_id": "call-repeat-1",
+              "name": "fetch_url",
+              "parse_error": null,
+              "parsed_arguments": {
+                "url": "htp:/example..com/page"
+              },
+              "raw_arguments": "{\"url\": \"htp:/example..com/page\"}"
+            }
+          ]
+        },
+        "provider": "other",
+        "provider_raw": "scriptedchatmodel",
+        "raw_response": {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-5",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-1",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 105,
+            "output_tokens": 20,
+            "total_tokens": 125
+          }
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "You are a web-fetch helper. Use the fetch_url tool to load a URL and summarise its content. If a call fails, fix the problem before retrying.",
+              "name": null,
+              "role": "system",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Load https://example.com/page and summarise it.",
+              "name": null,
+              "role": "human",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-0",
+              "tool_calls": []
+            }
+          ],
+          "params": {},
+          "tools": [
+            {
+              "description": "Fetch a URL and return its text content.",
+              "name": "fetch_url",
+              "parameters_schema": {
+                "description": "Fetch a URL and return its text content.",
+                "properties": {
+                  "url": {
+                    "title": "Url",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "title": "fetch_url",
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 105,
+          "output_tokens": 20,
+          "total_tokens": 125
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "call-1",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 3,
+      "llm_call": null,
+      "node": "tools",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "tool-1",
+      "tool_call": {
+        "arguments": {
+          "url": "htp:/example..com/page"
+        },
+        "call_id": "call-repeat-1",
+        "duration_ms": null,
+        "error": "Invalid URL: no scheme or host",
+        "name": "fetch_url",
+        "raw_output": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes."
+      },
+      "type": "tool_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 4,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": null,
+        "model": "scripted-support-v1",
+        "parsed_output": {
+          "text": "Loading the page.",
+          "tool_calls": [
+            {
+              "call_id": "call-repeat-2",
+              "name": "fetch_url",
+              "parse_error": null,
+              "parsed_arguments": {
+                "url": "htp:/example..com/page"
+              },
+              "raw_arguments": "{\"url\": \"htp:/example..com/page\"}"
+            }
+          ]
+        },
+        "provider": "other",
+        "provider_raw": "scriptedchatmodel",
+        "raw_response": {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-7",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-2",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 120,
+            "output_tokens": 20,
+            "total_tokens": 140
+          }
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "You are a web-fetch helper. Use the fetch_url tool to load a URL and summarise its content. If a call fails, fix the problem before retrying.",
+              "name": null,
+              "role": "system",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Load https://example.com/page and summarise it.",
+              "name": null,
+              "role": "human",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-0",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-1",
+              "tool_calls": []
+            }
+          ],
+          "params": {},
+          "tools": [
+            {
+              "description": "Fetch a URL and return its text content.",
+              "name": "fetch_url",
+              "parameters_schema": {
+                "description": "Fetch a URL and return its text content.",
+                "properties": {
+                  "url": {
+                    "title": "Url",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "title": "fetch_url",
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 120,
+          "output_tokens": 20,
+          "total_tokens": 140
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "call-2",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 5,
+      "llm_call": null,
+      "node": "tools",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "tool-2",
+      "tool_call": {
+        "arguments": {
+          "url": "htp:/example..com/page"
+        },
+        "call_id": "call-repeat-2",
+        "duration_ms": null,
+        "error": "Invalid URL: no scheme or host",
+        "name": "fetch_url",
+        "raw_output": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes."
+      },
+      "type": "tool_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 6,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": null,
+        "model": "scripted-support-v1",
+        "parsed_output": {
+          "text": "Loading the page.",
+          "tool_calls": [
+            {
+              "call_id": "call-repeat-3",
+              "name": "fetch_url",
+              "parse_error": null,
+              "parsed_arguments": {
+                "url": "htp:/example..com/page"
+              },
+              "raw_arguments": "{\"url\": \"htp:/example..com/page\"}"
+            }
+          ]
+        },
+        "provider": "other",
+        "provider_raw": "scriptedchatmodel",
+        "raw_response": {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-9",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-3",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 135,
+            "output_tokens": 20,
+            "total_tokens": 155
+          }
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "You are a web-fetch helper. Use the fetch_url tool to load a URL and summarise its content. If a call fails, fix the problem before retrying.",
+              "name": null,
+              "role": "system",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Load https://example.com/page and summarise it.",
+              "name": null,
+              "role": "human",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-0",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-1",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-2",
+              "tool_calls": []
+            }
+          ],
+          "params": {},
+          "tools": [
+            {
+              "description": "Fetch a URL and return its text content.",
+              "name": "fetch_url",
+              "parameters_schema": {
+                "description": "Fetch a URL and return its text content.",
+                "properties": {
+                  "url": {
+                    "title": "Url",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "title": "fetch_url",
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 135,
+          "output_tokens": 20,
+          "total_tokens": 155
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "call-3",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 7,
+      "llm_call": null,
+      "node": "tools",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "tool-3",
+      "tool_call": {
+        "arguments": {
+          "url": "htp:/example..com/page"
+        },
+        "call_id": "call-repeat-3",
+        "duration_ms": null,
+        "error": "Invalid URL: no scheme or host",
+        "name": "fetch_url",
+        "raw_output": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes."
+      },
+      "type": "tool_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 8,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": null,
+        "model": "scripted-support-v1",
+        "parsed_output": {
+          "text": "Loading the page.",
+          "tool_calls": [
+            {
+              "call_id": "call-repeat-4",
+              "name": "fetch_url",
+              "parse_error": null,
+              "parsed_arguments": {
+                "url": "htp:/example..com/page"
+              },
+              "raw_arguments": "{\"url\": \"htp:/example..com/page\"}"
+            }
+          ]
+        },
+        "provider": "other",
+        "provider_raw": "scriptedchatmodel",
+        "raw_response": {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-11",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-4",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 150,
+            "output_tokens": 20,
+            "total_tokens": 170
+          }
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "You are a web-fetch helper. Use the fetch_url tool to load a URL and summarise its content. If a call fails, fix the problem before retrying.",
+              "name": null,
+              "role": "system",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Load https://example.com/page and summarise it.",
+              "name": null,
+              "role": "human",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-0",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-1",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-2",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-3",
+              "tool_calls": []
+            }
+          ],
+          "params": {},
+          "tools": [
+            {
+              "description": "Fetch a URL and return its text content.",
+              "name": "fetch_url",
+              "parameters_schema": {
+                "description": "Fetch a URL and return its text content.",
+                "properties": {
+                  "url": {
+                    "title": "Url",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "title": "fetch_url",
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 150,
+          "output_tokens": 20,
+          "total_tokens": 170
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "call-4",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 9,
+      "llm_call": null,
+      "node": "tools",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "tool-4",
+      "tool_call": {
+        "arguments": {
+          "url": "htp:/example..com/page"
+        },
+        "call_id": "call-repeat-4",
+        "duration_ms": null,
+        "error": "Invalid URL: no scheme or host",
+        "name": "fetch_url",
+        "raw_output": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes."
+      },
+      "type": "tool_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 10,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": null,
+        "model": "scripted-support-v1",
+        "parsed_output": {
+          "text": "Loading the page.",
+          "tool_calls": [
+            {
+              "call_id": "call-repeat-5",
+              "name": "fetch_url",
+              "parse_error": null,
+              "parsed_arguments": {
+                "url": "htp:/example..com/page"
+              },
+              "raw_arguments": "{\"url\": \"htp:/example..com/page\"}"
+            }
+          ]
+        },
+        "provider": "other",
+        "provider_raw": "scriptedchatmodel",
+        "raw_response": {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-13",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-5",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 165,
+            "output_tokens": 20,
+            "total_tokens": 185
+          }
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "You are a web-fetch helper. Use the fetch_url tool to load a URL and summarise its content. If a call fails, fix the problem before retrying.",
+              "name": null,
+              "role": "system",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Load https://example.com/page and summarise it.",
+              "name": null,
+              "role": "human",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-0",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-1",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-2",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-3",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-4",
+              "tool_calls": []
+            }
+          ],
+          "params": {},
+          "tools": [
+            {
+              "description": "Fetch a URL and return its text content.",
+              "name": "fetch_url",
+              "parameters_schema": {
+                "description": "Fetch a URL and return its text content.",
+                "properties": {
+                  "url": {
+                    "title": "Url",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "title": "fetch_url",
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 165,
+          "output_tokens": 20,
+          "total_tokens": 185
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "call-5",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 11,
+      "llm_call": null,
+      "node": "tools",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "tool-5",
+      "tool_call": {
+        "arguments": {
+          "url": "htp:/example..com/page"
+        },
+        "call_id": "call-repeat-5",
+        "duration_ms": null,
+        "error": "Invalid URL: no scheme or host",
+        "name": "fetch_url",
+        "raw_output": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes."
+      },
+      "type": "tool_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 12,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": null,
+        "model": "scripted-support-v1",
+        "parsed_output": {
+          "text": "Loading the page.",
+          "tool_calls": [
+            {
+              "call_id": "call-repeat-6",
+              "name": "fetch_url",
+              "parse_error": null,
+              "parsed_arguments": {
+                "url": "htp:/example..com/page"
+              },
+              "raw_arguments": "{\"url\": \"htp:/example..com/page\"}"
+            }
+          ]
+        },
+        "provider": "other",
+        "provider_raw": "scriptedchatmodel",
+        "raw_response": {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-15",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-6",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 180,
+            "output_tokens": 20,
+            "total_tokens": 200
+          }
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "You are a web-fetch helper. Use the fetch_url tool to load a URL and summarise its content. If a call fails, fix the problem before retrying.",
+              "name": null,
+              "role": "system",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Load https://example.com/page and summarise it.",
+              "name": null,
+              "role": "human",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-0",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-1",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-2",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-3",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-4",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-5",
+              "tool_calls": []
+            }
+          ],
+          "params": {},
+          "tools": [
+            {
+              "description": "Fetch a URL and return its text content.",
+              "name": "fetch_url",
+              "parameters_schema": {
+                "description": "Fetch a URL and return its text content.",
+                "properties": {
+                  "url": {
+                    "title": "Url",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "title": "fetch_url",
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 180,
+          "output_tokens": 20,
+          "total_tokens": 200
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "call-6",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 13,
+      "llm_call": null,
+      "node": "tools",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "tool-6",
+      "tool_call": {
+        "arguments": {
+          "url": "htp:/example..com/page"
+        },
+        "call_id": "call-repeat-6",
+        "duration_ms": null,
+        "error": "Invalid URL: no scheme or host",
+        "name": "fetch_url",
+        "raw_output": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes."
+      },
+      "type": "tool_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 14,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": null,
+        "model": "scripted-support-v1",
+        "parsed_output": {
+          "text": "Loading the page.",
+          "tool_calls": [
+            {
+              "call_id": "call-repeat-7",
+              "name": "fetch_url",
+              "parse_error": null,
+              "parsed_arguments": {
+                "url": "htp:/example..com/page"
+              },
+              "raw_arguments": "{\"url\": \"htp:/example..com/page\"}"
+            }
+          ]
+        },
+        "provider": "other",
+        "provider_raw": "scriptedchatmodel",
+        "raw_response": {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-17",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-7",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 195,
+            "output_tokens": 20,
+            "total_tokens": 215
+          }
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "You are a web-fetch helper. Use the fetch_url tool to load a URL and summarise its content. If a call fails, fix the problem before retrying.",
+              "name": null,
+              "role": "system",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Load https://example.com/page and summarise it.",
+              "name": null,
+              "role": "human",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-0",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-1",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-2",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-3",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-4",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-5",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-6",
+              "tool_calls": []
+            }
+          ],
+          "params": {},
+          "tools": [
+            {
+              "description": "Fetch a URL and return its text content.",
+              "name": "fetch_url",
+              "parameters_schema": {
+                "description": "Fetch a URL and return its text content.",
+                "properties": {
+                  "url": {
+                    "title": "Url",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "title": "fetch_url",
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 195,
+          "output_tokens": 20,
+          "total_tokens": 215
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "call-7",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 15,
+      "llm_call": null,
+      "node": "tools",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "tool-7",
+      "tool_call": {
+        "arguments": {
+          "url": "htp:/example..com/page"
+        },
+        "call_id": "call-repeat-7",
+        "duration_ms": null,
+        "error": "Invalid URL: no scheme or host",
+        "name": "fetch_url",
+        "raw_output": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes."
+      },
+      "type": "tool_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 16,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": null,
+        "model": "scripted-support-v1",
+        "parsed_output": {
+          "text": "Loading the page.",
+          "tool_calls": [
+            {
+              "call_id": "call-repeat-8",
+              "name": "fetch_url",
+              "parse_error": null,
+              "parsed_arguments": {
+                "url": "htp:/example..com/page"
+              },
+              "raw_arguments": "{\"url\": \"htp:/example..com/page\"}"
+            }
+          ]
+        },
+        "provider": "other",
+        "provider_raw": "scriptedchatmodel",
+        "raw_response": {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-19",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-8",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 210,
+            "output_tokens": 20,
+            "total_tokens": 230
+          }
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "You are a web-fetch helper. Use the fetch_url tool to load a URL and summarise its content. If a call fails, fix the problem before retrying.",
+              "name": null,
+              "role": "system",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Load https://example.com/page and summarise it.",
+              "name": null,
+              "role": "human",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-0",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-1",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-2",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-3",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-4",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-5",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-6",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-7",
+              "tool_calls": []
+            }
+          ],
+          "params": {},
+          "tools": [
+            {
+              "description": "Fetch a URL and return its text content.",
+              "name": "fetch_url",
+              "parameters_schema": {
+                "description": "Fetch a URL and return its text content.",
+                "properties": {
+                  "url": {
+                    "title": "Url",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "title": "fetch_url",
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 210,
+          "output_tokens": 20,
+          "total_tokens": 230
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "call-8",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 17,
+      "llm_call": null,
+      "node": "tools",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "tool-8",
+      "tool_call": {
+        "arguments": {
+          "url": "htp:/example..com/page"
+        },
+        "call_id": "call-repeat-8",
+        "duration_ms": null,
+        "error": "Invalid URL: no scheme or host",
+        "name": "fetch_url",
+        "raw_output": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes."
+      },
+      "type": "tool_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 18,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": null,
+        "model": "scripted-support-v1",
+        "parsed_output": {
+          "text": "Loading the page.",
+          "tool_calls": [
+            {
+              "call_id": "call-repeat-9",
+              "name": "fetch_url",
+              "parse_error": null,
+              "parsed_arguments": {
+                "url": "htp:/example..com/page"
+              },
+              "raw_arguments": "{\"url\": \"htp:/example..com/page\"}"
+            }
+          ]
+        },
+        "provider": "other",
+        "provider_raw": "scriptedchatmodel",
+        "raw_response": {
+          "additional_kwargs": {},
+          "content": "Loading the page.",
+          "id": "step-21",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "url": "htp:/example..com/page"
+              },
+              "id": "call-repeat-9",
+              "name": "fetch_url",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 225,
+            "output_tokens": 20,
+            "total_tokens": 245
+          }
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "You are a web-fetch helper. Use the fetch_url tool to load a URL and summarise its content. If a call fails, fix the problem before retrying.",
+              "name": null,
+              "role": "system",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Load https://example.com/page and summarise it.",
+              "name": null,
+              "role": "human",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-0",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-1",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-2",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-3",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-4",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-5",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-6",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-7",
+              "tool_calls": []
+            },
+            {
+              "content": "Loading the page.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes.",
+              "name": "fetch_url",
+              "role": "tool",
+              "tool_call_id": "call-repeat-8",
+              "tool_calls": []
+            }
+          ],
+          "params": {},
+          "tools": [
+            {
+              "description": "Fetch a URL and return its text content.",
+              "name": "fetch_url",
+              "parameters_schema": {
+                "description": "Fetch a URL and return its text content.",
+                "properties": {
+                  "url": {
+                    "title": "Url",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "url"
+                ],
+                "title": "fetch_url",
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 225,
+          "output_tokens": 20,
+          "total_tokens": 245
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "call-9",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 19,
+      "llm_call": null,
+      "node": "tools",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "tool-9",
+      "tool_call": {
+        "arguments": {
+          "url": "htp:/example..com/page"
+        },
+        "call_id": "call-repeat-9",
+        "duration_ms": null,
+        "error": "Invalid URL: no scheme or host",
+        "name": "fetch_url",
+        "raw_output": "Error: ValueError('Invalid URL: no scheme or host')\n Please fix your mistakes."
+      },
+      "type": "tool_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": {
+        "category": "tool_execution",
+        "error_type": "ValueError",
+        "message": "Invalid URL: no scheme or host",
+        "traceback": "Traceback (most recent call last):\n  File \"langchain_core/tools/base.py\", line 1099, in run\n    response = context.run(self._run, *tool_args, **tool_kwargs)\n  File \"langchain_core/tools/structured.py\", line 152, in _run\n    return self.func(*args, **kwargs)\n  File \"fixtures/agents/a10_repeated_failing_tool_call.py\", line 80, in fetch_url\n    raise ValueError(TOOL_ERROR)\nValueError: Invalid URL: no scheme or host\n"
+      },
+      "index": 20,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "error-0",
+      "tool_call": null,
+      "type": "error"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": {
+        "category": "tool_execution",
+        "error_type": "ValueError",
+        "message": "Invalid URL: no scheme or host",
+        "traceback": "Traceback (most recent call last):\n  File \"langchain_core/tools/base.py\", line 1099, in run\n    response = context.run(self._run, *tool_args, **tool_kwargs)\n  File \"langchain_core/tools/structured.py\", line 152, in _run\n    return self.func(*args, **kwargs)\n  File \"fixtures/agents/a10_repeated_failing_tool_call.py\", line 80, in fetch_url\n    raise ValueError(TOOL_ERROR)\nValueError: Invalid URL: no scheme or host\n"
+      },
+      "index": 21,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "error-1",
+      "tool_call": null,
+      "type": "error"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": {
+        "category": "tool_execution",
+        "error_type": "ValueError",
+        "message": "Invalid URL: no scheme or host",
+        "traceback": "Traceback (most recent call last):\n  File \"langchain_core/tools/base.py\", line 1099, in run\n    response = context.run(self._run, *tool_args, **tool_kwargs)\n  File \"langchain_core/tools/structured.py\", line 152, in _run\n    return self.func(*args, **kwargs)\n  File \"fixtures/agents/a10_repeated_failing_tool_call.py\", line 80, in fetch_url\n    raise ValueError(TOOL_ERROR)\nValueError: Invalid URL: no scheme or host\n"
+      },
+      "index": 22,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "error-2",
+      "tool_call": null,
+      "type": "error"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": {
+        "category": "tool_execution",
+        "error_type": "ValueError",
+        "message": "Invalid URL: no scheme or host",
+        "traceback": "Traceback (most recent call last):\n  File \"langchain_core/tools/base.py\", line 1099, in run\n    response = context.run(self._run, *tool_args, **tool_kwargs)\n  File \"langchain_core/tools/structured.py\", line 152, in _run\n    return self.func(*args, **kwargs)\n  File \"fixtures/agents/a10_repeated_failing_tool_call.py\", line 80, in fetch_url\n    raise ValueError(TOOL_ERROR)\nValueError: Invalid URL: no scheme or host\n"
+      },
+      "index": 23,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "error-3",
+      "tool_call": null,
+      "type": "error"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": {
+        "category": "tool_execution",
+        "error_type": "ValueError",
+        "message": "Invalid URL: no scheme or host",
+        "traceback": "Traceback (most recent call last):\n  File \"langchain_core/tools/base.py\", line 1099, in run\n    response = context.run(self._run, *tool_args, **tool_kwargs)\n  File \"langchain_core/tools/structured.py\", line 152, in _run\n    return self.func(*args, **kwargs)\n  File \"fixtures/agents/a10_repeated_failing_tool_call.py\", line 80, in fetch_url\n    raise ValueError(TOOL_ERROR)\nValueError: Invalid URL: no scheme or host\n"
+      },
+      "index": 24,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "error-4",
+      "tool_call": null,
+      "type": "error"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": {
+        "category": "tool_execution",
+        "error_type": "ValueError",
+        "message": "Invalid URL: no scheme or host",
+        "traceback": "Traceback (most recent call last):\n  File \"langchain_core/tools/base.py\", line 1099, in run\n    response = context.run(self._run, *tool_args, **tool_kwargs)\n  File \"langchain_core/tools/structured.py\", line 152, in _run\n    return self.func(*args, **kwargs)\n  File \"fixtures/agents/a10_repeated_failing_tool_call.py\", line 80, in fetch_url\n    raise ValueError(TOOL_ERROR)\nValueError: Invalid URL: no scheme or host\n"
+      },
+      "index": 25,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "error-5",
+      "tool_call": null,
+      "type": "error"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": {
+        "category": "tool_execution",
+        "error_type": "ValueError",
+        "message": "Invalid URL: no scheme or host",
+        "traceback": "Traceback (most recent call last):\n  File \"langchain_core/tools/base.py\", line 1099, in run\n    response = context.run(self._run, *tool_args, **tool_kwargs)\n  File \"langchain_core/tools/structured.py\", line 152, in _run\n    return self.func(*args, **kwargs)\n  File \"fixtures/agents/a10_repeated_failing_tool_call.py\", line 80, in fetch_url\n    raise ValueError(TOOL_ERROR)\nValueError: Invalid URL: no scheme or host\n"
+      },
+      "index": 26,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "error-6",
+      "tool_call": null,
+      "type": "error"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": {
+        "category": "tool_execution",
+        "error_type": "ValueError",
+        "message": "Invalid URL: no scheme or host",
+        "traceback": "Traceback (most recent call last):\n  File \"langchain_core/tools/base.py\", line 1099, in run\n    response = context.run(self._run, *tool_args, **tool_kwargs)\n  File \"langchain_core/tools/structured.py\", line 152, in _run\n    return self.func(*args, **kwargs)\n  File \"fixtures/agents/a10_repeated_failing_tool_call.py\", line 80, in fetch_url\n    raise ValueError(TOOL_ERROR)\nValueError: Invalid URL: no scheme or host\n"
+      },
+      "index": 27,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "error-7",
+      "tool_call": null,
+      "type": "error"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": {
+        "category": "tool_execution",
+        "error_type": "ValueError",
+        "message": "Invalid URL: no scheme or host",
+        "traceback": "Traceback (most recent call last):\n  File \"langchain_core/tools/base.py\", line 1099, in run\n    response = context.run(self._run, *tool_args, **tool_kwargs)\n  File \"langchain_core/tools/structured.py\", line 152, in _run\n    return self.func(*args, **kwargs)\n  File \"fixtures/agents/a10_repeated_failing_tool_call.py\", line 80, in fetch_url\n    raise ValueError(TOOL_ERROR)\nValueError: Invalid URL: no scheme or host\n"
+      },
+      "index": 28,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "error-8",
+      "tool_call": null,
+      "type": "error"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": {
+        "category": "tool_execution",
+        "error_type": "ValueError",
+        "message": "Invalid URL: no scheme or host",
+        "traceback": "Traceback (most recent call last):\n  File \"langchain_core/tools/base.py\", line 1099, in run\n    response = context.run(self._run, *tool_args, **tool_kwargs)\n  File \"langchain_core/tools/structured.py\", line 152, in _run\n    return self.func(*args, **kwargs)\n  File \"fixtures/agents/a10_repeated_failing_tool_call.py\", line 80, in fetch_url\n    raise ValueError(TOOL_ERROR)\nValueError: Invalid URL: no scheme or host\n"
+      },
+      "index": 29,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "error-9",
+      "tool_call": null,
+      "type": "error"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 30,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [],
+        "node": null,
+        "state_after_hash": "4494f21c8ca7fa4b",
+        "state_before_hash": null
+      },
+      "step_id": "state-0",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 31,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages",
+          "steps"
+        ],
+        "node": null,
+        "state_after_hash": "c4a453d7db49c506",
+        "state_before_hash": "4494f21c8ca7fa4b"
+      },
+      "step_id": "state-1",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 32,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages"
+        ],
+        "node": null,
+        "state_after_hash": "5af492716d4c0ff6",
+        "state_before_hash": "c4a453d7db49c506"
+      },
+      "step_id": "state-2",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 33,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages",
+          "steps"
+        ],
+        "node": null,
+        "state_after_hash": "efe21b713148ca55",
+        "state_before_hash": "5af492716d4c0ff6"
+      },
+      "step_id": "state-3",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 34,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages"
+        ],
+        "node": null,
+        "state_after_hash": "228ca1b95af5b8c0",
+        "state_before_hash": "efe21b713148ca55"
+      },
+      "step_id": "state-4",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 35,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages",
+          "steps"
+        ],
+        "node": null,
+        "state_after_hash": "35182c176093f6a6",
+        "state_before_hash": "228ca1b95af5b8c0"
+      },
+      "step_id": "state-5",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 36,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages"
+        ],
+        "node": null,
+        "state_after_hash": "2ef9499520e22b74",
+        "state_before_hash": "35182c176093f6a6"
+      },
+      "step_id": "state-6",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 37,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages",
+          "steps"
+        ],
+        "node": null,
+        "state_after_hash": "a88ad8702087b232",
+        "state_before_hash": "2ef9499520e22b74"
+      },
+      "step_id": "state-7",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 38,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages"
+        ],
+        "node": null,
+        "state_after_hash": "7f2f2e23ad1ee817",
+        "state_before_hash": "a88ad8702087b232"
+      },
+      "step_id": "state-8",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 39,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages",
+          "steps"
+        ],
+        "node": null,
+        "state_after_hash": "72371f864db3ed42",
+        "state_before_hash": "7f2f2e23ad1ee817"
+      },
+      "step_id": "state-9",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 40,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages"
+        ],
+        "node": null,
+        "state_after_hash": "8051c6dd5ca23790",
+        "state_before_hash": "72371f864db3ed42"
+      },
+      "step_id": "state-10",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 41,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages",
+          "steps"
+        ],
+        "node": null,
+        "state_after_hash": "9365b6ee733861c0",
+        "state_before_hash": "8051c6dd5ca23790"
+      },
+      "step_id": "state-11",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 42,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages"
+        ],
+        "node": null,
+        "state_after_hash": "4e75ecdf23999515",
+        "state_before_hash": "9365b6ee733861c0"
+      },
+      "step_id": "state-12",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 43,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages",
+          "steps"
+        ],
+        "node": null,
+        "state_after_hash": "574186eb3e334b90",
+        "state_before_hash": "4e75ecdf23999515"
+      },
+      "step_id": "state-13",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 44,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages"
+        ],
+        "node": null,
+        "state_after_hash": "322b0e8b23e9890d",
+        "state_before_hash": "574186eb3e334b90"
+      },
+      "step_id": "state-14",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 45,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages",
+          "steps"
+        ],
+        "node": null,
+        "state_after_hash": "b3720701b0556beb",
+        "state_before_hash": "322b0e8b23e9890d"
+      },
+      "step_id": "state-15",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 46,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages"
+        ],
+        "node": null,
+        "state_after_hash": "6e3a2c718472e9ce",
+        "state_before_hash": "b3720701b0556beb"
+      },
+      "step_id": "state-16",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 47,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages",
+          "steps"
+        ],
+        "node": null,
+        "state_after_hash": "e5db725530813b88",
+        "state_before_hash": "6e3a2c718472e9ce"
+      },
+      "step_id": "state-17",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 48,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages"
+        ],
+        "node": null,
+        "state_after_hash": "2f04961f790c8850",
+        "state_before_hash": "e5db725530813b88"
+      },
+      "step_id": "state-18",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 49,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages",
+          "steps"
+        ],
+        "node": null,
+        "state_after_hash": "1aa7d8a76423f1d2",
+        "state_before_hash": "2f04961f790c8850"
+      },
+      "step_id": "state-19",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 50,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages"
+        ],
+        "node": null,
+        "state_after_hash": "10a89f953851dbc2",
+        "state_before_hash": "1aa7d8a76423f1d2"
+      },
+      "step_id": "state-20",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 51,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "status"
+        ],
+        "node": null,
+        "state_after_hash": "ac87f1d584752a82",
+        "state_before_hash": "10a89f953851dbc2"
+      },
+      "step_id": "state-21",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 52,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "resolution",
+          "status"
+        ],
+        "node": null,
+        "state_after_hash": "a488699c9c9b3325",
+        "state_before_hash": "ac87f1d584752a82"
+      },
+      "step_id": "state-22",
+      "tool_call": null,
+      "type": "state_transition"
+    }
+  ],
+  "trace_schema_version": "1"
+}

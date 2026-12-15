@@ -1,0 +1,12 @@
+{
+  "findings": [
+    {
+      "failure_type": "empty_tool_output",
+      "status": "suspected",
+      "steps": [
+        "tool-0",
+        "call-1"
+      ]
+    }
+  ]
+}

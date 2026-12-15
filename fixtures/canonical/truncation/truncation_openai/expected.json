@@ -1,0 +1,18 @@
+{
+  "findings": [
+    {
+      "failure_type": "truncation",
+      "status": "confirmed",
+      "steps": [
+        "call-0"
+      ]
+    },
+    {
+      "failure_type": "invalid_tool_args",
+      "status": "confirmed",
+      "steps": [
+        "call-0"
+      ]
+    }
+  ]
+}

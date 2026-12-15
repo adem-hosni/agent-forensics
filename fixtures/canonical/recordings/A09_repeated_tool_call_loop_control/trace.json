@@ -1,0 +1,914 @@
+{
+  "framework": "langgraph",
+  "import_warnings": [],
+  "missing_data_hints": [
+    "tool call ids are opaque (call-N); raw provider ids were not kept"
+  ],
+  "run_id": "step-0",
+  "run_info": {
+    "final_output": {
+      "findings": [
+        "Widget X market size is USD 1.2B.",
+        "Widget Y market size is USD 0.7B."
+      ],
+      "messages": [
+        {
+          "additional_kwargs": {},
+          "content": "You are a market-research agent. Use the search tool to look up market sizes, record what you learn in 'findings', and stop once you can answer.",
+          "id": "step-1",
+          "name": null,
+          "response_metadata": {},
+          "type": "system"
+        },
+        {
+          "additional_kwargs": {},
+          "content": "Compare the market size of widget X with widget Y and tell me which is bigger.",
+          "id": "step-2",
+          "name": null,
+          "response_metadata": {},
+          "type": "human"
+        },
+        {
+          "additional_kwargs": {},
+          "content": "Searching for the market size: 'market size of widget X'.",
+          "id": "step-3",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "query": "market size of widget X"
+              },
+              "id": "call-control-0",
+              "name": "search",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 120,
+            "output_tokens": 20,
+            "total_tokens": 140
+          }
+        },
+        {
+          "additional_kwargs": {},
+          "artifact": null,
+          "content": "Widget X market size is USD 1.2B.",
+          "id": "step-4",
+          "name": "search",
+          "response_metadata": {},
+          "status": "success",
+          "tool_call_id": "call-control-0",
+          "type": "tool"
+        },
+        {
+          "additional_kwargs": {},
+          "content": "Searching for the market size: 'market size of widget Y'.",
+          "id": "step-5",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "query": "market size of widget Y"
+              },
+              "id": "call-control-1",
+              "name": "search",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 150,
+            "output_tokens": 20,
+            "total_tokens": 170
+          }
+        },
+        {
+          "additional_kwargs": {},
+          "artifact": null,
+          "content": "Widget Y market size is USD 0.7B.",
+          "id": "step-6",
+          "name": "search",
+          "response_metadata": {},
+          "status": "success",
+          "tool_call_id": "call-control-1",
+          "type": "tool"
+        },
+        {
+          "additional_kwargs": {},
+          "content": "Searching for the market size: 'widget X versus widget Y comparison'.",
+          "id": "step-7",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "query": "widget X versus widget Y comparison"
+              },
+              "id": "call-control-2",
+              "name": "search",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 180,
+            "output_tokens": 20,
+            "total_tokens": 200
+          }
+        },
+        {
+          "additional_kwargs": {},
+          "artifact": null,
+          "content": "Widget X is larger than widget Y.",
+          "id": "step-8",
+          "name": "search",
+          "response_metadata": {},
+          "status": "success",
+          "tool_call_id": "call-control-2",
+          "type": "tool"
+        },
+        {
+          "additional_kwargs": {},
+          "content": "Widget X has a larger market (USD 1.2B) than widget Y (USD 0.7B).",
+          "id": "step-9",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 260,
+            "output_tokens": 30,
+            "total_tokens": 290
+          }
+        }
+      ],
+      "resolution": "Widget X has a larger market (USD 1.2B) than widget Y (USD 0.7B).",
+      "status": "resolved",
+      "steps": 4
+    },
+    "outcome": "completed",
+    "recursion_error": null
+  },
+  "source": "recorder",
+  "steps": [
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 0,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": null,
+        "model": "scripted-support-v1",
+        "parsed_output": {
+          "text": "Searching for the market size: 'market size of widget X'.",
+          "tool_calls": [
+            {
+              "call_id": "call-control-0",
+              "name": "search",
+              "parse_error": null,
+              "parsed_arguments": {
+                "query": "market size of widget X"
+              },
+              "raw_arguments": "{\"query\": \"market size of widget X\"}"
+            }
+          ]
+        },
+        "provider": "other",
+        "provider_raw": "scriptedchatmodel",
+        "raw_response": {
+          "additional_kwargs": {},
+          "content": "Searching for the market size: 'market size of widget X'.",
+          "id": "step-3",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "query": "market size of widget X"
+              },
+              "id": "call-control-0",
+              "name": "search",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 120,
+            "output_tokens": 20,
+            "total_tokens": 140
+          }
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "You are a market-research agent. Use the search tool to look up market sizes, record what you learn in 'findings', and stop once you can answer.",
+              "name": null,
+              "role": "system",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Compare the market size of widget X with widget Y and tell me which is bigger.",
+              "name": null,
+              "role": "human",
+              "tool_call_id": null,
+              "tool_calls": []
+            }
+          ],
+          "params": {},
+          "tools": [
+            {
+              "description": "Search the web for a query and return the top result.",
+              "name": "search",
+              "parameters_schema": {
+                "description": "Search the web for a query and return the top result.",
+                "properties": {
+                  "query": {
+                    "title": "Query",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "title": "search",
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 120,
+          "output_tokens": 20,
+          "total_tokens": 140
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "call-0",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 1,
+      "llm_call": null,
+      "node": "tools",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "tool-0",
+      "tool_call": {
+        "arguments": {
+          "query": "market size of widget X"
+        },
+        "call_id": "call-control-0",
+        "duration_ms": null,
+        "error": null,
+        "name": "search",
+        "raw_output": "Widget X market size is USD 1.2B."
+      },
+      "type": "tool_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 2,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": null,
+        "model": "scripted-support-v1",
+        "parsed_output": {
+          "text": "Searching for the market size: 'market size of widget Y'.",
+          "tool_calls": [
+            {
+              "call_id": "call-control-1",
+              "name": "search",
+              "parse_error": null,
+              "parsed_arguments": {
+                "query": "market size of widget Y"
+              },
+              "raw_arguments": "{\"query\": \"market size of widget Y\"}"
+            }
+          ]
+        },
+        "provider": "other",
+        "provider_raw": "scriptedchatmodel",
+        "raw_response": {
+          "additional_kwargs": {},
+          "content": "Searching for the market size: 'market size of widget Y'.",
+          "id": "step-5",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "query": "market size of widget Y"
+              },
+              "id": "call-control-1",
+              "name": "search",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 150,
+            "output_tokens": 20,
+            "total_tokens": 170
+          }
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "You are a market-research agent. Use the search tool to look up market sizes, record what you learn in 'findings', and stop once you can answer.",
+              "name": null,
+              "role": "system",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Compare the market size of widget X with widget Y and tell me which is bigger.",
+              "name": null,
+              "role": "human",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Searching for the market size: 'market size of widget X'.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Widget X market size is USD 1.2B.",
+              "name": "search",
+              "role": "tool",
+              "tool_call_id": "call-control-0",
+              "tool_calls": []
+            }
+          ],
+          "params": {},
+          "tools": [
+            {
+              "description": "Search the web for a query and return the top result.",
+              "name": "search",
+              "parameters_schema": {
+                "description": "Search the web for a query and return the top result.",
+                "properties": {
+                  "query": {
+                    "title": "Query",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "title": "search",
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 150,
+          "output_tokens": 20,
+          "total_tokens": 170
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "call-1",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 3,
+      "llm_call": null,
+      "node": "tools",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "tool-1",
+      "tool_call": {
+        "arguments": {
+          "query": "market size of widget Y"
+        },
+        "call_id": "call-control-1",
+        "duration_ms": null,
+        "error": null,
+        "name": "search",
+        "raw_output": "Widget Y market size is USD 0.7B."
+      },
+      "type": "tool_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 4,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": null,
+        "model": "scripted-support-v1",
+        "parsed_output": {
+          "text": "Searching for the market size: 'widget X versus widget Y comparison'.",
+          "tool_calls": [
+            {
+              "call_id": "call-control-2",
+              "name": "search",
+              "parse_error": null,
+              "parsed_arguments": {
+                "query": "widget X versus widget Y comparison"
+              },
+              "raw_arguments": "{\"query\": \"widget X versus widget Y comparison\"}"
+            }
+          ]
+        },
+        "provider": "other",
+        "provider_raw": "scriptedchatmodel",
+        "raw_response": {
+          "additional_kwargs": {},
+          "content": "Searching for the market size: 'widget X versus widget Y comparison'.",
+          "id": "step-7",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [
+            {
+              "args": {
+                "query": "widget X versus widget Y comparison"
+              },
+              "id": "call-control-2",
+              "name": "search",
+              "type": "tool_call"
+            }
+          ],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 180,
+            "output_tokens": 20,
+            "total_tokens": 200
+          }
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "You are a market-research agent. Use the search tool to look up market sizes, record what you learn in 'findings', and stop once you can answer.",
+              "name": null,
+              "role": "system",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Compare the market size of widget X with widget Y and tell me which is bigger.",
+              "name": null,
+              "role": "human",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Searching for the market size: 'market size of widget X'.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Widget X market size is USD 1.2B.",
+              "name": "search",
+              "role": "tool",
+              "tool_call_id": "call-control-0",
+              "tool_calls": []
+            },
+            {
+              "content": "Searching for the market size: 'market size of widget Y'.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Widget Y market size is USD 0.7B.",
+              "name": "search",
+              "role": "tool",
+              "tool_call_id": "call-control-1",
+              "tool_calls": []
+            }
+          ],
+          "params": {},
+          "tools": [
+            {
+              "description": "Search the web for a query and return the top result.",
+              "name": "search",
+              "parameters_schema": {
+                "description": "Search the web for a query and return the top result.",
+                "properties": {
+                  "query": {
+                    "title": "Query",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "title": "search",
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 180,
+          "output_tokens": 20,
+          "total_tokens": 200
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "call-2",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 5,
+      "llm_call": null,
+      "node": "tools",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "tool-2",
+      "tool_call": {
+        "arguments": {
+          "query": "widget X versus widget Y comparison"
+        },
+        "call_id": "call-control-2",
+        "duration_ms": null,
+        "error": null,
+        "name": "search",
+        "raw_output": "Widget X is larger than widget Y."
+      },
+      "type": "tool_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 6,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": null,
+        "model": "scripted-support-v1",
+        "parsed_output": {
+          "text": "Widget X has a larger market (USD 1.2B) than widget Y (USD 0.7B).",
+          "tool_calls": []
+        },
+        "provider": "other",
+        "provider_raw": "scriptedchatmodel",
+        "raw_response": {
+          "additional_kwargs": {},
+          "content": "Widget X has a larger market (USD 1.2B) than widget Y (USD 0.7B).",
+          "id": "step-9",
+          "invalid_tool_calls": [],
+          "name": null,
+          "response_metadata": {},
+          "tool_calls": [],
+          "type": "ai",
+          "usage_metadata": {
+            "input_tokens": 260,
+            "output_tokens": 30,
+            "total_tokens": 290
+          }
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "You are a market-research agent. Use the search tool to look up market sizes, record what you learn in 'findings', and stop once you can answer.",
+              "name": null,
+              "role": "system",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Compare the market size of widget X with widget Y and tell me which is bigger.",
+              "name": null,
+              "role": "human",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Searching for the market size: 'market size of widget X'.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Widget X market size is USD 1.2B.",
+              "name": "search",
+              "role": "tool",
+              "tool_call_id": "call-control-0",
+              "tool_calls": []
+            },
+            {
+              "content": "Searching for the market size: 'market size of widget Y'.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Widget Y market size is USD 0.7B.",
+              "name": "search",
+              "role": "tool",
+              "tool_call_id": "call-control-1",
+              "tool_calls": []
+            },
+            {
+              "content": "Searching for the market size: 'widget X versus widget Y comparison'.",
+              "name": null,
+              "role": "ai",
+              "tool_call_id": null,
+              "tool_calls": []
+            },
+            {
+              "content": "Widget X is larger than widget Y.",
+              "name": "search",
+              "role": "tool",
+              "tool_call_id": "call-control-2",
+              "tool_calls": []
+            }
+          ],
+          "params": {},
+          "tools": [
+            {
+              "description": "Search the web for a query and return the top result.",
+              "name": "search",
+              "parameters_schema": {
+                "description": "Search the web for a query and return the top result.",
+                "properties": {
+                  "query": {
+                    "title": "Query",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "title": "search",
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 260,
+          "output_tokens": 30,
+          "total_tokens": 290
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": null,
+      "step_id": "call-3",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 7,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [],
+        "node": null,
+        "state_after_hash": "558e73bdc432c4f4",
+        "state_before_hash": null
+      },
+      "step_id": "state-0",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 8,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "status"
+        ],
+        "node": null,
+        "state_after_hash": "d307018653c22a7c",
+        "state_before_hash": "558e73bdc432c4f4"
+      },
+      "step_id": "state-1",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 9,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages",
+          "steps"
+        ],
+        "node": null,
+        "state_after_hash": "f4c8119e2caf18e1",
+        "state_before_hash": "d307018653c22a7c"
+      },
+      "step_id": "state-2",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 10,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages"
+        ],
+        "node": null,
+        "state_after_hash": "c019b5b5cddfcb06",
+        "state_before_hash": "f4c8119e2caf18e1"
+      },
+      "step_id": "state-3",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 11,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "findings",
+          "messages",
+          "steps"
+        ],
+        "node": null,
+        "state_after_hash": "956d00a83a29d878",
+        "state_before_hash": "c019b5b5cddfcb06"
+      },
+      "step_id": "state-4",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 12,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages"
+        ],
+        "node": null,
+        "state_after_hash": "c1f43a819baf561e",
+        "state_before_hash": "956d00a83a29d878"
+      },
+      "step_id": "state-5",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 13,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "findings",
+          "messages",
+          "steps"
+        ],
+        "node": null,
+        "state_after_hash": "2f880ec70522fa65",
+        "state_before_hash": "c1f43a819baf561e"
+      },
+      "step_id": "state-6",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 14,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages"
+        ],
+        "node": null,
+        "state_after_hash": "2e3010db4ac5a1d1",
+        "state_before_hash": "2f880ec70522fa65"
+      },
+      "step_id": "state-7",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 15,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "messages",
+          "steps"
+        ],
+        "node": null,
+        "state_after_hash": "3176886132fe08fe",
+        "state_before_hash": "2e3010db4ac5a1d1"
+      },
+      "step_id": "state-8",
+      "tool_call": null,
+      "type": "state_transition"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": "<time>",
+      "error": null,
+      "index": 16,
+      "llm_call": null,
+      "parent_id": null,
+      "started_at": "<time>",
+      "state_transition": {
+        "changed_keys": [
+          "resolution",
+          "status"
+        ],
+        "node": null,
+        "state_after_hash": "5b2a116d771f5ecc",
+        "state_before_hash": "3176886132fe08fe"
+      },
+      "step_id": "state-9",
+      "tool_call": null,
+      "type": "state_transition"
+    }
+  ],
+  "trace_schema_version": "1"
+}

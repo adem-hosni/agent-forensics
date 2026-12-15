@@ -1,0 +1,239 @@
+{
+  "framework": "other",
+  "import_warnings": [],
+  "missing_data_hints": [],
+  "run_id": "run-1",
+  "run_info": {
+    "final_output": {
+      "answer": "ok"
+    },
+    "outcome": "completed",
+    "recursion_error": null
+  },
+  "source": "recorder",
+  "steps": [
+    {
+      "capture_level": "raw",
+      "ended_at": null,
+      "error": null,
+      "index": 0,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": "length",
+        "model": "gpt-4o",
+        "parsed_output": {
+          "text": "Issuing the refund.",
+          "tool_calls": [
+            {
+              "call_id": "call_x1",
+              "name": "issue_refund",
+              "parse_error": "invalid JSON: Expecting ',' delimiter",
+              "parsed_arguments": null,
+              "raw_arguments": "{\"order_id\": \"O-9001\", \"amount\": 12"
+            }
+          ]
+        },
+        "provider": "openai",
+        "provider_raw": null,
+        "raw_response": {
+          "content": "Issuing the refund.",
+          "finish_reason": "length",
+          "provider": "openai",
+          "tool_calls": [
+            {
+              "arguments": "{\"order_id\": \"O-9001\", \"amount\": 12",
+              "id": "call_x1",
+              "name": "issue_refund"
+            }
+          ]
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "do the task",
+              "name": null,
+              "role": "user",
+              "tool_call_id": null,
+              "tool_calls": []
+            }
+          ],
+          "params": {
+            "max_tokens": 512
+          },
+          "tools": [
+            {
+              "description": null,
+              "name": "get_order",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "order_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order_id"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "description": null,
+              "name": "issue_refund",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  },
+                  "order_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order_id",
+                  "amount"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "description": null,
+              "name": "search",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 100,
+          "output_tokens": 20,
+          "total_tokens": 120
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": null,
+      "state_transition": null,
+      "step_id": "call-0",
+      "tool_call": null,
+      "type": "llm_call"
+    },
+    {
+      "capture_level": "raw",
+      "ended_at": null,
+      "error": null,
+      "index": 1,
+      "llm_call": {
+        "block_reason_raw": null,
+        "finish_reason_raw": "stop",
+        "model": "gpt-4o",
+        "parsed_output": {
+          "text": "I could not complete the refund.",
+          "tool_calls": []
+        },
+        "provider": "openai",
+        "provider_raw": null,
+        "raw_response": {
+          "content": "I could not complete the refund.",
+          "finish_reason": "stop",
+          "provider": "openai",
+          "tool_calls": []
+        },
+        "request": {
+          "messages": [
+            {
+              "content": "do the task",
+              "name": null,
+              "role": "user",
+              "tool_call_id": null,
+              "tool_calls": []
+            }
+          ],
+          "params": {
+            "max_tokens": 512
+          },
+          "tools": [
+            {
+              "description": null,
+              "name": "get_order",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "order_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order_id"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "description": null,
+              "name": "issue_refund",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "amount": {
+                    "type": "number"
+                  },
+                  "order_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "order_id",
+                  "amount"
+                ],
+                "type": "object"
+              }
+            },
+            {
+              "description": null,
+              "name": "search",
+              "parameters_schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "query"
+                ],
+                "type": "object"
+              }
+            }
+          ]
+        },
+        "stream": null,
+        "usage": {
+          "input_tokens": 100,
+          "output_tokens": 20,
+          "total_tokens": 120
+        }
+      },
+      "node": "agent",
+      "parent_id": null,
+      "started_at": null,
+      "state_transition": null,
+      "step_id": "call-1",
+      "tool_call": null,
+      "type": "llm_call"
+    }
+  ],
+  "trace_schema_version": "1"
+}

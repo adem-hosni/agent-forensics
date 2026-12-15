@@ -1,0 +1,11 @@
+{
+  "findings": [
+    {
+      "failure_type": "invalid_tool_args",
+      "status": "confirmed",
+      "steps": [
+        "call-0"
+      ]
+    }
+  ]
+}

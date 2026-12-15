@@ -1,0 +1,18 @@
+{
+  "findings": [
+    {
+      "failure_type": "premature_termination",
+      "status": "suspected",
+      "steps": [
+        "call-1"
+      ]
+    },
+    {
+      "failure_type": "empty_response",
+      "status": "confirmed",
+      "steps": [
+        "call-1"
+      ]
+    }
+  ]
+}

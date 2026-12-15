@@ -1,0 +1,46 @@
+# Competitor OTLP endpoints.
+#
+# Every value below is intentionally empty. Fill the url, the header names and
+# the environment-variable names that hold each secret from the vendor's own
+# documentation, then export those variables in your shell. Nothing here is
+# read at import time except the file itself; no secret is ever stored in the
+# repo (see .gitignore).
+#
+# TODO(vendor): phoenix — copy endpoint + auth header name from the Phoenix docs.
+# TODO(vendor): braintrust — copy endpoint + auth header name from the Braintrust docs.
+# TODO(vendor): langsmith — copy endpoint + auth header name from the LangSmith docs.
+
+targets:
+  phoenix:
+    # TODO: OTLP/HTTP JSON trace endpoint, e.g. <host>/v1/traces
+    url: ""
+    # TODO: header names the vendor expects (e.g. "authorization", "x-api-key")
+    headers: []
+    # TODO: names of the environment variables that hold the secret values
+    # (same order as `headers`). The value itself is read from the environment,
+    # never from this file.
+    secret_env: []
+    # TODO: project / dataset / parent identifier field name and env var name
+    project_field: ""
+    project_env: ""
+
+  braintrust:
+    url: ""
+    headers: []
+    secret_env: []
+    project_field: ""
+    project_env: ""
+
+  langsmith:
+    url: ""
+    headers: []
+    secret_env: []
+    project_field: ""
+    project_env: ""
+
+# Shared request settings (safe to change).
+settings:
+  timeout_seconds: 30
+  retry_attempts: 3
+  # Fixed backoff between tries, in seconds (multiplied by the attempt number).
+  retry_backoff_seconds: 2

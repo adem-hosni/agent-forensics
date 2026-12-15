@@ -11,6 +11,7 @@ dependencies = [
     "pydantic>=2.14.4",
     "anyio>=4.16.0",
     "jsonschema>=4.21",
+    "pyyaml>=6.0",
 ]
 
 [project.scripts]

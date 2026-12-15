@@ -24,6 +24,9 @@ path (`/v1/traces` in the examples) is a TODO placeholder, not a claim.
 
 ## Part D — scoring sheet, round trip, protocol
 
+- The loop/empty-output/drift losses in the Part B table are a round-trip
+  artefact (the importers do not reconstruct `tool_call` steps), not a property
+  of the profiles; fixing that is the first item under "Remaining work".
 - `scripts/make_scoring_sheet.py` writes `scoring_sheet.csv` from a
   `MANIFEST.json`: one row per trace (healthy runs included, empty expected
   types), columns `opaque_name, fixture_id, expected_failure_types` then
@@ -78,12 +81,12 @@ finding** in either profile. Expected failure types lost:
 
 | failure type | otel_genai | openinference | why |
 | --- | --- | --- | --- |
-| `loop` | lost (7 fixtures) | lost (7) | the loop rule needs several identical tool calls plus a frozen state hash; exported state spans only carry hashes of the canonical transitions, not the state values, so "no progress" cannot be proven |
-| `empty_tool_output` | lost (2) | lost (2) | neither convention has a slot for "the tool returned an empty value and the model proceeded": an empty `output.value` re-imports as `""`, which the importer cannot tell from a missing output |
-| `tool_output_drift` | lost (3) | lost (3) | drift is a within-run comparison of successive tool-step outputs; the importers turn every exported span back into an LLM step, so the run has no tool steps to compare and the rule stays silent |
+| `loop` | lost (7 fixtures) | lost (7) | the importers turn exported spans back into `llm_call` steps only; no tool steps are reconstructed, so there are no repeated tool calls to compare (and the state spans carry only change flags, not values) |
+| `empty_tool_output` | lost (2) | lost (2) | same cause: no tool steps after import, and the "empty output + model proceeded" pair needs a tool step next to an LLM step |
+| `tool_output_drift` | lost (3) | lost (3) | same cause: drift is a within-run comparison of successive tool-step outputs; without tool steps the rule stays silent |
 | `invalid_tool_args` | lost (1: unregistered tool) | lost (1) | the unregistered-tool cause needs `gen_ai.tool.definitions` / `llm.tools` to be complete; the fixture declares no tools at all, so the re-import sees no tool list and stays silent |
 | `premature_termination` | lost (1: Gemini blocked) | lost (1) | a blocked prompt (no candidates) is only expressible through `block_reason_raw`, a forensic-only field |
-| `truncation` | lost (2: unparsable-args cases) | not lost | the unparsable-argument cases are recognised through the recorded `finish_reason` (`tool_calls`) plus a JSON parse failure; `parse_error` is forensic-only. The silent partial call keeps a stream flag that is forensic-only too |
+| `truncation` | lost (2: `invalid_args_unparsable`, `truncation_silent_partial_call`) | not lost | those runs end on a `tool_calls` stop with unparsable arguments. Under `otel_genai` the importers keep only tool calls whose arguments parse as JSON, so the cut-off call disappears; under `openinference` the flat `output.value` JSON fallback keeps it with a parse error, so the step stays flagged |
 
 Everything else (`empty_response`, `truncation` from the stop reason,
 `invalid_tool_args` from schema/tool-call data) survives both profiles as
@@ -274,8 +277,42 @@ None. The legacy suite (`tests/`) was not modified; the canonical work adds
 ## Commands used
 
 ```
-python -m pytest -q                                   # 529 passed
+python -m pytest -q                                   # 802 passed
 python -m ruff check .                                # All checks passed
 python -m fixtures.canonical.generate                 # rewrite canonical fixtures
-python -m scripts.eval_fixtures                       # table + baseline gate
+python -m scripts.eval_fixtures                       # table + recall/precision gate
+python -m scripts.eval_fixtures --update              # rewrite scripts/baseline.json
+python -m exporters.otel_replay fixtures/canonical --all-profiles -o out/
+python -m scripts.make_scoring_sheet out/otel_genai/MANIFEST.json -o scoring_sheet.csv
+python -m scripts.send_otlp --target phoenix --dir out/otel_genai        # dry run only
 ```
+
+## Remaining work
+
+1. **Real-trace validation.** The only inputs so far are synthetic fixtures and
+   recorder goldens. Record real runs (redact first), drop them in
+   `fixtures/real/`, read the manual-review output, then add `expected.json`
+   only for the cases you have judged by hand.
+2. **No independent outcome check for a silently wrong answer.** `behavioral`
+   (legacy) is bounded and class 1 / class 5 fluency is UNRESOLVED by design;
+   detecting "fluent but wrong" needs an approved oracle (an opt-in LLM call),
+   which is not in the repo.
+3. **Framework adapters** for frameworks other than LangGraph. The
+   `agent_forensics.adapter.Recorder` boundary exists, but the only recorder is
+   `LangGraphCapture`; OTel/OpenInference importers cover trace files, not live
+   capture.
+4. **Tool-call span round trip.** The importers reconstruct `llm_call` steps
+   only, so after an export/re-import the loop, empty_tool_output and
+   tool_output_drift detectors are silent. Fix by mapping tool spans
+   (`gen_ai.operation.name=execute_tool`, `openinference.span.kind=TOOL`) back
+   to canonical `tool_call` steps; this is an import fix, not a detector change.
+5. **Head-to-head run with real vendors.** `competitors.config.yaml` is blank
+   (endpoints, header names, project ids) and has never been called. Fill it,
+   then run the protocol in `docs/head_to_head_protocol.md` and score
+   `scoring_sheet.csv`.
+6. **No static type check is configured.** `ruff` is the only lint/type gate;
+   add a mypy/pyright step if stricter checking is wanted.
+7. **The HHH-style eval is fixture-only.** Precision/recall are perfect-ish by
+   construction (hand-built cases); the second half of eval honesty is running
+   the same table on real traces (item 1) and on importer output of real
+   exports, not just the curated samples.

@@ -72,6 +72,49 @@ def test_headers_come_from_env_and_are_masked():
     assert "missing" in S.build_headers(target, {}, mask=True)["authorization"]
 
 
+def test_validate_target_reports_each_problem():
+    assert S.validate_target(S.Target("x", ""))[0].endswith("url is empty (set it in the config)")
+    problems = S.validate_target(S.Target("x", "https://e.invalid", ["a", "b"], ["ONE"], "pf", ""))
+    assert any("2 header name(s) but 1 secret_env" in p for p in problems)
+    assert any("project_field and project_env" in p for p in problems)
+    ok = S.Target("x", "https://e.invalid", ["authorization"], ["KEY"])
+    assert S.validate_target(ok) == []
+
+
+def test_cli_refuses_to_send_with_incomplete_config(tmp_path, monkeypatch, capsys):
+    (tmp_path / "run-1.otlp.json").write_bytes(b"{}")
+    config = tmp_path / "c.yaml"
+    config.write_text(
+        'targets:\n  phoenix:\n    url: "https://example.invalid/v1/traces"\n'
+        '    headers: ["authorization", "x-extra"]\n    secret_env: ["PHX_KEY"]\n'
+        "  braintrust: {}\n  langsmith: {}\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("PHX_KEY", SECRET)
+    code = S.main(
+        ["--target", "phoenix", "--dir", str(tmp_path), "--config", str(config), "--send"]
+    )
+    assert code == 2
+    assert "refusing to send" in capsys.readouterr().err
+
+
+def test_cli_refuses_to_send_when_env_secret_missing(tmp_path, monkeypatch, capsys):
+    (tmp_path / "run-1.otlp.json").write_bytes(b"{}")
+    config = tmp_path / "c.yaml"
+    config.write_text(
+        'targets:\n  phoenix:\n    url: "https://example.invalid/v1/traces"\n'
+        '    headers: ["authorization"]\n    secret_env: ["PHX_KEY"]\n'
+        "  braintrust: {}\n  langsmith: {}\n",
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("PHX_KEY", raising=False)
+    code = S.main(
+        ["--target", "phoenix", "--dir", str(tmp_path), "--config", str(config), "--send"]
+    )
+    assert code == 2
+    assert "PHX_KEY" in capsys.readouterr().err
+
+
 def test_header_env_length_mismatch_is_an_error():
     target = S.Target("x", "https://x.invalid", ["a", "b"], ["ONLY_ONE"])
     with pytest.raises(ValueError):

@@ -97,6 +97,23 @@ def load_config(path: Path | str = DEFAULT_CONFIG) -> Config:
 # ------------------------------------------------------------------ masking
 
 
+def validate_target(target: Target) -> list[str]:
+    """List configuration problems for one target (empty when it is sendable)."""
+    problems: list[str] = []
+    if not target.url:
+        problems.append(f"target {target.name!r}: url is empty (set it in the config)")
+    if len(target.headers) != len(target.secret_env):
+        problems.append(
+            f"target {target.name!r}: {len(target.headers)} header name(s) but "
+            f"{len(target.secret_env)} secret_env name(s)"
+        )
+    if bool(target.project_field) != bool(target.project_env):
+        problems.append(
+            f"target {target.name!r}: project_field and project_env must be set together"
+        )
+    return problems
+
+
 def mask_secret(value: str) -> str:
     if not value:
         return "<missing>"
@@ -258,6 +275,17 @@ def main(argv: list[str] | None = None) -> int:
 
     config = load_config(args.config)
     target = config.targets[args.target]
+    problems = validate_target(target)
+    if args.send and problems:
+        print("config incomplete, refusing to send:", file=sys.stderr)
+        for problem in problems:
+            print(f"  - {problem}", file=sys.stderr)
+        return 2
+    if args.send:
+        missing = [name for name in target.secret_env if not os.environ.get(name)]
+        if missing:
+            print("missing environment variables:", ", ".join(missing), file=sys.stderr)
+            return 2
     files = payload_files(args.dir)
     if not files:
         print(f"no *.otlp.json in {args.dir}", file=sys.stderr)

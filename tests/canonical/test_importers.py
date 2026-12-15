@@ -93,6 +93,34 @@ def test_alias_table_maps_renamed_attributes():
     assert "gen_ai.system" in OTEL_ALIASES["gen_ai.provider.name"]
 
 
+def test_otel_tool_call_and_call_id_attributes():
+    payload = {
+        "spans": [
+            {
+                "name": "execute_tool get_order",
+                "attributes": [
+                    {"key": "gen_ai.operation.name", "value": {"stringValue": "execute_tool"}},
+                    {"key": "gen_ai.provider.name", "value": {"stringValue": "openai"}},
+                    {"key": "gen_ai.request.model", "value": {"stringValue": "gpt-4o"}},
+                    {"key": "gen_ai.tool.name", "value": {"stringValue": "get_order"}},
+                    {"key": "gen_ai.tool.call.id", "value": {"stringValue": "call_ot"}},
+                    {
+                        "key": "gen_ai.tool.call.arguments",
+                        "value": {"stringValue": "{\"order_id\": \"O-1\"}"},
+                    },
+                ],
+            }
+        ]
+    }
+    trace = import_otel(payload)
+    # Tool spans carry a tool name and call id; the LLM request is absent, so
+    # the tool list is reported as missing, never guessed.
+    assert trace.steps[0].llm_call.request.tools == []
+    assert any("raw provider response absent" in h for h in trace.missing_data_hints)
+    report = analyze_trace(trace)
+    assert all(f.status != Status.CONFIRMED for f in report.findings)
+
+
 def test_plain_span_list_is_accepted():
     spans = _load("openinference_anthropic_sample.json")
     trace = import_openinference({"spans": spans})

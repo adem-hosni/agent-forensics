@@ -13,6 +13,7 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.tools import BaseTool
+from pydantic import ConfigDict
 
 ModelPromptHook = Callable[[list[BaseMessage]], list[BaseMessage]]
 ModelResponseHook = Callable[[AIMessage], AIMessage]
@@ -26,8 +27,7 @@ class InjectedModel(BaseChatModel):
     prompt_hooks: list = field(default_factory=list)
     response_hooks: list = field(default_factory=list)
 
-    class Config:
-        arbitrary_types_allowed = True
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
     @property
     def _llm_type(self) -> str:
@@ -87,8 +87,7 @@ class InjectedTool(BaseTool):
     original: BaseTool
     hooks: list = []
 
-    class Config:
-        arbitrary_types_allowed = True
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
     def __init__(self, original: BaseTool, hooks: list):
         super().__init__(

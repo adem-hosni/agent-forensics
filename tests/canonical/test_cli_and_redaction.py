@@ -82,6 +82,16 @@ def test_validate_reports_paths_for_invalid_trace(tmp_path):
     assert code == 1 and "steps.0.type" in err
 
 
+def test_validate_points_a_recorder_trace_at_analyze():
+    recorder = (
+        Path(__file__).resolve().parents[2]
+        / "fixtures" / "recordings" / "A01_clean_control" / "run.json"
+    )
+    code, _, err = _run(["validate", str(recorder)])
+    assert code == 2
+    assert "recorder trace" in err and "analyze" in err
+
+
 def test_validate_ok(tmp_path):
     good = FIXTURES_DIR / "healthy" / "healthy_openai_minimal" / "trace.json"
     code, out, _ = _run(["validate", str(good)])

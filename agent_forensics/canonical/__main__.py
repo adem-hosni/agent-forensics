@@ -179,6 +179,13 @@ def _cmd_validate(args) -> int:
     except (OSError, json.JSONDecodeError) as exc:
         print(f"{args.file}: {exc}", file=sys.stderr)
         return EXIT_USAGE
+    if isinstance(data, dict) and _is_recorder_payload(data):
+        print(
+            f"{args.file}: this is a recorder trace (llm_calls), not a canonical trace; "
+            "`analyze` exports it on the fly, or use export_recorder_trace to write trace.json",
+            file=sys.stderr,
+        )
+        return EXIT_USAGE
     errors = validate_trace(data)
     if not errors:
         trace = Trace.model_validate(data)

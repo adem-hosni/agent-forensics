@@ -316,7 +316,7 @@ entry points drive the head-to-head flow:
 
 | Script | What it does |
 | --- | --- |
-| `python -m scripts.eval_fixtures [--update] [--quiet]` | Per-finding and per-case eval tables; writes/checks `scripts/baseline.json` |
+| `python -m scripts.eval_fixtures [--update] [--quiet] [--json]` | Per-finding and per-case eval tables; writes/checks `scripts/baseline.json` |
 | `python -m exporters.otel_replay <fixture-or-dir> --all-profiles -o out/` | OTLP/JSON replay export (`otel_genai`, `openinference`) + `MANIFEST.json` + `export_report.md` |
 | `python -m scripts.send_otlp --target phoenix --dir out/otel_genai [--send]` | Dry-run (default) or send the export with endpoints from `competitors.config.yaml` |
 | `python -m scripts.make_scoring_sheet out/otel_genai/MANIFEST.json -o scoring_sheet.csv` | Empty scoring sheet for the head-to-head |

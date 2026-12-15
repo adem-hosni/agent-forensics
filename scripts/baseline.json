@@ -1,0 +1,13 @@
+{
+  "healthy_findings": 0,
+  "recall": {
+    "empty_response": 1.0,
+    "empty_tool_output": 1.0,
+    "importers": 1.0,
+    "invalid_tool_args": 1.0,
+    "loop": 1.0,
+    "premature_termination": 1.0,
+    "tool_output_drift": 1.0,
+    "truncation": 1.0
+  }
+}

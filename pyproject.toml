@@ -10,7 +10,11 @@ dependencies = [
     "sqlalchemy>=2.1.10",
     "pydantic>=2.14.4",
     "anyio>=4.16.0",
+    "jsonschema>=4.21",
 ]
+
+[project.scripts]
+agent-forensics = "agent_forensics.canonical.__main__:main"
 
 [project.optional-dependencies]
 test = [

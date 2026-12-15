@@ -291,6 +291,18 @@ def test_export_is_byte_deterministic(tmp_path):
     )
 
 
+def test_whole_tree_export_is_byte_identical_between_runs(tmp_path):
+    for profile in R.PROFILES:
+        R.export_path(FIXTURES_DIR, profile, tmp_path / "a" / profile)
+        R.export_path(FIXTURES_DIR, profile, tmp_path / "b" / profile)
+    files_a = sorted(p.relative_to(tmp_path / "a") for p in (tmp_path / "a").rglob("*") if p.is_file())
+    files_b = sorted(p.relative_to(tmp_path / "b") for p in (tmp_path / "b").rglob("*") if p.is_file())
+    assert files_a == files_b and files_a
+    assert all(
+        (tmp_path / "a" / f).read_bytes() == (tmp_path / "b" / f).read_bytes() for f in files_a
+    )
+
+
 def test_manifest_lists_fixture_ids_and_dropped_fields(tmp_path):
     target = FIXTURES_DIR / "empty_response"
     manifest = R.export_path(target, "openinference", tmp_path / "out")

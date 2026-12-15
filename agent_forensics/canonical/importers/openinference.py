@@ -76,12 +76,51 @@ def _lookup(attrs: dict[str, Any], name: str) -> Any:
 
 
 def _collect_spans(payload: Any) -> list[dict]:
+    """Plain span list, ``{"spans": [...]}``, or an OTLP/JSON export.
+
+    The OTLP shape is the one competitor tools ingest, and the same file is
+    re-imported by the round-trip test, so both layouts are read.
+    """
     if isinstance(payload, list):
         return [s for s in payload if isinstance(s, dict)]
-    if isinstance(payload, dict):
-        if isinstance(payload.get("spans"), list):
-            return [s for s in payload["spans"] if isinstance(s, dict)]
-    return []
+    if not isinstance(payload, dict):
+        return []
+    if isinstance(payload.get("spans"), list):
+        return [s for s in payload["spans"] if isinstance(s, dict)]
+    spans: list[dict] = []
+    for resource in payload.get("resourceSpans") or payload.get("resource_spans") or []:
+        resource_attrs = _span_attr_map(resource.get("resource", {}))
+        for scope in resource.get("scopeSpans") or resource.get("instrumentationLibrarySpans") or []:
+            for span in scope.get("spans") or []:
+                if not isinstance(span, dict):
+                    continue
+                item = dict(span)
+                item["attributes"] = {
+                    **resource_attrs,
+                    **_span_attr_map(span),
+                }
+                spans.append(item)
+    return spans
+
+
+def _span_attr_map(node: dict) -> dict[str, Any]:
+    """Attributes as a flat mapping, from an OTLP list or a plain dict."""
+    own = node.get("attributes") or {}
+    if isinstance(own, dict):
+        return dict(own)
+    out: dict[str, Any] = {}
+    for item in own:
+        if not isinstance(item, dict) or not item.get("key"):
+            continue
+        value = item.get("value") or {}
+        for kind in ("stringValue", "intValue", "doubleValue", "boolValue"):
+            if kind in value:
+                out[item["key"]] = value[kind]
+                break
+        else:
+            if "arrayValue" in value:
+                out[item["key"]] = value["arrayValue"].get("values") or []
+    return out
 
 
 def _flat(attrs: dict[str, Any]) -> dict[str, Any]:
@@ -101,7 +140,8 @@ def _message_list(attrs: dict[str, Any], which: str) -> list[Message]:
         for item in nested:
             if isinstance(item, dict):
                 out.append(_message(item))
-        return out
+        if out:
+            return out
     # Flat form: llm.<which>_messages.N.message.role / .content / tool_calls...
     prefix = f"llm.{which}_messages."
     groups: dict[int, dict[str, Any]] = {}
@@ -127,6 +167,14 @@ def _message_list(attrs: dict[str, Any], which: str) -> list[Message]:
 
 def _message(item: dict) -> Message:
     msg = item.get("message") if isinstance(item.get("message"), dict) else item
+    # The message object may carry dotted keys verbatim ("message.role"); both
+    # shapes describe the same message.
+    if "role" not in msg:
+        msg = {
+            key[len("message."):]: value
+            for key, value in msg.items()
+            if key.startswith("message.")
+        } or msg
     content = msg.get("content")
     if content is None:
         # OpenInference serialises content as message.contents.N.message_content_text.
@@ -162,7 +210,7 @@ def _message(item: dict) -> Message:
 
 
 def _tools(attrs: dict[str, Any]) -> list[ToolDefinition]:
-    tools = attrs.get("llm.tools")
+    tools = _decode_json(attrs.get("llm.tools"))
     if isinstance(tools, dict):
         tools = list(tools.values())
     out: list[ToolDefinition] = []
@@ -240,16 +288,52 @@ def import_openinference(payload: Any, run_id: Optional[str] = None) -> Trace:
             flat_output = attrs["output.value"]
         if not outputs and flat_output is not None:
             outputs = [Message(role="assistant", content=flat_output)]
-        elif outputs and flat_output is not None and not any(
-            isinstance(m.content, str) and m.content.strip() for m in outputs
+        elif flat_output is not None and not any(
+            isinstance(msg.content, str) and msg.content.strip() for msg in outputs
         ):
-            # The span's flat value column carries the text when the parsed
-            # message objects hold none (the convention's slot for it).
-            outputs[0] = Message(role="assistant", content=flat_output)
+            # The span's flat value column carries the text (or the tool call the
+            # model emitted as JSON) when the parsed message objects hold none.
+            # It is only a fallback: message content and parsed tool calls win.
+            decoded = _decode_json(flat_output)
+            calls: list[CanonicalToolCall] = []
+            if isinstance(decoded, dict):
+                # The exporter writes the model's text and its tool calls as a
+                # JSON object under output.value (the convention's text slot).
+                text = str(decoded.get("content", "") or "")
+                for i, tc in enumerate(decoded.get("tool_calls") or []):
+                    if not isinstance(tc, dict):
+                        continue
+                    args = tc.get("arguments", tc.get("args"))
+                    raw = args if isinstance(args, str) else json.dumps(args, sort_keys=True)
+                    try:
+                        json.loads(raw)
+                    except (TypeError, ValueError):
+                        continue
+                    calls.append(
+                        CanonicalToolCall(
+                            call_id=tc.get("id") or tc.get("call_id"),
+                            name=tc.get("name"),
+                            raw_arguments=raw,
+                            parsed_arguments=json.loads(raw) if raw else None,
+                        )
+                    )
+                outputs[0] = Message(role="assistant", content=text, tool_calls=calls)
+            else:
+                outputs[0] = Message(role="assistant", content=flat_output)
         raw = _decode_json(attrs.get("raw.response"))
         text = "".join(str(m.content) for m in outputs if isinstance(m.content, str))
         tool_calls = [tc for m in outputs for tc in m.tool_calls]
         finish = _lookup(attrs, "llm.finish_reason")
+        span_kind = attrs.get("openinference.span.kind")
+        span_error = None
+        if isinstance(span_kind, str) and span_kind.upper() == "ERROR":
+            # OTLP/JSON omits an unset enum (STATUS_CODE_UNSET = 0) and drops
+            # STATUS_CODE_ERROR (2) on some exporters, so the span kind carries it.
+            span_error = (
+                str(attrs.get("error.message"))
+                if attrs.get("error.message")
+                else str(attrs.get("error.type") or "error")
+            )
         step_id = f"call-{len(steps)}"
         llm = LLMStep(
             provider=provider,  # type: ignore[arg-type]
@@ -271,6 +355,7 @@ def import_openinference(payload: Any, run_id: Optional[str] = None) -> Trace:
                 parent_id=None,
                 index=len(steps),
                 type="llm_call",
+                error={"error_type": "error", "message": span_error} if span_error else None,  # type: ignore[arg-type]
                 started_at=str(start) if start is not None else None,
                 ended_at=str(end) if end is not None else None,
                 capture_level="raw" if llm.raw_response else "parsed_only",

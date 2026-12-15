@@ -4,6 +4,57 @@
 
 Everything below was verified by running the commands named here.
 
+## Part B — OTel replay exporter (`exporters/otel_replay.py`)
+
+Profiles `otel_genai` and `openinference`; attribute names and alias tables are
+imported from `importers/otel_genai.py` / `importers/openinference.py`, and both
+manifest files embed the alias table they were written against.
+
+Fairness: only convention attributes are written; `raw_response`,
+`block_reason_raw`, stream flags, `parse_error`, missing-data hints and findings
+never become attributes (tests assert this for every fixture and profile). A
+tool span gets STATUS_CODE_ERROR only for an explicit canonical `error`
+(verified on `invalid_args_tool_internal_error` and on the silent tool failure
+of A04, which is a detector finding and therefore stays UNSET). State
+transitions are child spans named `state.transition` with `state.changed_keys`
+and `state.hash_changed`, recorded in `MANIFEST.json`. Span names are
+`run` / `llm.call` / `tool.call` / `state.transition` / `error`; the trace name
+is `run-<sha256(run_id)[:8]>`. `trace_id = sha256(run_id)[:32]`,
+`span_id = sha256(run_id + "\0" + step_id)[:16]`; clocks are synthesized from
+`BASE_EPOCH_NS = 1700000000 s`, 250 ms per LLM step, 50 ms per tool step,
+10 ms for state/error steps.
+
+Profile-specific choices that keep export/import symmetric:
+
+- OpenInference has no error/status attribute in the convention; because
+  OTLP/JSON omits `STATUS_CODE_UNSET` (0) and the repo's importers were not
+  built on the SDK, `openinference.span.kind` is written as `LLM`/`TOOL`/
+  `CHAIN` and as `ERROR` for an errored span. The importer maps kind `ERROR`
+  to the step's explicit error, so the round trip keeps the tool-error
+  distinction that the GenAI profile carries through the stop reason.
+- `openinference` message lists are written as JSON strings (list of
+  `{"message": {"message.role", ...}}` objects), the shape the importer reads.
+- GenAI `gen_ai.system_instructions` carries system messages; user/assistant
+  messages go to `gen_ai.input.messages` / `gen_ai.output.messages`, with the
+  tool call's raw emitted argument string.
+
+**Round-trip losses (verified on all 42 active fixtures, both profiles).**
+Every exported trace re-imports as `parsed_only` and yields **no confirmed
+finding** in either profile. Expected failure types lost:
+
+| failure type | otel_genai | openinference | why |
+| --- | --- | --- | --- |
+| `loop` | lost (7 fixtures) | lost (7) | the loop rule needs several identical tool calls plus a frozen state hash; exported state spans only carry hashes of the canonical transitions, not the state values, so "no progress" cannot be proven |
+| `empty_tool_output` | lost (2) | lost (2) | neither convention has a slot for "the tool returned an empty value and the model proceeded": an empty `output.value` re-imports as `""`, which the importer cannot tell from a missing output |
+| `tool_output_drift` | lost (3) | lost (3) | drift is a within-run comparison of successive tool-step outputs; the importers turn every exported span back into an LLM step, so the run has no tool steps to compare and the rule stays silent |
+| `invalid_tool_args` | lost (1: unregistered tool) | lost (1) | the unregistered-tool cause needs `gen_ai.tool.definitions` / `llm.tools` to be complete; the fixture declares no tools at all, so the re-import sees no tool list and stays silent |
+| `premature_termination` | lost (1: Gemini blocked) | lost (1) | a blocked prompt (no candidates) is only expressible through `block_reason_raw`, a forensic-only field |
+| `truncation` | lost (2: unparsable-args cases) | not lost | the unparsable-argument cases are recognised through the recorded `finish_reason` (`tool_calls`) plus a JSON parse failure; `parse_error` is forensic-only. The silent partial call keeps a stream flag that is forensic-only too |
+
+Everything else (`empty_response`, `truncation` from the stop reason,
+`invalid_tool_args` from schema/tool-call data) survives both profiles as
+suspected or unresolved.
+
 ## Part A — the 4 importer false positives (per-finding table, `fp` column)
 
 Command used: every `fixtures/canonical/importers/*.json` sample is imported by

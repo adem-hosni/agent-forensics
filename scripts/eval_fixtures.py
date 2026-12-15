@@ -56,7 +56,7 @@ IMPORT_SAMPLES = [
     (
         "openinference_openai_truncated_sample.json",
         import_openinference,
-        {"empty_response", "truncation"},
+        {"truncation"},
     ),
 ]
 

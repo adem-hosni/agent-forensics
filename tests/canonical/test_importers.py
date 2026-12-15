@@ -101,8 +101,11 @@ def test_output_value_fallback_keeps_text():
     payload[0]["attributes"]["output.value"] = "Refunds are accepted within 30 days."
     assert analyze_trace(import_openinference(payload)).findings == []
     # A sample without the text column is still an empty, prematurely ended run.
-    findings = analyze_trace(import_openinference(_load("openinference_openai_truncated_sample.json"))).findings
-    assert all(f.status != S.CONFIRMED for f in findings)
+    truncated = analyze_trace(
+        import_openinference(_load("openinference_openai_truncated_sample.json"))
+    ).findings
+    assert [f.failure_type for f in truncated] == ["truncation"]
+    assert all(f.status != S.CONFIRMED for f in truncated)
 
 
 def test_otel_tool_call_and_call_id_attributes():

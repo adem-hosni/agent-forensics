@@ -39,9 +39,12 @@ appears), wait for CI (`.github/workflows/ci.yml`), review, merge.
 
 ## 3. Tag `v0.1.0`, publish to TestPyPI, then PyPI
 
-> The PyPI distribution name is **`whyfailed`** (the name `whyfailed` is
-> taken by another project on PyPI). The CLI command stays `whyfailed`
-> and the import package stays `whyfailed`.
+> **Done:** `whyfailed` 0.1.0 was uploaded to PyPI (2026-12-19): distribution,
+> CLI command and import package are all `whyfailed`
+> (https://pypi.org/project/whyfailed/). v0.1.0 is used; the next release must
+> bump `version` in `pyproject.toml`. The trusted-publisher setup below is
+> still needed for that next release; to publish a later version from the CLI
+> instead, use `twine upload dist/*` with a PyPI API token.
 
 PyPI trusted publishing needs the publisher configured once (no API tokens or
 secrets):

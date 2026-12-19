@@ -40,31 +40,24 @@ The full transcript of that run is [docs/sample-output.txt](docs/sample-output.t
 
 ## Install and 30-second demo
 
-macOS / Linux (in a fresh virtualenv, from a checkout of this repo so the
-`examples/` files are at hand):
-
 ```bash
-git clone https://github.com/adem-hosni/whyfailed.git && cd whyfailed
-python -m venv .venv && source .venv/bin/activate
-pip install .
+pip install whyfailed
+git clone https://github.com/adem-hosni/whyfailed.git && cd whyfailed   # to get examples/
 whyfailed analyze examples/refund_trace.json
 ```
+
+The install line is all you need for your own traces: `pip install whyfailed`
+installs the `whyfailed` command (the PyPI distribution name, the CLI command
+and the import package are all `whyfailed`). The core install pulls in
+`pydantic` and `jsonschema` only — no LangGraph, no SQLAlchemy, no API keys.
 
 Windows (PowerShell):
 
 ```powershell
+pip install whyfailed
 git clone https://github.com/adem-hosni/whyfailed.git; cd whyfailed
-py -m venv .venv; .venv\Scripts\Activate.ps1
-pip install .
 whyfailed analyze examples/refund_trace.json
 ```
-
-(Once released, `pip install whyfailed` replaces `pip install .` and
-provides the same `whyfailed` command.)
-
-The PyPI distribution name is `whyfailed`; the CLI command is `whyfailed`;
-the Python import package is `whyfailed` (hyphens are not valid in import
-names). The core install pulls in `pydantic` and `jsonschema` only.
 
 Want to compare a run against known-good runs? A second example adds a baseline:
 
@@ -166,7 +159,8 @@ as a regression gate, not as a measure of accuracy on real traffic.
 
 ## Status and limitations
 
-Early (`0.1.0`), API and trace schema may change. The capture helper is
+Early (`0.1.0`, on PyPI as [`whyfailed`](https://pypi.org/project/whyfailed/)),
+API and trace schema may change. The capture helper is
 LangGraph; analysis accepts canonical traces from LangGraph, OpenTelemetry and
 OpenInference — other frameworks are just a trace converter away. A fluent but
 wrong answer stays `UNRESOLVED` by design: judging it needs an oracle, which

@@ -4,7 +4,7 @@ Exact steps to run yourself. Nothing here was executed by the automation that
 prepared this branch: it all needs your credentials, the GitHub UI or PyPI
 trusted publishing.
 
-Repository: `https://github.com/adem-hosni/agent_forensics`
+Repository: `https://github.com/adem-hosni/agent-forensics`
 (local: `C:\Users\hosni\OneDrive\Documentos\agent_forensics`). Replace `<owner>`
 with `adem-hosni` only if you fork/rename; the commands below already use it.
 
@@ -80,7 +80,7 @@ python -m pip install --index-url https://test.pypi.org/simple/ --extra-index-ur
 ## 4. Repository topics
 
 ```bash
-gh repo edit adem-hosni/agent_forensics \
+gh repo edit adem-hosni/agent-forensics \
   --add-topic langgraph --add-topic langchain --add-topic llm-agents \
   --add-topic ai-agents --add-topic debugging --add-topic observability \
   --add-topic opentelemetry --add-topic openinference \
@@ -90,11 +90,11 @@ gh repo edit adem-hosni/agent_forensics \
 ## 5. Labels
 
 ```bash
-gh label create "good first issue" --repo adem-hosni/agent_forensics --color 7057ff --description "Scoped for a first-time contributor"
-gh label create "help wanted"      --repo adem-hosni/agent_forensics --color 008672 --description "Maintainer would welcome a PR"
-gh label create "new-detector"     --repo adem-hosni/agent_forensics --color 1d76db --description "A new deterministic detector"
-gh label create "new-fixture"      --repo adem-hosni/agent_forensics --color c5def5 --description "A new trace fixture (synthetic or redacted real)"
-gh label create "docs"             --repo adem-hosni/agent_forensics --color 0075ca --description "Documentation"
+gh label create "good first issue" --repo adem-hosni/agent-forensics --color 7057ff --description "Scoped for a first-time contributor"
+gh label create "help wanted"      --repo adem-hosni/agent-forensics --color 008672 --description "Maintainer would welcome a PR"
+gh label create "new-detector"     --repo adem-hosni/agent-forensics --color 1d76db --description "A new deterministic detector"
+gh label create "new-fixture"      --repo adem-hosni/agent-forensics --color c5def5 --description "A new trace fixture (synthetic or redacted real)"
+gh label create "docs"             --repo adem-hosni/agent-forensics --color 0075ca --description "Documentation"
 ```
 
 The issue forms in `.github/ISSUE_TEMPLATE/` reference the labels `bug`,
@@ -102,7 +102,7 @@ The issue forms in `.github/ISSUE_TEMPLATE/` reference the labels `bug`,
 use, or create them up front:
 
 ```bash
-gh label create "failed-to-detect" --repo adem-hosni/agent_forensics --color d93f0b --description "The agent failed and agent-forensics found nothing"
+gh label create "failed-to-detect" --repo adem-hosni/agent-forensics --color d93f0b --description "The agent failed and agent-forensics found nothing"
 ```
 
 ## 6. Issues from `docs/good-first-issues.md`
@@ -113,7 +113,7 @@ Create them with `gh issue create --editor` (paste the section text) or with
 example (copy section 1 of the drafts into `issue-01.md` first):
 
 ```bash
-gh issue create --repo adem-hosni/agent_forensics \
+gh issue create --repo adem-hosni/agent-forensics \
   --title "Fix config_diff.tools.removed.* false positive for description-less tools" \
   --label "good first issue,bug" --body-file issue-01.md
 ```
@@ -156,7 +156,7 @@ Then add, right under the install section of `README.md`:
 
 ```bash
 gh repo edit --description "Debug failed AI agent runs. Deterministic root-cause analysis for LangGraph, OpenTelemetry and OpenInference traces. No LLM calls."
-gh repo edit adem-hosni/agent_forensics --homepage "https://pypi.org/project/agent-forensics/"
+gh repo edit adem-hosni/agent-forensics --homepage "https://pypi.org/project/agent-forensics/"
 ```
 
 Social preview image (GitHub UI only): *Settings → General → Social preview →

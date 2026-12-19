@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Please do not open a public issue for security problems. Report them privately
-through GitHub's [private vulnerability reporting](https://github.com/adem-hosni/agent_forensics/security/advisories/new)
+through GitHub's [private vulnerability reporting](https://github.com/adem-hosni/agent-forensics/security/advisories/new)
 (Security tab → "Report a vulnerability"), or by email to hacc7223@gmail.com if
 that is unavailable. Include a description, steps to reproduce and any trace
 file needed to trigger it.

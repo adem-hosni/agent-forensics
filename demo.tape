@@ -15,7 +15,7 @@ Set Padding 20
 Set Theme "Catppuccin Mocha"
 Set TypingSpeed 35ms
 
-Type "git clone -q https://github.com/adem-hosni/agent_forensics.git /tmp/af-demo && cd /tmp/af-demo"
+Type "git clone -q https://github.com/adem-hosni/agent-forensics.git /tmp/af-demo && cd /tmp/af-demo"
 Enter
 Sleep 4s
 Type "python3 -m venv .venv && source .venv/bin/activate && pip install -q ."

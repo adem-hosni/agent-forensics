@@ -1,6 +1,6 @@
 # agent-forensics
 
-[![CI](https://github.com/adem-hosni/agent_forensics/actions/workflows/ci.yml/badge.svg)](https://github.com/adem-hosni/agent_forensics/actions/workflows/ci.yml)
+[![CI](https://github.com/adem-hosni/agent-forensics/actions/workflows/ci.yml/badge.svg)](https://github.com/adem-hosni/agent-forensics/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/agent-forensics.svg)](https://pypi.org/project/agent-forensics/)
 [![Python versions](https://img.shields.io/pypi/pyversions/agent-forensics.svg)](https://pypi.org/project/agent-forensics/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -44,7 +44,7 @@ macOS / Linux (in a fresh virtualenv, from a checkout of this repo so the
 `examples/` files are at hand):
 
 ```bash
-git clone https://github.com/adem-hosni/agent_forensics.git && cd agent_forensics
+git clone https://github.com/adem-hosni/agent-forensics.git && cd agent_forensics
 python -m venv .venv && source .venv/bin/activate
 pip install .
 agent-forensics analyze examples/refund_trace.json
@@ -53,7 +53,7 @@ agent-forensics analyze examples/refund_trace.json
 Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/adem-hosni/agent_forensics.git; cd agent_forensics
+git clone https://github.com/adem-hosni/agent-forensics.git; cd agent_forensics
 py -m venv .venv; .venv\Scripts\Activate.ps1
 pip install .
 agent-forensics analyze examples/refund_trace.json

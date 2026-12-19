@@ -7,7 +7,7 @@ a scoped issue from [docs/good-first-issues.md](docs/good-first-issues.md).
 ## Setup
 
 ```bash
-git clone https://github.com/adem-hosni/agent_forensics.git && cd agent_forensics
+git clone https://github.com/adem-hosni/agent-forensics.git && cd agent_forensics
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
 pip install -e ".[test]"           # core + langgraph + store + test tools

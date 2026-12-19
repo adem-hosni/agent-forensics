@@ -80,11 +80,11 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/adem-hosni/agent_forensics"
-Documentation = "https://github.com/adem-hosni/agent_forensics/tree/main/docs"
-Repository = "https://github.com/adem-hosni/agent_forensics"
-Issues = "https://github.com/adem-hosni/agent_forensics/issues"
-Changelog = "https://github.com/adem-hosni/agent_forensics/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/adem-hosni/agent-forensics"
+Documentation = "https://github.com/adem-hosni/agent-forensics/tree/main/docs"
+Repository = "https://github.com/adem-hosni/agent-forensics"
+Issues = "https://github.com/adem-hosni/agent-forensics/issues"
+Changelog = "https://github.com/adem-hosni/agent-forensics/blob/main/CHANGELOG.md"
 
 [project.scripts]
 agent-forensics = "agent_forensics.canonical.__main__:main"

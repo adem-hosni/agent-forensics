@@ -12,7 +12,7 @@ silent tool-output drift only when a baseline is supplied.
 
 ```bash
 # 1. setup: fresh venv, core install from the checkout (2 packages: pydantic, jsonschema)
-git clone https://github.com/adem-hosni/agent_forensics.git
+git clone https://github.com/adem-hosni/agent-forensics.git
 cd agent_forensics
 python -m venv .venv && source .venv/bin/activate
 pip install -q .
@@ -85,7 +85,7 @@ in step 2.)
 ## Windows (PowerShell) variant
 
 ```powershell
-git clone https://github.com/adem-hosni/agent_forensics.git; cd agent_forensics
+git clone https://github.com/adem-hosni/agent-forensics.git; cd agent_forensics
 py -m venv .venv; .venv\Scripts\Activate.ps1
 pip install -q .
 agent-forensics analyze examples/refund_trace.json

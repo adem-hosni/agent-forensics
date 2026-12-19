@@ -68,5 +68,5 @@ Offline; no API keys; no network.
 - Without the `langgraph` extra on Python 3.10, only the canonical path is
   available (`langgraph>=1.3` and `sqlalchemy>=2.1` require Python 3.11).
 
-[Unreleased]: https://github.com/adem-hosni/agent_forensics/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/adem-hosni/agent_forensics/releases/tag/v0.1.0
+[Unreleased]: https://github.com/adem-hosni/agent-forensics/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/adem-hosni/agent-forensics/releases/tag/v0.1.0

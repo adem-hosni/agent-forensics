@@ -89,7 +89,7 @@ i.e. an opt-in LLM call, which the tool does not make.
 
 Install is `pip install agent-forensics` (core needs only pydantic and
 jsonschema; the LangGraph recorder is the `[langgraph]` extra). Repo:
-https://github.com/adem-hosni/agent_forensics, docs in `docs/`, MIT license.
+https://github.com/adem-hosni/agent-forensics, docs in `docs/`, MIT license.
 
 If you have a trace from a real failure where it found nothing, that is the
 most useful feedback: the "Failed to detect" issue form asks for a redacted
@@ -169,7 +169,7 @@ overall precision 0.96 / recall 1.00, with a precision of 0.50 on the four
 imported-span samples). A fluent-but-wrong answer is reported `unresolved` by
 design. I tested on Windows and Linux with Python 3.11–3.13 (3.10 core only).
 
-Repo (MIT): https://github.com/adem-hosni/agent_forensics
+Repo (MIT): https://github.com/adem-hosni/agent-forensics
 
 I would really like traces from real failures where it finds nothing or the
 wrong cause. There is a "Failed to detect" issue form; it asks for a redacted
@@ -230,7 +230,7 @@ ROOT CAUSES
 
 Install: `pip install agent-forensics` (core: pydantic + jsonschema) or `pip
 install "agent-forensics[langgraph]"` for the recorder. Repo:
-https://github.com/adem-hosni/agent_forensics — docs in `docs/` (detectors,
+https://github.com/adem-hosni/agent-forensics — docs in `docs/` (detectors,
 report format, legacy stored-run pipeline, development).
 
 Status: early (0.1.0), API and trace schema may change. The evaluation set is

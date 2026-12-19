@@ -323,9 +323,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="agent-forensics",
         description=(
-            "Deterministic, offline root-cause analysis for LLM agent traces: "
-            "canonical traces, LangGraph recordings, OpenTelemetry GenAI and "
-            "OpenInference spans. No API keys, no network, no LLM calls."
+            "Debug failed AI agent runs. Deterministic root-cause analysis for "
+            "LangGraph, OpenTelemetry and OpenInference traces. No LLM calls. "
+            "Offline: no API keys, no network."
         ),
         epilog=EXAMPLES,
         formatter_class=argparse.RawDescriptionHelpFormatter,

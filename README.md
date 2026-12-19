@@ -5,12 +5,11 @@
 [![Python versions](https://img.shields.io/pypi/pyversions/agent-forensics.svg)](https://pypi.org/project/agent-forensics/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Your agent run succeeded. The answer was wrong. `agent-forensics` tells you why.**
+**Your agent run succeeded. The answer was wrong. agent-forensics tells you why.**
 
-It is deterministic and offline — no API keys, no network, no extra LLM calls —
-and turns a recorded trace into ranked root-cause findings, each one backed by
-exact references into the recorded data. It works on canonical traces from
-LangGraph recordings, OpenTelemetry GenAI spans, and OpenInference traces.
+Debug failed AI agent runs. Deterministic root-cause analysis for LangGraph, OpenTelemetry and OpenInference traces. No LLM calls.
+
+Offline. No API keys. Every finding links to the recorded step and field it came from. Missing data is reported UNRESOLVED, never guessed.
 
 ```
 $ agent-forensics analyze examples/refund_trace.json
@@ -136,9 +135,10 @@ replaced by stable placeholders; review it by hand for names and ids.
 Observability tools such as LangSmith, Langfuse and Braintrust show **what
 happened** during a run: prompts, spans, timings, costs. `agent-forensics` starts
 from the same trace data and explains **why a run failed**, as evidence-linked
-hypotheses with an explicit status. It runs after the fact, on data you already
-have, and it is deterministic: the same trace prints the same report, byte for
-byte.
+hypotheses with an explicit status. It runs after the fact, offline, on data you
+already have, and it is deterministic by default: the same trace prints the same
+report, byte for byte. Every finding carries a stable reference to the step and
+field it came from, so you can check it against the trace yourself.
 
 ## Evidence
 

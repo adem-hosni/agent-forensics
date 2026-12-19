@@ -9,9 +9,11 @@ fixture set is small and partly synthetic; say so.
 
 ## (a) Show HN
 
-**Title:** `Show HN: agent-forensics – offline root-cause analysis for AI agent traces`
+**Title (78 characters):** `Show HN: agent-forensics – debug failed LangGraph agent runs without LLM calls`
 
 **First comment:**
+
+Debug failed AI agent runs. Deterministic root-cause analysis for LangGraph, OpenTelemetry and OpenInference traces. No LLM calls.
 
 Hi HN,
 

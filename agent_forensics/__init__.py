@@ -1,4 +1,7 @@
-"""agent_forensics — deterministic post-execution forensics for AI agent traces.
+"""agent_forensics — debug failed AI agent runs.
+
+Deterministic root-cause analysis for LangGraph, OpenTelemetry and OpenInference
+traces. No LLM calls.
 
 Importing this package stays importable without LangGraph: the recorder
 (``LangGraphCapture``) needs the ``[langgraph]`` extra and is loaded lazily on

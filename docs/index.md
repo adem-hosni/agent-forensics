@@ -1,6 +1,7 @@
 # Documentation index
 
-`agent-forensics` — deterministic, offline root-cause analysis for AI agent traces.
+`agent-forensics` — debug failed AI agent runs. Deterministic root-cause analysis
+for LangGraph, OpenTelemetry and OpenInference traces. No LLM calls.
 
 Start here: [README](../README.md) (install, 30-second demo, what it detects).
 

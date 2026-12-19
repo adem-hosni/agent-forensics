@@ -8,7 +8,7 @@ include = ["agent_forensics*"]
 [project]
 name = "agent-forensics"
 version = "0.1.0"
-description = "Deterministic, offline root-cause analysis for AI agent traces (LangGraph, OpenTelemetry, OpenInference)"
+description = "Debug failed AI agent runs. Deterministic root-cause analysis for LangGraph, OpenTelemetry and OpenInference traces. No LLM calls."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -20,6 +20,7 @@ keywords = [
     "langgraph",
     "langchain",
     "llm-agents",
+    "ai-agents",
     "debugging",
     "observability",
     "opentelemetry",

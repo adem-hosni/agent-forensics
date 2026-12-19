@@ -155,9 +155,8 @@ Then add, right under the install section of `README.md`:
 ## 8. Repo description and social preview
 
 ```bash
-gh repo edit adem-hosni/agent_forensics \
-  --description "Deterministic, offline root-cause analysis for AI agent traces (LangGraph, OpenTelemetry, OpenInference)" \
-  --homepage "https://pypi.org/project/agent-forensics/"
+gh repo edit --description "Debug failed AI agent runs. Deterministic root-cause analysis for LangGraph, OpenTelemetry and OpenInference traces. No LLM calls."
+gh repo edit adem-hosni/agent_forensics --homepage "https://pypi.org/project/agent-forensics/"
 ```
 
 Social preview image (GitHub UI only): *Settings → General → Social preview →

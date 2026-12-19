@@ -9,8 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.1.0] - 2026-12-19
 
-First public release. Deterministic, offline root-cause analysis for AI agent
-traces; no API keys, no network, no LLM calls.
+First public release: debug failed AI agent runs — deterministic root-cause
+analysis for LangGraph, OpenTelemetry and OpenInference traces; no LLM calls.
+Offline; no API keys; no network.
 
 ### Added
 

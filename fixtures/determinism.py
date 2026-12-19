@@ -93,6 +93,44 @@ def normalize_trace(trace_dict: dict) -> dict:
     return data
 
 
+# Callback metadata that depends only on the installed LangChain release, not on
+# the run: the golden run.json is recorded on one release, while a fresh install
+# may resolve a newer patch release. ``lc_versions`` names the versions that
+# produced the event; ``lc_tool_call_id`` was added to tool events in 1.9.x.
+# Both are stripped from the comparison view so goldens test the recorder, not
+# the LangChain patch number.
+_VERSION_ONLY_METADATA = frozenset({"lc_versions", "lc_tool_call_id"})
+
+
+def comparable_view(trace_dict: dict) -> dict:
+    """Drop version-only callback metadata for golden comparison.
+
+    The same per-event ``metadata`` dict is also copied onto the derived
+    records (``errors[].metadata``, ``tool_calls[].metadata``,
+    ``tool_calls[].errors[].metadata``, ...); those go away only because the
+    whole metadata dict was recorded verbatim, so strip the two keys everywhere
+    a ``metadata`` dict appears.
+    """
+    import copy
+
+    data = copy.deepcopy(trace_dict)
+
+    def strip(obj: Any) -> None:
+        if isinstance(obj, dict):
+            meta = obj.get("metadata")
+            if isinstance(meta, dict):
+                for key in _VERSION_ONLY_METADATA:
+                    meta.pop(key, None)
+            for value in obj.values():
+                strip(value)
+        elif isinstance(obj, list):
+            for value in obj:
+                strip(value)
+
+    strip(data)
+    return data
+
+
 def is_normalized(trace_dict: dict) -> bool:
     """True when no UUIDs or ISO timestamps remain (for test assertions)."""
     blob = repr(trace_dict)

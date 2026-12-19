@@ -385,6 +385,9 @@ Lint: `ruff` is configured in `pyproject.toml` (`python -m ruff check .`, rules
 
 ## Known gaps and open questions
 
+Canonical-path gaps (the front door) are tracked as issue drafts in
+[good-first-issues.md](good-first-issues.md); open list below.
+
 (launch-prep: items 1-5 of the original list were re-checked on the
 `launch-prep` branch. `tests/test_faultfab.py` collects and passes,
 `test_routing_raises_exception` passes, dependencies are declared in

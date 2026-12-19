@@ -103,8 +103,77 @@ Not measured before Task 6 (the original `README.md` said 3.13 and
   floor of their own; the answer is the Task 6 measurement, updated here when
   it is done.
 
-**Result of the Task 6 measurement: see the end of this file ("Minimum Python
-version, measured").**
+## Minimum Python version, measured
+
+Measured with `uv`-managed CPython 3.10.19, 3.11.14, 3.12.12 and the local
+3.13.2, editable install of the package (`pip install -e ".[test]"` equivalent)
+and `python -m pytest -q`:
+
+| Python | Result | Notes |
+| --- | --- | --- |
+| 3.13.2 | 814 passed | project venv; also 814 passed in a fresh venv resolving langgraph 1.3.5 / langchain-core 1.9.5 / sqlalchemy 2.1.10 |
+| 3.12.12 | 814 passed | fresh uv venv, same dependency versions as 3.13 |
+| 3.11.14 | 814 passed | fresh uv venv, same dependency versions as 3.13 |
+| 3.10.19 | 674 passed, 4 deselected, 24 failed | see below |
+
+What the numbers mean:
+
+- **No Python language feature requires > 3.10.** The code uses
+  `from __future__ import annotations` and `X | Y` annotations throughout, all
+  valid on 3.10; no `tomllib`, `ExceptionGroup`, `typing.Self`, `StrEnum` or
+  `datetime.UTC`.
+- **The dependencies do.** `langgraph>=1.3` and `sqlalchemy==2.1.x` declare
+  `Requires-Python: >=3.11`. On 3.10 pip/uv can only resolve `langgraph 1.2.25` /
+  `langchain-core 1.7.7` / `sqlalchemy 2.0.59`. With those:
+  - `record_id = model.bind_tools(...)` callbacks differ: langgraph 1.2 does not
+    emit `on_chat_model_stream` for a streaming graph, does not expose
+    `get_config()` outside a runnable, and `LangGraphCapture` records **0 LLM
+    calls** for the faultlab reference graph and for the fixture agents
+    (11 golden tests fail on message ids and structure, the 4 faultlab
+    "new detector" tests see no finding, `test_astream_records_and_yields`,
+    `test_interrupt_captured_and_round_trips`, `test_resumed_run_records_checkpoint`,
+    `test_save_load_300_steps_under_ceiling`, `test_healthy_reference_run_is_clean`
+    fail). These are recorder/LangGraph-version differences, not 3.10 language
+    problems — and they are why the `langgraph` extra is gated on
+    `python_version >= '3.11'` in `pyproject.toml`.
+  - Everything that does not import `langchain_core` passes on 3.10: 674 tests
+    including all of `tests/canonical`, `tests/test_otel_replay.py` (round trip),
+    `tests/test_send_otlp.py`, the legacy detector tests and storage tests.
+  - The canonical CLI (`agent-forensics analyze/import/validate`) and
+    `python -m scripts.eval_fixtures` run on 3.10 (checked by hand).
+  - 5 test modules import `langchain_core` at module level and fail collection
+    on a 3.10 core-only install.
+
+Decision: `requires-python = ">=3.10"` (the core analysis runs on 3.10; extras
+that need newer interpreters say so with environment markers). The fastest way
+to reopen the question is to raise the floor to `>=3.11`, which has a fully
+green suite on every interpreter tested. `pyproject.toml` `[tool.ruff]
+target-version` was lowered to `py310`.
+
+Other packaging changes made in the same commit:
+
+- `[build-system]` added (`setuptools>=77`) with explicit
+  `[tool.setuptools.packages.find] include = ["agent_forensics*"]`; without it
+  `pip install .` failed on a clean checkout ("Multiple top-level packages
+  discovered ... fixtures, exporters, agent_forensics").
+- `agent_forensics/__init__.py` no longer imports `capture.py` (hence
+  `langgraph`) at import time: `LangGraphCapture` is a lazy module attribute
+  that raises `ImportError: ... needs the 'langgraph' extra` on a core-only
+  install. `agent_forensics/canonical/__init__.py` gained explicit exports.
+- `python -m agent_forensics` (legacy CLI) prints which extras are missing and
+  exits 2 on a core-only install instead of a traceback.
+- extras: `langgraph`, `store`, `benchmark` (pyyaml, for `scripts/send_otlp.py`),
+  `test`, `dev`; mention of the `[store]` extra was restored for sqlalchemy.
+- `pyproject.toml` metadata: description, license `MIT` (SPDX string + `LICENSE`
+  file), authors from `git config`, classifiers, the nine keywords requested,
+  project URLs built from the real remote (`https://github.com/adem-hosni/agent_forensics`).
+- `fixtures/determinism.py` gained `comparable_view()`: the golden `run.json`
+  files were recorded with langchain-core 1.9.2, while a fresh 3.11/3.12 install
+  resolves 1.9.5, which adds `lc_versions` and `lc_tool_call_id` to callback
+  metadata. The golden comparison now ignores those two version-only metadata
+  keys (in `raw_events` and in the copied record metadata); the committed
+  goldens are unchanged and 3.11/3.12/3.13 all pass all 814 tests.
+- `python -m build` + `twine check dist/*`: both pass (sdist + wheel).
 
 ## Bugs / oddities observed in detector or ranking code (not fixed)
 

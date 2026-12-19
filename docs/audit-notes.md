@@ -16,7 +16,7 @@ and detector headers, `agent_forensics/report/`, `scripts/`, `docs/`,
 | 1 | Install | "Requires Python 3.13+." | `pyproject.toml` says `requires-python = ">=3.13"` and `.python-version` is `3.13`, but nothing in the core/canonical code needs 3.13 (see "Minimum Python version" below). The floor was never measured; it is lowered in Task 6 after running the suite on 3.10-3.13. |
 | 2 | Detectors | "Seven deterministic detectors" and a table of `llm_response, config_diff, tool_drift, prompt_diff, context_checks, tool_selection, behavioral` | `agent_forensics/analysis/__init__.py` registers **nine** legacy detectors: those seven plus `claims` and `missing_steps` (both also run by `report/engine.py`). |
 | 3 | Limitations | "LangGraph only." and "other frameworks are future work" | The canonical path (`agent-forensics analyze/import`) reads a framework-neutral trace: LangGraph recorder export **and** OTel GenAI / OpenInference imports (`canonical/importers/`). Only the capture helper (`LangGraphCapture`) and the legacy stored-run pipeline are LangGraph-specific. |
-| 4 | Install / clone | `git clone <repo-url> && cd agent_forensics` | The literal placeholder `<repo-url>` and an invalid shell command. Real remote: `https://github.com/adem-hosni/agent_forensics.git` (the GitHub URL drops the underscore: `https://github.com/adem-hosni/agent-forensics`). |
+| 4 | Install / clone | `git clone <repo-url> && cd agent_forensics` | The literal placeholder `<repo-url>` and an invalid shell command. Real remote: `https://github.com/adem-hosni/agent_forensics.git` (GitHub serves `https://github.com/adem-hosni/agent-forensics` as the same repository). |
 | 5 | Limitations | "the recorder does not yet persist ... the per-call bound tool list" | False. `capture.py` records `bound_tools` per LLM call (`bound_tools_source="graph_tool_node"` or explicit), `AGENTS.md` §10 says so, and `analysis/tool_selection.py` reads it. The legacy `cases/` gap is narrower (assertions degrade when the list is incomplete). |
 | 6 | The report | "Each hypothesis is ranked by an explicit, printed tuple (...)" | The tuple is printed in JSON (`rank_tuple`, `rank_reason`). `report/render.py` markdown prints `content_hash`, `generated_at`, rank position and reason text, but not the six numbers. |
 | 7 | Features | "`CONFIRMED` / `SUSPECTED` / `UNRESOLVED` / `RULED_OUT`" presented as report statuses | `RULED_OUT` exists only as a **finding** status inside `FindingBundle.ruled_out` (legacy detector). It is never a hypothesis status: `engine._hypothesis_status` returns CONFIRMED, SUSPECTED or UNRESOLVED, but the report buckets are `confirmed_findings`/`confirmed_hypotheses` (hypotheses with status CONFIRMED), `suspected_hypotheses` (hypotheses with status SUSPECTED), `unresolved_findings` (**findings** with status UNRESOLVED, not hypotheses) and `ruled_out_findings`. |
@@ -49,6 +49,18 @@ Both live in the installed package and both call themselves the detector suite.
 
 Conflicts that a first-time reader trips over:
 
+0. **`pip install .` fails on a clean checkout.** Setuptools auto-discovery
+   refuses the flat layout: "Multiple top-level packages discovered in a
+   flat-layout: ['fixtures', 'exporters', 'agent_forensics']" (reproduced in a
+   fresh venv). There is no `[build-system]` / `[tool.setuptools]` section in
+   `pyproject.toml`, so the README install block could never have worked from
+   scratch. Fixed in package commit "packaging: build-system, explicit package
+   discovery" (`include = ["agent_forensics*"]`). Same commit: the top-level
+   `agent_forensics/__init__.py` imported `capture.py` -> `langgraph`, so the
+   canonical CLI could not even be imported without LangGraph; `LangGraphCapture`
+   is now a lazy attribute with a clear `pip install 'agent-forensics[langgraph]'`
+   message, and `python -m agent_forensics` (legacy CLI) explains which extra
+   it needs when run from a core-only install.
 1. **Both say "seven detectors" with different names.** `tool_drift` (legacy,
    profile-based, 12 rules) vs `tool_output_drift` (canonical, schema diff vs
    the first successful output or `--baseline`). `llm_response` (legacy, R01-R20)
@@ -100,6 +112,14 @@ Listed here so they are not lost; none was changed by the launch-prep work.
 
 1. `canonical/report.py:89-90` computes `roots` twice (the second comprehension
    is a no-op filter over the first); behaviour is correct, the code is redundant.
+   More materially, `roots` is `[f for f in ranked if f.id not in {caused_by}]`
+   and `root_causes` is rendered as **one** root-cause hypothesis per root. When a
+   root links to several downstream findings (e.g. `truncation` + `invalid_tool_args`
+   + `premature_termination` on the same step), only the highest-ranked root is
+   shown under "ROOT CAUSES" and the other roots appear only in the status
+   buckets; the linked children are shown as `-> ...` lines. Verified on
+   `fixtures/canonical/truncation/truncation_anthropic` (3 findings, 2 roots,
+   1 root cause printed).
 2. `canonical/findings.py:link_causal_chains` docstring says "empty_tool_output
    at N + loop starting at N+1 -> the empty output is root", but `detect_empty_tool_output`
    skips tool steps that are members of a detected loop (`looped_tool_steps`), so

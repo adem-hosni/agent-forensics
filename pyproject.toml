@@ -1,31 +1,85 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["agent_forensics*"]
+
 [project]
 name = "agent-forensics"
 version = "0.1.0"
-description = "Add your description here"
+description = "Deterministic, offline root-cause analysis for AI agent traces (LangGraph, OpenTelemetry, OpenInference)"
 readme = "README.md"
-requires-python = ">=3.13"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [
+    { name = "H y p e r", email = "hacc7223@gmail.com" },
+]
+keywords = [
+    "langgraph",
+    "langchain",
+    "llm-agents",
+    "debugging",
+    "observability",
+    "opentelemetry",
+    "openinference",
+    "root-cause-analysis",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Debuggers",
+    "Topic :: Software Development :: Quality Assurance",
+]
 dependencies = [
-    "langgraph>=1.3.0",
-    "langchain-core>=1.9.2",
-    "sqlalchemy>=2.1.10",
     "pydantic>=2.14.4",
-    "anyio>=4.16.0",
     "jsonschema>=4.21",
-    "pyyaml>=6.0",
 ]
 
-[project.scripts]
-agent-forensics = "agent_forensics.canonical.__main__:main"
-
 [project.optional-dependencies]
+langgraph = [
+    "langgraph>=1.3.0",
+    "langchain-core>=1.9.2",
+    "anyio>=4.16.0",
+]
+store = [
+    "sqlalchemy>=2.1.10",
+]
+benchmark = [
+    "pyyaml>=6.0",
+]
 test = [
+    "langgraph>=1.3.0",
+    "langchain-core>=1.9.2",
+    "anyio>=4.16.0",
+    "sqlalchemy>=2.1.10",
+    "pyyaml>=6.0",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
+    "build",
+    "twine",
 ]
 dev = [
     "ruff>=0.17.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/adem-hosni/agent_forensics"
+Documentation = "https://github.com/adem-hosni/agent_forensics/tree/main/docs"
+Repository = "https://github.com/adem-hosni/agent_forensics"
+Issues = "https://github.com/adem-hosni/agent_forensics/issues"
+Changelog = "https://github.com/adem-hosni/agent_forensics/blob/main/CHANGELOG.md"
+
+[project.scripts]
+agent-forensics = "agent_forensics.canonical.__main__:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -33,7 +87,7 @@ asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100
-target-version = "py313"
+target-version = "py310"
 # Generated demo artifacts and caches are not linted.
 exclude = [".venv", "__pycache__", "trace_*.json"]
 

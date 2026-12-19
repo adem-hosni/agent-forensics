@@ -257,7 +257,7 @@ whyfailed analyze run.json --format json -o report.json --strict
 
 ## Extras and the legacy pipeline
 
-The `[store]` extra and `python -m whyfailed <ingest|list|show|analyze|report|
+The `[store]` extra and `python -m whyfailed.cli <ingest|list|show|analyze|report|
 prompt-diff|profiles|diff|case>` are the older stored-run pipeline: SQLite
 storage, baseline runs, nine more detectors, replayable regression cases and
 the faultlab benchmark. Everything the README describes uses the canonical

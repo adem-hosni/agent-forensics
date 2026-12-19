@@ -7,6 +7,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Zero-file first run**: `whyfailed demo` runs one of three sample traces
+  bundled in the package (`truncated_tool_call`, `tool_output_drift`,
+  `tool_loop`: `--list`, `<name>`, `--save`), no input file or checkout needed.
+- **CLI that guesses right**: `whyfailed <path>` is shorthand for `analyze`;
+  files, directories and `-` (stdin) auto-detect canonical traces, recorder
+  `run.json`, OTel GenAI and OpenInference spans and print `detected: ...` to
+  stderr. `whyfailed last` (`.whyfailed/runs/`), `whyfailed explain [failure_type]`,
+  `whyfailed formats`, a short no-argument help screen, `--no-color`
+  (respects `NO_COLOR` and non-TTY stdout), `--debug`, colored status labels
+  and an explicit clean-run line.
+- **Simple Python API**: `whyfailed.analyze(source, **options) -> Report`
+  (path, JSON string, dict, `Trace` or `WorkflowTrace`; same auto-detection),
+  `Report` (`.ok`, `.root_causes`, `.confirmed`, `.suspected`, `.unresolved`,
+  `str()`, `.to_markdown()`, `.to_json()`, `_repr_markdown_()`, `.raise_if()`),
+  `whyfailed.check(source, fail_on=...)`, `whyfailed.watch(graph)` (sync
+  `invoke` / async `ainvoke` returning the graph's result, saving to
+  `.whyfailed/runs/<run_id>.json`, `last_report()`), `py.typed`, one-line
+  lazy-import errors (`This needs the langgraph extra: pip install 'whyfailed[langgraph]'`).
+- `[all]` extra; `python -m whyfailed` now runs the canonical CLI (the legacy
+  stored-run CLI is `python -m whyfailed.cli`).
+- `scripts/gen_cli_docs.py` generates `docs/cli.md` from `--help`; CI checks it.
+- Docs: `docs/quickstart.md`, `docs/python-api.md`, `docs/troubleshooting.md`.
+
+### Changed
+
+- Text report: first summary line `2 findings: 2 confirmed, 0 suspected, 0
+  unresolved`; zero findings print `clean: ...` and state that it is not proof
+  the answer was correct.
+- `whyfailed.canonical.__main__` forwards to the shared CLI dispatcher.
+
 ## [0.1.0] - 2026-12-19
 
 First public release: debug failed AI agent runs — deterministic root-cause

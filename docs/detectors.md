@@ -3,7 +3,7 @@
 Two detector sets exist; this page covers both. The **canonical** detectors run
 on `trace_schema_version: "1"` traces and are what the `whyfailed` CLI
 uses. The **legacy** detectors run on `WorkflowTrace` recordings stored in
-SQLAlchemy and are used by `python -m whyfailed report` / `analyze`. The
+SQLAlchemy and are used by `python -m whyfailed.cli report` / `analyze`. The
 relationship is explained in [architecture.md](architecture.md#two-analysis-paths).
 
 ## Canonical detectors (7)

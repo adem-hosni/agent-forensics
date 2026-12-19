@@ -9,12 +9,16 @@ Start here: [README](../README.md) (install, 30-second demo, what it detects).
 
 | Document | What it covers |
 | --- | --- |
+| [quickstart.md](quickstart.md) | 30-second start, the three ways to use it, a CI step |
+| [python-api.md](python-api.md) | Simple API (`analyze`, `Report`, `check`, `watch`) vs advanced API (original module paths) |
+| [cli.md](cli.md) | Generated from `--help`: every command, flag, exit code, auto-detection rules, bundled samples |
+| [troubleshooting.md](troubleshooting.md) | Empty report, unrecognized format, async errors in notebooks, missing extras, colors |
 | [usage.md](usage.md) | Practical guide: install, the three ways to get a trace (LangGraph recorder, OTel/OpenInference import, own canonical trace), Python API, command and option reference, reading a report, CI use, troubleshooting |
 | [trace-format.md](trace-format.md) | Canonical trace schema v1: every top-level field, step type and payload, a verified minimal example, `validate` errors |
 | [detectors.md](detectors.md) | All rule tables: the 7 canonical detectors with trigger conditions, status derivation, causal chains and ranking; the 9 legacy detectors; provider finish-reason classes; documented false positives |
 | [report-format.md](report-format.md) | Canonical text/markdown/JSON report sections and exit codes; legacy report sections, status definitions, ranking tuple, `content_hash`, JSON schema |
 | [sample-output.txt](sample-output.txt) | Exact output of `whyfailed analyze examples/refund_trace.json` |
-| [legacy-pipeline.md](legacy-pipeline.md) | The stored-run pipeline (`python -m whyfailed`): capture, SQLite/Postgres storage, legacy detectors, report, regression cases, faultlab — and when to use it instead of the canonical path |
+| [legacy-pipeline.md](legacy-pipeline.md) | The stored-run pipeline (`python -m whyfailed.cli`): capture, SQLite/Postgres storage, legacy detectors, report, regression cases, faultlab — and when to use it instead of the canonical path |
 | [architecture.md](architecture.md) | Two analysis paths side by side; then the capture layer, storage, legacy analysis, ranking, cases, faultlab, performance numbers |
 | [regression-cases.md](regression-cases.md) | Freezing a failure into a replayable pytest case (legacy pipeline) |
 | [storage.md](storage.md) | SQLAlchemy storage schema, store API, capture options (legacy pipeline) |

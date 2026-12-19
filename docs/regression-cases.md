@@ -4,13 +4,13 @@ Freeze a diagnosed failure into a replayable pytest case. This feature belongs
 to the legacy stored-run pipeline (`pip install "whyfailed[langgraph,store]"`).
 
 ```bash
-python -m whyfailed case export <run_id> \
+python -m whyfailed.cli case export <run_id> \
     --store sqlite:///forensics.db --report report.json \
     --mode decision --out cases/ \
     --expect-contains "Paris" --expect-no-tool-call
 
-python -m whyfailed case validate cases/<case_id>
-python -m whyfailed case list cases/
+python -m whyfailed.cli case validate cases/<case_id>
+python -m whyfailed.cli case list cases/
 ```
 
 ```

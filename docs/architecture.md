@@ -13,7 +13,7 @@ or the LangGraph recorder. Neither path calls an LLM or the network.
 
 | | Canonical path (the front door) | Legacy stored-run pipeline |
 | --- | --- | --- |
-| CLI | `whyfailed` console script, `python -m whyfailed.canonical` | `python -m whyfailed` (`whyfailed/cli.py`) |
+| CLI | `whyfailed` console script, `python -m whyfailed` | `python -m whyfailed.cli` (`whyfailed/cli.py`) |
 | Commands | `analyze`, `import otel\|openinference`, `validate`, `redact` | `ingest`, `list`, `show`, `delete`, `analyze`, `report`, `prompt-diff`, `profiles`, `diff`, `case` |
 | Input | canonical trace `trace_schema_version: "1"` (`canonical/schema.py`), a raw recorder `run.json` exported on the fly, or OTel GenAI / OpenInference spans (`canonical/importers/`) | `WorkflowTrace` recorded by `LangGraphCapture`, stored in SQLAlchemy |
 | Detectors | 7 in `canonical/detectors.py: DETECTORS` — `empty_response`, `truncation`, `invalid_tool_args`, `loop`, `tool_output_drift`, `empty_tool_output`, `premature_termination` (+ `detect_recursion_limit` emitted as `loop`) | 9 in `analysis/__init__.py: DETECTORS` — `llm_response`, `config_diff`, `tool_drift`, `prompt_diff`, `context_checks`, `tool_selection`, `behavioral`, `claims`, `missing_steps` |
@@ -364,7 +364,7 @@ run with `.venv/Scripts/python.exe`. (launch-prep: re-verified on the
 
 ```
 # main CLI (verified: exit 0)
-python -m whyfailed --help
+python -m whyfailed.cli --help
 
 # fault catalog (verified: exit 0)
 python -m whyfailed.faultlab.cli list

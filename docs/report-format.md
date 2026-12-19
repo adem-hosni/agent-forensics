@@ -4,7 +4,7 @@ Two report formats exist, one per pipeline (see [architecture.md](architecture.m
 
 - **Canonical report** (`whyfailed analyze`): `report_schema_version: "canonical-1"`,
   rendered as text (default), markdown or JSON by `whyfailed/canonical/report.py`.
-- **Legacy report** (`python -m whyfailed report`): `schema_version: "2.0.0"`,
+- **Legacy report** (`python -m whyfailed.cli report`): `schema_version: "2.0.0"`,
   rendered as markdown or JSON by `whyfailed/report/render.py`, validated by
   `whyfailed/report/report_schema.json`.
 
@@ -153,5 +153,5 @@ carry `run_id` / `baseline_run_id` / `locator`; `report.render.validate_json`
 upgrades schema-1.x reports by filling an empty evidence `run_id` with the
 report's run id.
 
-Report exit codes (`python -m whyfailed report`): `0` clean, `1`
+Report exit codes (`python -m whyfailed.cli report`): `0` clean, `1`
 depending on `--fail-on none|confirmed|suspected`, `2` analysis error.

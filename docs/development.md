@@ -16,7 +16,7 @@ Extras (`pyproject.toml`):
 | --- | --- | --- |
 | core (no extra) | `pydantic`, `jsonschema` | canonical `whyfailed` CLI, `whyfailed.canonical` |
 | `langgraph` | `langgraph`, `langchain-core`, `anyio` | `LangGraphCapture`, fixtures, faultlab |
-| `store` | `sqlalchemy` | `whyfailed.storage`, `python -m whyfailed` |
+| `store` | `sqlalchemy` | `whyfailed.storage`, `python -m whyfailed.cli` |
 | `benchmark` | `pyyaml` | `scripts/send_otlp.py` |
 | `test` | all of the above + `pytest`, `pytest-asyncio`, `pytest-cov`, `build`, `twine` | the suite and packaging checks |
 | `dev` | `ruff` | lint |
@@ -61,7 +61,8 @@ whyfailed/
 ├── canonical/                            # canonical trace + 7 detectors + CLI    [core]
 │   └── importers/                        # OTel GenAI, OpenInference
 ├── trace_search.py                       # find a named step in a stored trace
-└── cli.py, __main__.py                   # legacy CLI (python -m whyfailed)
+├── cli_main.py, __main__.py              # canonical CLI (whyfailed / python -m whyfailed)
+└── cli.py                                # legacy stored-run CLI (python -m whyfailed.cli)
 examples/                                 # runnable demos + demo traces
 ├── refund_trace.json                     # 30-second demo (generated)
 ├── tool_drift_trace.json, baselines/     # --baseline demo (generated)

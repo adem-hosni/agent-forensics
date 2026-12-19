@@ -1,5 +1,5 @@
 run trace-342385a1
-findings: 2 total, 2 confirmed, 0 suspected, 0 unresolved
+2 findings: 2 confirmed, 0 suspected, 0 unresolved
 
 ROOT CAUSES
   1. [confirmed] Invalid tool arguments (unparsable_json)  (severity high, id invalid_tool_args:060c15cb1a)

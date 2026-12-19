@@ -139,12 +139,12 @@ capture time (the raw event stream under `raw_events` is preserved), and
 Or drive everything from the CLI against a stored database:
 
 ```bash
-python -m whyfailed ingest trace.json --store sqlite:///forensics.db
-python -m whyfailed list   --store sqlite:///forensics.db --only-successful
-python -m whyfailed show   <run_id> --store sqlite:///forensics.db
-python -m whyfailed analyze --store sqlite:///forensics.db --run <failing_id> \
+python -m whyfailed.cli ingest trace.json --store sqlite:///forensics.db
+python -m whyfailed.cli list   --store sqlite:///forensics.db --only-successful
+python -m whyfailed.cli show   <run_id> --store sqlite:///forensics.db
+python -m whyfailed.cli analyze --store sqlite:///forensics.db --run <failing_id> \
     --detectors tool_drift --auto-baselines 5
-python -m whyfailed report <failing_id> --store sqlite:///forensics.db --format md
+python -m whyfailed.cli report <failing_id> --store sqlite:///forensics.db --format md
 ```
 
 A complete, runnable end-to-end example (fake LLM, no network) lives in
@@ -159,9 +159,10 @@ ranked report, and freezes the failure into a replayable regression case.
 
 ## CLI reference
 
-Entry point: `python -m whyfailed <command>` (this pipeline). The
-canonical trace CLI is `whyfailed` / `python -m whyfailed.canonical`;
-see the [README](../README.md).
+Entry point: `python -m whyfailed.cli <command>` (this pipeline; the
+`whyfailed` console script and `python -m whyfailed` are the canonical trace
+CLI). For the canonical CLI see the [README](../README.md) and
+[cli.md](cli.md).
 
 | Command | Purpose |
 | --- | --- |
@@ -269,7 +270,7 @@ Compares the failing run to successful baselines. "Success" means
 `build_report` combines every detector's findings into one ranked report.
 
 ```bash
-python -m whyfailed report <run_id> --store sqlite:///forensics.db \
+python -m whyfailed.cli report <run_id> --store sqlite:///forensics.db \
     --format md --step <llm_run_id> --baseline b1,b2,b3 \
     --note "customer escalation" --out report.md --fail-on suspected
 ```
@@ -301,13 +302,13 @@ in [docs/report-format.md](report-format.md).
 Freeze a diagnosed failure into a replayable pytest case:
 
 ```bash
-python -m whyfailed case export <run_id> \
+python -m whyfailed.cli case export <run_id> \
     --store sqlite:///forensics.db --report report.json \
     --mode decision --out cases/ \
     --expect-contains "Paris" --expect-no-tool-call
 
-python -m whyfailed case validate cases/<case_id>
-python -m whyfailed case list cases/
+python -m whyfailed.cli case validate cases/<case_id>
+python -m whyfailed.cli case list cases/
 ```
 
 ```

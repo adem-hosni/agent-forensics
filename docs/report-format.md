@@ -59,9 +59,15 @@ bearer tokens, AWS/OpenAI/Anthropic/Google keys, long hex/base64 blobs and more.
 `--redaction-config` adds regexes via `{"extra_patterns": [...]}`. The trace
 file is never modified.
 
-Exit codes (`canonical/__main__.py`): `0` analysed (even with findings), `1`
-the trace is invalid (and, with `--strict`, any finding was reported), `2`
-usage error or unreadable input.
+Exit codes (`canonical/__main__.py`): `0` analysed (even with findings) or
+validated; `1` the trace is invalid (validate prints every path-based error), or
+with `--strict` any finding was reported; `2` usage error or unreadable input.
+A missing file, a non-JSON file, an invalid trace or a missing `--baseline`
+directory never prints a Python traceback: `analyze`/`import`/`validate` print
+a one-line message to stderr (`<path>: file not found`,
+`<path>: not valid JSON (...)`); a bad baseline file is skipped with
+`warning: baseline skipped: ...` and the analysis continues. `--version` prints
+`agent-forensics <version>`; every `--help` ends with examples.
 
 ### Status definitions (canonical)
 

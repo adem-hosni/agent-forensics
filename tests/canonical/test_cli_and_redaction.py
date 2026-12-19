@@ -214,3 +214,82 @@ def test_baseline_file_is_committed():
     baseline = json.loads((SCRIPTS / "baseline.json").read_text(encoding="utf-8"))
     assert baseline["healthy_findings"] == 0
     assert all(value >= 1.0 for value in baseline["recall"].values())
+
+
+# ---------------------------------------------------------------- CLI polish
+
+
+def _run_meta(argv: list[str]) -> tuple[int, str, str]:
+    """Run --help/--version style argv that argparse ends with SystemExit."""
+    out, err = io.StringIO(), io.StringIO()
+    with redirect_stdout(out), redirect_stderr(err):
+        try:
+            code = main(argv)
+        except SystemExit as exc:
+            code = exc.code if isinstance(exc.code, int) else 1
+    return code, out.getvalue(), err.getvalue()
+
+
+def test_help_lists_examples_and_exit_codes():
+    code, out, _ = _run_meta(["--help"])
+    assert code == 0
+    assert "examples:" in out and "agent-forensics analyze" in out
+    assert "exit codes:" in out
+
+
+@pytest.mark.parametrize("command", ["analyze", "import", "validate"])
+def test_each_subcommand_help_has_an_example(command):
+    code, out, _ = _run_meta([command, "--help"])
+    assert code == 0
+    assert "examples:" in out
+    assert f"agent-forensics {command}" in out
+
+
+def test_version_flag_prints_the_package_version():
+    import agent_forensics
+
+    code, out, _ = _run_meta(["--version"])
+    assert code == 0
+    assert out.strip() == f"agent-forensics {agent_forensics.__version__}"
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["analyze", "{missing}"],
+        ["validate", "{missing}"],
+        ["import", "otel", "{missing}"],
+    ],
+)
+def test_missing_input_file_is_a_friendly_error(tmp_path, argv):
+    missing = str(tmp_path / "nope.json")
+    code, out, err = _run([arg.replace("{missing}", missing) for arg in argv])
+    assert code == 2
+    assert "file not found" in err
+    assert "Traceback" not in err and "Traceback" not in out
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["analyze", "{bad}"],
+        ["validate", "{bad}"],
+        ["import", "openinference", "{bad}"],
+    ],
+)
+def test_non_json_input_is_a_friendly_error(tmp_path, argv):
+    bad = tmp_path / "notes.txt"
+    bad.write_text("not json at all\n", encoding="utf-8")
+    code, out, err = _run([arg.replace("{bad}", str(bad)) for arg in argv])
+    assert code == 2
+    assert "not valid JSON" in err
+    bad.write_text("{not json}\n", encoding="utf-8")
+    code, out, err = _run([arg.replace("{bad}", str(bad)) for arg in argv])
+    assert code == 2 and "line 1, column 2" in err
+
+
+def test_missing_baseline_directory_is_a_warning_not_a_crash(tmp_path):
+    target = str(FIXTURES_DIR / "truncation" / "truncation_openai")
+    code, out, err = _run(["analyze", target, "--baseline", str(tmp_path / "missing")])
+    assert code == 0 and "run trace-" in out
+    assert "warning: baseline skipped" in err

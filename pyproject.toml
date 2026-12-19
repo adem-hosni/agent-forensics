@@ -5,6 +5,9 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 include = ["whyfailed*"]
 
+[tool.setuptools.package-data]
+whyfailed = ["py.typed", "samples/*.json"]
+
 [project]
 name = "whyfailed"
 version = "0.1.0"
@@ -46,8 +49,8 @@ dependencies = [
 
 [project.optional-dependencies]
 # The recorder, the stored-run pipeline and the faultlab need langgraph>=1.3 and
-# sqlalchemy>=2.1, which declare Python>=3.11. On 3.10 only the core (canonical
-# CLI + canonical detectors, pydantic + jsonschema) and the store extra with
+# sqlalchemy>=2.1, which declare Python>=3.11. On 3.10 only the core (CLI +
+# canonical detectors, pydantic + jsonschema) and the store extra with
 # sqlalchemy 2.0 are available; the markers keep `pip install .` and
 # `pip install ".[store]"` resolvable there.
 langgraph = [
@@ -60,6 +63,14 @@ store = [
     "sqlalchemy>=2.0; python_version < '3.11'",
 ]
 benchmark = [
+    "pyyaml>=6.0",
+]
+all = [
+    "langgraph>=1.3.0; python_version >= '3.11'",
+    "langchain-core>=1.9.2; python_version >= '3.11'",
+    "anyio>=4.16.0",
+    "sqlalchemy>=2.1.10; python_version >= '3.11'",
+    "sqlalchemy>=2.0; python_version < '3.11'",
     "pyyaml>=6.0",
 ]
 test = [
@@ -87,7 +98,7 @@ Issues = "https://github.com/adem-hosni/whyfailed/issues"
 Changelog = "https://github.com/adem-hosni/whyfailed/blob/main/CHANGELOG.md"
 
 [project.scripts]
-whyfailed = "whyfailed.canonical.__main__:main"
+whyfailed = "whyfailed.cli_main:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,0 +1,21 @@
+run trace-342385a1
+findings: 2 total, 2 confirmed, 0 suspected, 0 unresolved
+
+ROOT CAUSES
+  1. [confirmed] Invalid tool arguments (unparsable_json)  (severity high, id invalid_tool_args:060c15cb1a)
+     LLM step call-1 emitted tool call 'issue_refund' whose raw arguments are not valid JSON.
+     + call-1 llm_call.parsed_output.tool_calls[0]: {"name": "issue_refund", "parse_error": "invalid JSON: Expecting ',' delimiter", "raw_arguments": "{\"order_id\": \"O-9001\", \"amount\": 12"}
+
+CONFIRMED
+  - truncation:0d3eb52607 [confirmed] Model output truncated
+  - invalid_tool_args:060c15cb1a [confirmed] Invalid tool arguments (unparsable_json)
+
+SUSPECTED
+  none
+
+UNRESOLVED
+  none
+
+CAPTURE QUALITY
+  steps: raw=11
+  missing: tool call ids are opaque (call-N); raw provider ids were not kept

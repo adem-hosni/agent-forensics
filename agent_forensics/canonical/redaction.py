@@ -17,6 +17,8 @@ from typing import Any, Iterable
 
 from pydantic import BaseModel, Field
 
+from .schema import Trace
+
 _B64 = r"[A-Za-z0-9+/=]{32,}"
 
 # Ordered rules: the first matching rule claims a span. Every rule carries the
@@ -158,4 +160,18 @@ def redact_json(text: str, config: RedactionConfig | None = None) -> str:
     return json.dumps(payload, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
 
 
-__all__ = ["DEFAULT_RULES", "RedactionConfig", "Redactor", "redact_json"]
+def redact_trace(trace: Trace, config: RedactionConfig | None = None) -> Trace:
+    """Return a deep copy of ``trace`` with secret-shaped strings redacted.
+
+    The original trace is not modified. ``Redactor.redact_value`` walks every
+    string *value* through the same rules as ``redact_json``; dict keys such as
+    step ids, field names and extra-key names are kept. The returned trace
+    validates against the schema, so ``redact_trace(t).canonical_json()`` is a
+    redacted trace file that can be reviewed and shared.
+    """
+    redactor = Redactor(config)
+    data = redactor.redact_value(trace.model_dump(mode="json"))
+    return Trace.model_validate(data)
+
+
+__all__ = ["DEFAULT_RULES", "RedactionConfig", "Redactor", "redact_json", "redact_trace"]

@@ -169,6 +169,55 @@ def test_extra_patterns_from_config():
     assert "<CUSTOM_1>" in out
 
 
+def _secret_trace_file(tmp_path) -> Path:
+    fixture = FIXTURES_DIR / "healthy" / "healthy_openai_minimal" / "trace.json"
+    data = json.loads(fixture.read_text(encoding="utf-8"))
+    data["steps"][1]["tool_call"]["raw_output"] = {
+        "contact": "jane@example.com",
+        "token": "sk-proj-abcdefghijklmnop1234",
+    }
+    path = tmp_path / "trace.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    return path
+
+
+def test_redact_command_writes_a_redacted_but_still_valid_trace(tmp_path):
+    source = _secret_trace_file(tmp_path)
+    dest = tmp_path / "trace.redacted.json"
+    code, out, err = _run(["redact", str(source), "-o", str(dest)])
+    assert code == 0 and err == ""
+    redacted = json.loads(dest.read_text(encoding="utf-8"))
+    raw = json.dumps(redacted)
+    assert "jane@example.com" not in raw and "sk-proj-" not in raw
+    assert "<EMAIL_1>" in raw
+    # the redacted file is itself a valid canonical trace with the same step ids
+    assert _run(["validate", str(dest)])[0] == 0
+    original = json.loads(source.read_text(encoding="utf-8"))
+    assert [s["step_id"] for s in redacted["steps"]] == [s["step_id"] for s in original["steps"]]
+    # the source file was never modified
+    assert json.loads(source.read_text(encoding="utf-8"))["steps"][1]["tool_call"]["raw_output"]["contact"] == "jane@example.com"
+
+
+def test_redact_command_stdout_mode_is_valid_json(tmp_path):
+    source = _secret_trace_file(tmp_path)
+    code, out, err = _run(["redact", str(source)])
+    assert code == 0 and err == ""
+    payload = json.loads(out)
+    assert payload["trace_schema_version"] == "1"
+    assert "<EMAIL_1>" in out and "jane@example.com" not in out
+
+
+def test_redact_command_directory_mode_without_out_refuses(tmp_path):
+    code, _, err = _run(["redact", str(FIXTURES_DIR / "truncation")])
+    assert code == 2
+    assert "pass -o DIR" in err
+
+
+def test_redact_command_missing_file_is_friendly(tmp_path):
+    code, _, err = _run(["redact", str(tmp_path / "nope.json")])
+    assert code == 2 and "file not found" in err and "Traceback" not in err
+
+
 def test_analyze_redact_never_leaks_into_output():
     # A trace whose tool output carries secrets.
     fixture = FIXTURES_DIR / "healthy" / "healthy_openai_minimal" / "trace.json"

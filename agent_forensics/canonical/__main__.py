@@ -88,6 +88,18 @@ def _trace_paths(target: Path) -> list[Path]:
     return [target]
 
 
+def _redact_trace_paths(target: Path) -> list[Path]:
+    """One trace file, or every trace under a directory (single files allowed)."""
+    if target.is_dir():
+        paths = _trace_paths(target)
+        if paths:
+            return paths
+        return sorted(
+            p for p in target.rglob("*.json") if p.name not in ("expected.json", "MANIFEST.json")
+        )
+    return [target]
+
+
 def _baselines(directory: Optional[str]) -> list[Trace]:
     if not directory:
         return []
@@ -182,6 +194,47 @@ def _cmd_analyze(args) -> int:
     return EXIT_OK
 
 
+def _cmd_redact(args) -> int:
+    from .redaction import redact_trace
+
+    redaction_config = load_redaction_config(args.redaction_config)
+    paths = _redact_trace_paths(Path(args.target))
+    if not paths:
+        print(f"no trace files under {args.target}", file=sys.stderr)
+        return EXIT_USAGE
+    traces = [_load_any(path) for path in paths]
+    if args.out is None:
+        if len(traces) != 1:
+            print(
+                f"{len(traces)} traces under {args.target}; pass -o DIR to write redacted copies",
+                file=sys.stderr,
+            )
+            return EXIT_USAGE
+        _write_stdout(redact_trace(traces[0], redaction_config).canonical_json().rstrip("\n"))
+        return EXIT_OK
+    # -o DIR (an existing directory, a trailing slash, or a multi-trace target)
+    # writes one <name>.trace.json per trace; -o FILE writes a single trace.
+    directory_mode = (
+        args.out.endswith(("/", "\\"))
+        or len(traces) > 1
+        or (Path(args.out).exists() and Path(args.out).is_dir())
+    )
+    if directory_mode:
+        out_dir = Path(args.out)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        for path, trace in zip(paths, traces):
+            redacted = redact_trace(trace, redaction_config)
+            dest = out_dir / f"{path.parent.name}.trace.json"
+            dest.write_text(redacted.canonical_json(), encoding="utf-8")
+            print(f"{path} -> {dest}")
+        return EXIT_OK
+    out_path = Path(args.out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(redact_trace(traces[0], redaction_config).canonical_json(), encoding="utf-8")
+    print(f"{paths[0]} -> {out_path}")
+    return EXIT_OK
+
+
 def _cmd_import(args) -> int:
     path = Path(args.file)
     try:
@@ -250,6 +303,7 @@ examples:
   agent-forensics analyze examples/refund_trace.json
   agent-forensics analyze trace.json --format md --baseline baselines/
   agent-forensics analyze trace.json --redact
+  agent-forensics redact trace.json -o trace.redacted.json
   agent-forensics import otel spans.json -o trace.json
   agent-forensics import openinference spans.json -o trace.json
   agent-forensics validate trace.json
@@ -279,7 +333,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version", action="version", version=f"%(prog)s {_version()}"
     )
-    sub = parser.add_subparsers(dest="command", required=True, metavar="{analyze,import,validate}")
+    sub = parser.add_subparsers(dest="command", required=True, metavar="{analyze,import,validate,redact}")
 
     p_an = sub.add_parser(
         "analyze",
@@ -370,6 +424,33 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_val.add_argument("file", help="canonical trace.json")
     p_val.set_defaults(func=_cmd_validate)
+
+    p_red = sub.add_parser(
+        "redact",
+        help="Write a redacted copy of a trace (secrets -> placeholders) before sharing it.",
+        description=(
+            "Redact secret-shaped strings (emails, API keys, bearer tokens, JWTs, "
+            "long hex/base64 blobs, ...) in a canonical trace or recorder run.json. "
+            "The input file is never modified. Review the result by hand for "
+            "domain data (names, order ids); --redact only knows generic patterns."
+        ),
+        epilog=(
+            "examples:\n"
+            "  agent-forensics redact trace.json -o trace.redacted.json\n"
+            "  agent-forensics redact trace.json > trace.redacted.json\n"
+            "  agent-forensics redact fixtures/canonical -o redacted_dir/"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p_red.add_argument("target", help="canonical trace.json, a recorder run.json, or a directory")
+    p_red.add_argument("-o", "--out", default=None,
+                       help="output file (single trace) or directory (one <name>.trace.json per trace)")
+    p_red.add_argument(
+        "--redaction-config",
+        default=None,
+        help="JSON file with extra regexes: {\"extra_patterns\": [...]}",
+    )
+    p_red.set_defaults(func=_cmd_redact)
     return parser
 
 

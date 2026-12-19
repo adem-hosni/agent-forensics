@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest a detector, a trace importer, a CLI change or a docs improvement.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What failure or workflow should this help with? A concrete example is best.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: |
+        For a new detector: which recorded field(s) would prove the cause, and what should it
+        stay silent on? Remember: detectors are deterministic and make no LLM calls.
+    validations:
+      required: true
+  - type: textarea
+    id: example-trace
+    attributes:
+      label: Example trace (optional, redacted)
+      description: A trace showing the situation. Redact secrets with `agent-forensics analyze trace.json --redact` first.
+    validations:
+      required: false
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Would you like to work on it?
+      options:
+        - "Yes"
+        - "Maybe, with guidance"
+        - "No"

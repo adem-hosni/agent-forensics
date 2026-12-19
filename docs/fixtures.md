@@ -80,8 +80,9 @@ green, dependencies are declared, evidence references resolve via
   files (written as JSON, no network).
 - `fixtures/canonical/real/<name>/trace.json` — real traces for manual review
   and, with an optional `expected.json`, for scoring; see
-  `fixtures/canonical/real/README.md`. Redact with `agent-forensics analyze --redact`
-  before committing anything; never commit customer data.
+  `fixtures/canonical/real/README.md`. Write a redacted copy with
+  `agent-forensics redact trace.json -o out.json`, review it for domain data,
+  and never commit customer data.
 
 ### Adding a canonical fixture
 

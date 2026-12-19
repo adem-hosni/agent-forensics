@@ -59,6 +59,14 @@ bearer tokens, AWS/OpenAI/Anthropic/Google keys, long hex/base64 blobs and more.
 `--redaction-config` adds regexes via `{"extra_patterns": [...]}`. The trace
 file is never modified.
 
+`agent-forensics redact <trace|dir> [-o OUT] [--redaction-config FILE]` writes a
+redacted **copy of the trace** using the same rules: to stdout, to a file with
+`-o FILE`, or one `<name>.trace.json` per trace into a directory with `-o DIR/`
+(an existing directory or a trailing slash). The output stays a valid canonical
+trace (same step ids; only string values change). It only knows generic
+patterns — review the copy by hand for names, order ids and other domain data
+before sharing it.
+
 Exit codes (`canonical/__main__.py`): `0` analysed (even with findings) or
 validated; `1` the trace is invalid (validate prints every path-based error), or
 with `--strict` any finding was reported; `2` usage error or unreadable input.

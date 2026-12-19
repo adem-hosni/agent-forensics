@@ -14,7 +14,7 @@ or the LangGraph recorder. Neither path calls an LLM or the network.
 | | Canonical path (the front door) | Legacy stored-run pipeline |
 | --- | --- | --- |
 | CLI | `agent-forensics` console script, `python -m agent_forensics.canonical` | `python -m agent_forensics` (`agent_forensics/cli.py`) |
-| Commands | `analyze`, `import otel\|openinference`, `validate` | `ingest`, `list`, `show`, `delete`, `analyze`, `report`, `prompt-diff`, `profiles`, `diff`, `case` |
+| Commands | `analyze`, `import otel\|openinference`, `validate`, `redact` | `ingest`, `list`, `show`, `delete`, `analyze`, `report`, `prompt-diff`, `profiles`, `diff`, `case` |
 | Input | canonical trace `trace_schema_version: "1"` (`canonical/schema.py`), a raw recorder `run.json` exported on the fly, or OTel GenAI / OpenInference spans (`canonical/importers/`) | `WorkflowTrace` recorded by `LangGraphCapture`, stored in SQLAlchemy |
 | Detectors | 7 in `canonical/detectors.py: DETECTORS` — `empty_response`, `truncation`, `invalid_tool_args`, `loop`, `tool_output_drift`, `empty_tool_output`, `premature_termination` (+ `detect_recursion_limit` emitted as `loop`) | 9 in `analysis/__init__.py: DETECTORS` — `llm_response`, `config_diff`, `tool_drift`, `prompt_diff`, `context_checks`, `tool_selection`, `behavioral`, `claims`, `missing_steps` |
 | Finding | `canonical/findings.py: Finding` — `failure_type`, lowercase status, `severity`, `caused_by`, deterministic id `failure_type:<10 hex>` | `analysis/findings.py: Finding` — `rule_id`, uppercase status (+ `RULED_OUT`), evidence resolved by `analysis/refs.py` |

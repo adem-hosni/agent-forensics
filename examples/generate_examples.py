@@ -13,6 +13,13 @@ every file is produced from a committed fixture or from the recorder exporter.
   --baseline examples/baselines``) the renamed key is a confirmed
   ``tool_output_drift`` finding; without the baseline it is not reported because
   the run's first output is taken as its own reference.
+
+Bundled package data (``whyfailed/samples/``, shipped in the wheel and shown by
+``whyfailed demo``): copies of committed fixture/example traces:
+
+* ``truncated_tool_call.json`` <- ``examples/refund_trace.json``
+* ``tool_output_drift.json``   <- ``fixtures/canonical/tool_output_drift/drift_renamed_key/trace.json``
+* ``tool_loop.json``           <- ``fixtures/canonical/loop/loop_identical/trace.json``
 """
 
 from __future__ import annotations
@@ -31,6 +38,15 @@ A05_RECORDING = ROOT / "fixtures" / "recordings" / "A05_truncated_response" / "r
 # returns ``state``, tool-1 returns ``status``) so the tool outputs are copied
 # from a fixture rather than invented.
 DRIFT_FIXTURE = ROOT / "fixtures" / "canonical" / "tool_output_drift" / "drift_renamed_key" / "trace.json"
+LOOP_FIXTURE = ROOT / "fixtures" / "canonical" / "loop" / "loop_identical" / "trace.json"
+SAMPLES = ROOT / "whyfailed" / "samples"
+
+
+def _copy_fixture(path: Path) -> str:
+    """Canonical JSON of a committed fixture (validated by loading it as a trace)."""
+    from whyfailed.canonical.schema import load_trace
+
+    return load_trace(str(path)).canonical_json()
 
 
 def refund_trace() -> dict:
@@ -83,9 +99,28 @@ def main() -> int:
         json.dumps(drift, sort_keys=True, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
+    SAMPLES.mkdir(parents=True, exist_ok=True)
+    refund = refund_trace()
+    refund["run_id"] = "sample-truncated-tool-call"
+    (SAMPLES / "truncated_tool_call.json").write_text(
+        json.dumps(refund, sort_keys=True, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    drift_fixture = json.loads(DRIFT_FIXTURE.read_text(encoding="utf-8"))
+    drift_fixture["run_id"] = "sample-tool-output-drift"
+    (SAMPLES / "tool_output_drift.json").write_text(
+        json.dumps(drift_fixture, sort_keys=True, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    loop_fixture = json.loads(LOOP_FIXTURE.read_text(encoding="utf-8"))
+    loop_fixture["run_id"] = "sample-tool-loop"
+    (SAMPLES / "tool_loop.json").write_text(
+        json.dumps(loop_fixture, sort_keys=True, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
     print(
         "wrote examples/refund_trace.json, examples/tool_drift_trace.json, "
-        "examples/baselines/get_order_trace.json"
+        "examples/baselines/get_order_trace.json, whyfailed/samples/*.json"
     )
     return 0
 

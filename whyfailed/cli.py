@@ -1,4 +1,8 @@
-"""python -m whyfailed <command> ...
+"""Legacy stored-run CLI: ``python -m whyfailed.cli <command> ...``.
+
+The ``whyfailed`` console script and ``python -m whyfailed`` are the canonical
+CLI (:mod:`whyfailed.cli_main`). This module is the older stored-run pipeline;
+run it as ``python -m whyfailed.cli`` (needs the ``[store]`` extra).
 
 Commands:
   ingest       Store one or more trace JSON files in a SQLAlchemy database.

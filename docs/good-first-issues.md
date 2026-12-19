@@ -3,7 +3,7 @@
 Drafts derived from real gaps in `GAP_REPORT.md`, `docs/eval-report.md`,
 `docs/audit-notes.md`, `docs/fixtures.md` and code TODOs. Each is scoped for a
 newcomer in under a day. The maintainer can create them with the `gh issue
-create` commands in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md#68-when-to-create-these-issues).
+create` steps in [LAUNCH_CHECKLIST.md](LAUNCH_CHECKLIST.md) (section 6).
 
 ---
 

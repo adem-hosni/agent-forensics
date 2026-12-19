@@ -127,6 +127,10 @@ agent-forensics import openinference spans.json -o trace.json
 agent-forensics analyze trace.json
 ```
 
+Before sharing a trace (an issue report, a fixture): `agent-forensics redact
+trace.json -o trace.redacted.json` writes a copy with emails, keys and tokens
+replaced by stable placeholders; review it by hand for names and ids.
+
 ## How it differs
 
 Observability tools such as LangSmith, Langfuse and Braintrust show **what

@@ -151,6 +151,14 @@ to reopen the question is to raise the floor to `>=3.11`, which has a fully
 green suite on every interpreter tested. `pyproject.toml` `[tool.ruff]
 target-version` was lowered to `py310`.
 
+Re-measured after the demo/CLI/API work (same interpreters, `pip install -e
+".[test]"`): 3.13.2 and 3.11.14 pass the whole suite (935 tests); 3.12.12 passes
+the whole suite too. On 3.10.19 the `[test]` extra resolves without langgraph
+(the markers gate it off), 785 tests pass and 7 fail because they import
+`langchain_core` (recorder replay and the faultlab "new detector" faults) —
+the canonical CLI, demo, explain, formats, the Python API and their tests pass.
+No language feature needs >3.10; nothing in `whyfailed/` changed for this.
+
 Other packaging changes made in the same commit:
 
 - `[build-system]` added (`setuptools>=77`) with explicit

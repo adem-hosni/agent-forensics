@@ -18,11 +18,10 @@ even if you know what it is.
 3. Never send `MANIFEST.json`; it names the fixtures and the expected answers.
 
 ## 2. Fill the config
-
-Complete `competitors.config.yaml` (url, header names, secret env var names,
-project field) from each vendor's docs, then export the secrets into your shell.
-`python -m scripts.send_otlp --target <tool> --dir out/otel_genai` prints a
-masked dry run; add `--send` to transmit.
+Complete `competitors.config.yaml` (url, headers, secret env var names, project)
+from vendor docs and export the secrets into your shell. Dry run:
+`python -m scripts.send_otlp --target <tool> --dir out/otel_genai`; add
+`--send` to transmit.
 
 ## 3. Send and investigate, one tool at a time
 
@@ -43,6 +42,8 @@ next.
 ## 4. Build the sheet
 
 `python -m scripts.make_scoring_sheet out/otel_genai/MANIFEST.json -o scoring_sheet.csv`
+Row filters: `--profile otel_genai|openinference` (a dir like `out/` works) and
+`--since <text>` (fixture_id/run_id substring); columns never change.
 
 One row per trace, including the healthy runs (record any finding there as a
 false positive). Fill, per tool: `detected` (yes / partial / no),

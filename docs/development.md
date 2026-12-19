@@ -73,6 +73,8 @@ scripts/                                  # eval_fixtures, check_links, send_otl
 exporters/otel_replay.py                  # OTLP/JSON replay export for head-to-head
 tests/                                    # pytest suite (tests/canonical for the canonical path)
 docs/                                     # all documentation, see docs/index.md
+├── usage.md                              # how to use it (the three trace paths, commands)
+└── trace-format.md                       # canonical trace schema v1
 ```
 
 ## Conventions

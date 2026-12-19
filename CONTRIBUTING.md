@@ -76,7 +76,8 @@ review and kept out of the metrics. Details:
    above). Follow the existing fixture-agent flow for legacy detectors
    (A01–A10 under `fixtures/agents/`, manifests under `fixtures/agents/manifests/`,
    described in [docs/fixtures.md](docs/fixtures.md#adding-a-new-agent)).
-4. Document the trigger conditions and status in [docs/detectors.md](docs/detectors.md).
+4. Document the trigger conditions and status in [docs/detectors.md](docs/detectors.md),
+   and if user-facing, the workflow in [docs/usage.md](docs/usage.md).
 5. Run `python -m scripts.eval_fixtures` and `python -m pytest -q`.
 
 Do not add an LLM call to a detector. A feature that needs one must be opt-in,

@@ -94,30 +94,55 @@ fields, never guessed.
 
 ## Use it with
 
-**LangGraph** — install the recorder extra, run a graph under `LangGraphCapture`,
-analyse the exported trace:
+Not sure which path is yours? **You have a trace already** → `whyfailed analyze trace.json`.
+**You have a LangGraph graph** → capture it (below). **You have OTel / OpenInference
+spans** → import them (below). Everything end to end, with the trace schema,
+command reference, report walkthrough and troubleshooting, is in
+[docs/usage.md](docs/usage.md).
+
+**LangGraph** — `pip install "whyfailed[langgraph]"`, run the graph inside
+`LangGraphCapture` instead of calling it directly, then analyse:
 
 ```python
-from whyfailed import LangGraphCapture  # pip install "whyfailed[langgraph]"
+from whyfailed import LangGraphCapture
 from whyfailed.canonical import analyze_trace, export_recorder_trace, render_text
 
-# `graph` is any compiled LangGraph graph.
-trace = LangGraphCapture(graph).invoke({"messages": [{"role": "user", "content": "hi"}]})
+capture = LangGraphCapture(graph)                    # graph: any compiled LangGraph graph
+trace = capture.invoke({"messages": [{"role": "user", "content": "issue a refund for O-1"}]})
 print(render_text(analyze_trace(export_recorder_trace(trace))))
 ```
 
-`LangGraphCapture` records the run; `export_recorder_trace` turns it into the
-canonical trace the detectors read. The stored-run pipeline (`ingest`, `report`,
-baselines in SQLite) also needs the `[store]` extra — see
-[docs/legacy-pipeline.md](docs/legacy-pipeline.md).
+Or write the recorder JSON and analyse it from the shell — `whyfailed analyze`
+accepts a recorder `run.json` directly:
 
-**OpenTelemetry and OpenInference** — import an exported span file, then analyse it:
+```python
+capture.invoke({"messages": [{"role": "user", "content": "..."}]})
+capture.export_json("run.json")
+```
+
+```bash
+whyfailed analyze run.json
+```
+
+`export_recorder_trace` turns the recorded run (`WorkflowTrace`) into the
+canonical trace the detectors read; `LangGraphCapture` has `invoke` and
+`ainvoke`. The stored-run pipeline (`ingest`, `report`, baselines in SQLite)
+needs the `[store]` extra — see [docs/legacy-pipeline.md](docs/legacy-pipeline.md).
+
+**OpenTelemetry and OpenInference** — export spans as JSON, then import and
+analyse. Unless the span carries the raw provider body, imported steps are
+`parsed_only` and findings on them are `suspected`:
 
 ```bash
 whyfailed import otel spans.json -o trace.json
 whyfailed import openinference spans.json -o trace.json
 whyfailed analyze trace.json
 ```
+
+**Own trace / Python API** — `whyfailed validate trace.json` checks a
+hand-built canonical trace; `from whyfailed.canonical import analyze_trace,
+load_trace, render_text` returns the same report without the shell
+(docs: [trace format](docs/trace-format.md), [command reference](docs/usage.md#command-reference)).
 
 Before sharing a trace (an issue report, a fixture): `whyfailed redact
 trace.json -o trace.redacted.json` writes a copy with emails, keys and tokens

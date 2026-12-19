@@ -9,6 +9,8 @@ Start here: [README](../README.md) (install, 30-second demo, what it detects).
 
 | Document | What it covers |
 | --- | --- |
+| [usage.md](usage.md) | Practical guide: install, the three ways to get a trace (LangGraph recorder, OTel/OpenInference import, own canonical trace), Python API, command and option reference, reading a report, CI use, troubleshooting |
+| [trace-format.md](trace-format.md) | Canonical trace schema v1: every top-level field, step type and payload, a verified minimal example, `validate` errors |
 | [detectors.md](detectors.md) | All rule tables: the 7 canonical detectors with trigger conditions, status derivation, causal chains and ranking; the 9 legacy detectors; provider finish-reason classes; documented false positives |
 | [report-format.md](report-format.md) | Canonical text/markdown/JSON report sections and exit codes; legacy report sections, status definitions, ranking tuple, `content_hash`, JSON schema |
 | [sample-output.txt](sample-output.txt) | Exact output of `whyfailed analyze examples/refund_trace.json` |

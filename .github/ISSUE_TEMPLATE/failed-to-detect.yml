@@ -1,0 +1,76 @@
+name: Failed to detect
+description: "My agent failed and agent-forensics found nothing (or the wrong cause)."
+labels: ["failed-to-detect"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is the most useful report we can get: real failures the deterministic rules miss
+        become new fixtures. Please redact the trace before uploading it.
+
+        Write a redacted copy of the trace to attach:
+
+        ```bash
+        agent-forensics redact trace.json -o trace.redacted.json
+        agent-forensics validate trace.redacted.json
+        ```
+
+        `redact` replaces emails, API keys, tokens and similar patterns with stable
+        placeholders (`<EMAIL_1>`, ...) in a copy of the trace; the original file is not
+        modified. It only knows generic patterns — open `trace.redacted.json` and replace
+        customer names, order ids, addresses and anything else sensitive by hand before
+        uploading it. (`agent-forensics analyze trace.json --redact` redacts the report only.)
+  - type: textarea
+    id: what-went-wrong
+    attributes:
+      label: What actually went wrong
+      description: One or two sentences: what the agent was asked, what it did, what it should have done.
+      placeholder: "Asked to refund order O-1; the agent called update_order with the amount field missing and claimed the refund succeeded."
+    validations:
+      required: true
+  - type: textarea
+    id: what-found
+    attributes:
+      label: What agent-forensics reported
+      description: Paste the output of `agent-forensics analyze trace.redacted.json` (or attach it as `report.txt`).
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected it to find
+      description: A failure type from the README table, or describe the signal that should have been detected.
+    validations:
+      required: true
+  - type: textarea
+    id: trace
+    attributes:
+      label: Redacted trace
+      description: |
+        Attach `trace.redacted.json` (drag it into this box). Run `agent-forensics validate`
+        on it first and fix any errors it prints. Paste the report for the redacted trace
+        above (`agent-forensics analyze trace.redacted.json`). A trace with real provider data
+        (`capture_level: "raw"`) lets the analysis mark findings `confirmed`; imported OTel /
+        OpenInference spans are `parsed_only` (at most `suspected`).
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: agent-forensics version and Python version
+      placeholder: "agent-forensics 0.1.0, Python 3.12"
+    validations:
+      required: true
+  - type: dropdown
+    id: trace-source
+    attributes:
+      label: Where did the trace come from?
+      options:
+        - LangGraph recorder (`LangGraphCapture`)
+        - OpenTelemetry GenAI spans (`agent-forensics import otel`)
+        - OpenInference spans (`agent-forensics import openinference`)
+        - Hand-written canonical trace
+        - Other / not sure
+    validations:
+      required: true

@@ -1,0 +1,49 @@
+name: Bug report
+description: Something is broken: wrong output, a crash, or a false positive.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. For "my agent failed and agent-forensics found nothing" use the
+        **Failed to detect** template instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, what you got.
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: Command and exact output
+      description: Paste the command and its output (or a traceback).
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: agent-forensics version
+      description: Output of `agent-forensics --version` (or `pip show agent-forensics`).
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version and OS
+      placeholder: "3.12.4, Ubuntu 24.04"
+    validations:
+      required: true
+  - type: textarea
+    id: trace
+    attributes:
+      label: Minimal trace (redacted)
+      description: |
+        Attach or paste the smallest trace that reproduces it. Run
+        `agent-forensics analyze trace.json --redact --format json -o report.json`
+        and remove anything sensitive (customer names, order ids) before posting.
+      render: json
+    validations:
+      required: false

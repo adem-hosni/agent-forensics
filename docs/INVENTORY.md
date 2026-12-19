@@ -231,7 +231,7 @@ Verified by searching imports/uses across `agent_forensics/`, `examples/`, `test
 
 ---
 
-## 6. Cut candidates (unrelated to post-execution forensics)
+## 6. Cut candidates (unrelated to root-cause analysis of failed runs)
 
 | File / area | Lines | Why it's a cut candidate |
 | --- | --- | --- |

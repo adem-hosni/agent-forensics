@@ -80,7 +80,13 @@ def test_rerecord_matches_golden(agent_id):
     assert golden_path.exists(), f"missing golden for {agent_id}: {golden_path}"
     golden = json.loads(golden_path.read_text(encoding="utf-8"))
     fresh = _record(agent_id).normalized
-    assert fresh == golden, f"re-recorded run differs from golden for {agent_id}"
+    # The raw-event metadata fields lc_versions / lc_tool_call_id depend on the
+    # installed LangChain release, not on the run; compare without them.
+    from fixtures.determinism import comparable_view
+
+    assert comparable_view(fresh) == comparable_view(golden), (
+        f"re-recorded run differs from golden for {agent_id}"
+    )
 
 
 @pytest.mark.parametrize("agent_id", RECORDED_IDS)

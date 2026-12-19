@@ -1,7 +1,53 @@
 # Architecture — agent_forensics
 
 Detailed companion to section 10 of `AGENTS.md`. Everything below was read from
-the code on disk (2026-12-09). Paths are relative to the repository root.
+the code on disk (2026-12-09; launch-prep updates marked "launch-prep").
+Paths are relative to the repository root.
+
+## Two analysis paths
+
+The package ships two independent analysis paths. They share nothing but the
+`pydantic` dependency: `agent_forensics/canonical/` does not import
+`agent_forensics.analysis`, `agent_forensics.report`, `agent_forensics.storage`
+or the LangGraph recorder. Neither path calls an LLM or the network.
+
+| | Canonical path (the front door) | Legacy stored-run pipeline |
+| --- | --- | --- |
+| CLI | `agent-forensics` console script, `python -m agent_forensics.canonical` | `python -m agent_forensics` (`agent_forensics/cli.py`) |
+| Commands | `analyze`, `import otel\|openinference`, `validate`, `redact` | `ingest`, `list`, `show`, `delete`, `analyze`, `report`, `prompt-diff`, `profiles`, `diff`, `case` |
+| Input | canonical trace `trace_schema_version: "1"` (`canonical/schema.py`), a raw recorder `run.json` exported on the fly, or OTel GenAI / OpenInference spans (`canonical/importers/`) | `WorkflowTrace` recorded by `LangGraphCapture`, stored in SQLAlchemy |
+| Detectors | 7 in `canonical/detectors.py: DETECTORS` — `empty_response`, `truncation`, `invalid_tool_args`, `loop`, `tool_output_drift`, `empty_tool_output`, `premature_termination` (+ `detect_recursion_limit` emitted as `loop`) | 9 in `analysis/__init__.py: DETECTORS` — `llm_response`, `config_diff`, `tool_drift`, `prompt_diff`, `context_checks`, `tool_selection`, `behavioral`, `claims`, `missing_steps` |
+| Finding | `canonical/findings.py: Finding` — `failure_type`, lowercase status, `severity`, `caused_by`, deterministic id `failure_type:<10 hex>` | `analysis/findings.py: Finding` — `rule_id`, uppercase status (+ `RULED_OUT`), evidence resolved by `analysis/refs.py` |
+| Status | one function: `canonical/findings.py: derive_status` | per-rule in each detector, then `report/engine.py: _hypothesis_status` |
+| Ranking | `canonical/findings.py: link_causal_chains` + `rank_findings`; top-level `root_causes` are chain roots | `report/builders.py` + `report/engine.py` with an explicit `RankTuple`, coverage matrix and elimination hypothesis |
+| Report | `canonical/report.py` — text / markdown / JSON, `report_schema_version: "canonical-1"` | `report/render.py` — markdown / JSON, schema `2.0.0`, `content_hash` |
+| Baselines | `--baseline DIR` of canonical traces, used by `tool_output_drift` | successful runs in the store (`list_successful_baselines`) |
+| Optional deps | none beyond `pydantic` + `jsonschema` | `langgraph`, `langchain-core`, `sqlalchemy` (`[langgraph]`, `[store]` extras) |
+| Docs | [README](../README.md), [detectors.md](detectors.md), [report-format.md](report-format.md) | [legacy-pipeline.md](legacy-pipeline.md), [storage.md](storage.md), [regression-cases.md](regression-cases.md) |
+
+What overlaps and must not be confused:
+
+- **"seven detectors"** is the canonical count; the legacy registry holds nine.
+- `tool_drift` (legacy, profile-based, 12 rules) and `tool_output_drift`
+  (canonical, schema diff against the first successful output or a baseline
+  trace) are different detectors with similar names.
+- `llm_response` (legacy rules R01–R20) overlaps canonical `empty_response` and
+  `truncation`; the canonical rules are narrower and step-scoped.
+- `analyze` exists in both CLIs with different arguments: `python -m
+  agent_forensics analyze --store DB --run ID` (legacy, JSON on stdout) vs
+  `agent-forensics analyze trace.json --format text|md|json` (canonical).
+- The legacy status vocabulary includes `RULED_OUT`; the canonical status
+  vocabulary is exactly `confirmed` / `suspected` / `unresolved`.
+
+Which to use: canonical for traces you can describe in v1 (LangGraph recorder
+export, OTel, OpenInference) and for anything that must run without LangGraph or
+SQLAlchemy; legacy when you need store-backed baselines, the legacy detectors
+listed above, replayable regression cases, or the faultlab benchmark.
+
+The rest of this document describes the **legacy stored-run pipeline** (capture,
+storage, `analysis/`, `report/`, `cases/`, `faultlab/`) and the shared capture
+layer. The canonical modules are described in [detectors.md](detectors.md) and in
+the module docstrings of `agent_forensics/canonical/`.
 
 ## Layering
 
@@ -125,9 +171,10 @@ The reserved `metadata` attribute is exposed as `metadata_json` in Python and
   failed, not `had_error`, ordered by start time
 - `stats()`
 
-`SCHEMA_VERSION = "2"`. No Alembic; `_bootstrap` runs an additive
-`ALTER TABLE` migration from v1 for the new raw-event/tool/bound-tool/state-flag
-columns. New columns are nullable, so v1 rows load with explicit defaults.
+`SCHEMA_VERSION = "4"` (see `storage/store.py`). No Alembic; `_bootstrap` runs additive
+`ALTER TABLE` migrations from earlier versions for the newer raw-event, tool,
+bound-tool and state-flag columns. New columns are nullable, so older rows load
+with explicit defaults.
 
 ### `agent_forensics/storage/types.py`
 
@@ -289,9 +336,10 @@ Output via `report/render.py`: `render_markdown`, `render_json`,
   evaluates assertions.
 - `cases/validation.py:validate_case(dir)` checks the directory contract.
 
-Recorded gap: the bound tool list per LLM call is not captured, so
-`case.json.bound_tools_complete` is `false` and "chosen tool ∈ bound list"
-assertions degrade to UNRESOLVED.
+Recorded gap: the bound tool list per LLM call is captured only when the graph
+uses a ToolNode or `LangGraphCapture(bound_tools=...)` was supplied; when it
+is incomplete `case.json.bound_tools_complete` is `false` and "chosen tool ∈
+bound list" assertions degrade to UNRESOLVED.
 
 ## Faultlab
 
@@ -311,7 +359,8 @@ assertions degrade to UNRESOLVED.
 ## Entry points and verified commands
 
 Python: 3.13 (`.python-version`). A local `.venv` exists; commands below were
-run with `.venv/Scripts/python.exe`.
+run with `.venv/Scripts/python.exe`. (launch-prep: re-verified on the
+`launch-prep` branch after the launch edits.)
 
 ```
 # main CLI (verified: exit 0)
@@ -320,11 +369,8 @@ python -m agent_forensics --help
 # fault catalog (verified: exit 0)
 python -m agent_forensics.faultlab.cli list
 
-# tests (verified: exit 2, faultlab collection error)
+# tests (verified: 814 passed)
 python -m pytest -q
-
-# tests without the broken faultlab collection (verified: 1 failed, 108 passed)
-python -m pytest -q --ignore=tests/test_faultfab.py
 
 # standalone detector CLIs (verified to start)
 python -m agent_forensics.analysis.tool_drift_cli --help
@@ -334,30 +380,36 @@ python -m agent_forensics.analysis.prompt_diff_cli --help
 PYTHONPATH=. python examples/real_world_demo.py
 ```
 
-No linter is configured: `pyproject.toml` contains only project metadata,
-there is no `[tool.ruff]` / `[tool.black]` / pytest section, and no lint
-dependency is declared.
+Lint: `ruff` is configured in `pyproject.toml` (`python -m ruff check .`, rules
+`E9` and `F`, `F401` ignored) and listed in the `dev` extra.
 
 ## Known gaps and open questions
 
-1. `tests/test_faultfab.py` and `faultlab/runner.py` import top-level
-   `faultlab`, but the package is `agent_forensics.faultlab`. Running from the
-   repository root fails at collection / run time.
-2. `tests/test_state_attribution.py::test_routing_raises_exception` fails under
-   the installed LangGraph version: the agent node's `state_updates` is `{}`.
-3. `pyproject.toml` declares no dependencies despite runtime imports of
-   `langgraph`, `langchain-core`, `sqlalchemy`, and `pydantic`.
-4. No migration framework; `schema_meta.version` is `"1"`.
-5. The bound tool list per LLM call is not recorded (affects cases and
-   `llm.unknown_tool` evaluation).
-6. `PROJECT_STATE.md` and parts of `README.md` describe modules/commands that
-   may not match the tree; README's detector examples now use the real
-   `python -m agent_forensics analyze` subcommand.
-7. Several detector rules are intentionally UNRESOLVED because the recorder
+Canonical-path gaps (the front door) are tracked as issue drafts in
+[good-first-issues.md](good-first-issues.md); open list below.
+
+(launch-prep: items 1-5 of the original list were re-checked on the
+`launch-prep` branch. `tests/test_faultfab.py` collects and passes,
+`test_routing_raises_exception` passes, dependencies are declared in
+`pyproject.toml`, `schema_meta.version` is now `"4"` with an additive
+`_bootstrap` migration, and the bound tool list is recorded per LLM call. The
+items below are what is still true.)
+
+1. No migration framework; `_bootstrap` performs additive `ALTER TABLE`
+   upgrades from v1 (see `storage/store.py`).
+2. The bound tool list is discovered from the graph's ToolNode or supplied with
+   `LangGraphCapture(bound_tools=...)`; the callback API itself does not expose
+   `bind_tools` arguments, so a graph that binds tools outside a ToolNode needs
+   the explicit argument. Legacy regression-case assertions degrade to
+   UNRESOLVED when the recorded list is incomplete.
+3. Several detector rules are intentionally UNRESOLVED because the recorder
    does not persist the required data (message ids, fact timestamps, retrieval
    metadata, chunk metadata).
-8. `faultlab` has declared-but-unimplemented faults (`combination.*`,
+4. `faultlab` has declared-but-unimplemented faults (`combination.*`,
    additional benign controls) listed as TODO comments in `faults.py`.
+5. The legacy `context_checks.state_message_not_in_prompt` and
+   `config_diff.tools.removed.*` false positives documented in
+   `GAP_REPORT.md` §3 are still present (not changed by launch-prep).
 
 ## Performance and scaling (measured)
 

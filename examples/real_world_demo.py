@@ -16,7 +16,7 @@ The story
    an empty content message. It doesn't crash; the agent falls back to
    "[no answer]" and support starts seeing tickets like "why is the bot
    silent?". Silent, non-deterministic, hard to reproduce.
-4. You point `agent_forensics` at one failing run and ask why.
+4. You point `whyfailed` at one failing run and ask why.
 5. You freeze the failure as a regression case your test suite can run
    on every PR.
 """
@@ -29,21 +29,21 @@ import shutil
 import uuid
 from pathlib import Path
 
-import agent_forensics
+import whyfailed
 
-from agent_forensics import LangGraphCapture
-from agent_forensics.cases import (
+from whyfailed import LangGraphCapture
+from whyfailed.cases import (
     CaseExportConfig,
     export_case,
     validate_case,
 )
-from agent_forensics.cases.harness import run_decision_case
-from agent_forensics.report import ReportConfig, build_report
-from agent_forensics.storage import SqlAlchemyStore
+from whyfailed.cases.harness import run_decision_case
+from whyfailed.report import ReportConfig, build_report
+from whyfailed.storage import SqlAlchemyStore
 
-from agent_forensics.faultlab.fake_model import ScriptedChatModel
-from agent_forensics.faultlab.injectors import InjectedModel
-from agent_forensics.faultlab.reference_agent import DEFAULT_TOOLS, build_reference_graph
+from whyfailed.faultlab.fake_model import ScriptedChatModel
+from whyfailed.faultlab.injectors import InjectedModel
+from whyfailed.faultlab.reference_agent import DEFAULT_TOOLS, build_reference_graph
 
 from langchain_core.messages import AIMessage, HumanMessage
 
@@ -207,7 +207,7 @@ async def main() -> None:
     print("  is invisible to error-only monitoring.")
 
     # ─── Phase 3 ────────────────────────────────────────────────
-    _banner("Phase 3 — Ask `agent_forensics` why.")
+    _banner("Phase 3 — Ask `whyfailed` why.")
     print("  Building the report against the 20 baselines...")
     print()
     report = build_report(
@@ -313,7 +313,7 @@ async def main() -> None:
     print()
     print(f"    cp -r {case_dir} tests/regressions/")
     print("    # Add a conftest.py fixture `case_adapter` (see")
-    print("    # agent_forensics/cases/harness.py for the contract)")
+    print("    # whyfailed/cases/harness.py for the contract)")
     print("    pytest tests/regressions/")
     print()
 

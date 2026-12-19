@@ -6,21 +6,21 @@ from uuid import uuid4
 
 import pytest
 
-from agent_forensics.analysis.findings import (
+from whyfailed.analysis.findings import (
     Evidence,
     Finding,
     FindingBundle,
     FindingStatus,
 )
-from agent_forensics.events import LLMCall, NodeExecution, ToolCall, WorkflowTrace
-from agent_forensics.report import (
+from whyfailed.events import LLMCall, NodeExecution, ToolCall, WorkflowTrace
+from whyfailed.report import (
     ReportConfig,
     build_report,
     render_json,
     render_markdown,
     validate_json,
 )
-from agent_forensics.storage import SqlAlchemyStore
+from whyfailed.storage import SqlAlchemyStore
 
 BASE = datetime(2024, 1, 1, tzinfo=timezone.utc)
 
@@ -142,7 +142,7 @@ def _save_two_runs(store):
 def test_report_clean_runs_emit_elimination(store, monkeypatch):
     """With every detector returning 'ran clean', the elimination hypothesis
     must be emitted and the coverage matrix must be 100%."""
-    from agent_forensics.report import engine
+    from whyfailed.report import engine
 
     for name in (
         "llm_response",
@@ -206,7 +206,7 @@ def test_report_anchor_override(store):
 
 
 def test_linked_findings_merge(store):
-    from agent_forensics.report import builders
+    from whyfailed.report import builders
 
     f1 = Finding(
         rule_id="llm_response.empty_response",
@@ -233,7 +233,7 @@ def test_linked_findings_merge(store):
 
 
 def test_unrelated_findings_separate(store):
-    from agent_forensics.report import builders
+    from whyfailed.report import builders
 
     f1 = Finding(
         rule_id="llm_response.empty_response",
@@ -264,7 +264,7 @@ def test_unrelated_findings_separate(store):
 
 def test_detector_of_normalizes_bare_llm_rules():
     """`llm_response` emits bare rule ids; severity lookup must still work."""
-    from agent_forensics.report import builders
+    from whyfailed.report import builders
 
     f = Finding(
         rule_id="empty_response",
@@ -282,7 +282,7 @@ def test_detector_of_normalizes_bare_llm_rules():
 
 def test_coverage_counts_found_as_decisive():
     """A detector that emitted a hard finding is covered, not a 0% gap."""
-    from agent_forensics.report import builders
+    from whyfailed.report import builders
 
     hard = Finding(
         rule_id="empty_response",
@@ -319,7 +319,7 @@ def test_coverage_counts_found_as_decisive():
 def test_hypothesis_lead_is_most_severe_finding(store, monkeypatch):
     """The group's title/category come from its most decisive finding, not
     from hash order."""
-    from agent_forensics.report import engine
+    from whyfailed.report import engine
 
     for name in ("config_diff", "tool_drift", "prompt_diff", "context_checks"):
         monkeypatch.setitem(engine.DETECTORS, name, lambda *a, **k: _clean_bundle())
@@ -363,7 +363,7 @@ def test_hypothesis_lead_is_most_severe_finding(store, monkeypatch):
 def test_confirmed_finding_not_consumed_is_confirmed_hypothesis(store, monkeypatch):
     """A confirmed input-side fault that was not consumed downstream must be
     reported as a CONFIRMED hypothesis, not hidden as UNRESOLVED."""
-    from agent_forensics.report import engine
+    from whyfailed.report import engine
 
     for name in ("config_diff", "tool_drift", "prompt_diff", "context_checks"):
         monkeypatch.setitem(engine.DETECTORS, name, lambda *a, **k: _clean_bundle())
@@ -401,7 +401,7 @@ def test_confirmed_finding_not_consumed_is_confirmed_hypothesis(store, monkeypat
 def test_suspected_never_reported_confirmed(store, monkeypatch):
     """A finding already downgraded to SUSPECTED (consumed downstream) must
     never surface as a CONFIRMED hypothesis."""
-    from agent_forensics.report import engine
+    from whyfailed.report import engine
 
     for name in ("config_diff", "tool_drift", "prompt_diff", "context_checks"):
         monkeypatch.setitem(engine.DETECTORS, name, lambda *a, **k: _clean_bundle())
@@ -434,7 +434,7 @@ def test_suspected_never_reported_confirmed(store, monkeypatch):
 
 
 def test_missing_detector_reported_as_not_run(monkeypatch):
-    from agent_forensics.report import engine
+    from whyfailed.report import engine
 
     def blow(*a, **k):
         raise RuntimeError("boom")
@@ -453,7 +453,7 @@ def test_missing_detector_reported_as_not_run(monkeypatch):
 def test_elimination_insufficient_coverage(store, monkeypatch):
     """When too many detectors fail to run, the elimination hypothesis is
     suppressed with 'insufficient coverage', not a false positive."""
-    from agent_forensics.report import engine
+    from whyfailed.report import engine
 
     for name in ("llm_response", "prompt_diff", "context_checks"):
         monkeypatch.setitem(engine.DETECTORS, name, lambda *a, **k: _clean_bundle())
@@ -504,7 +504,7 @@ def test_content_hash_stable(store):
 
 
 def test_json_schema_file_parses():
-    with open("agent_forensics/report/report_schema.json", "r", encoding="utf-8") as fh:
+    with open("whyfailed/report/report_schema.json", "r", encoding="utf-8") as fh:
         schema = json.load(fh)
     assert schema["title"] == "AgentForensicsReport"
     assert "run_id" in schema["required"]
@@ -514,7 +514,7 @@ def test_json_schema_file_parses():
 
 
 def test_disabled_detector_is_not_run_and_marked(store, monkeypatch):
-    from agent_forensics.report import engine
+    from whyfailed.report import engine
 
     called = set()
 
@@ -540,8 +540,8 @@ def test_disabled_detector_is_not_run_and_marked(store, monkeypatch):
 
 
 def test_suppressed_rule_dropped_from_report(store, monkeypatch):
-    from agent_forensics.report import engine
-    from agent_forensics.analysis.findings import Finding, FindingStatus
+    from whyfailed.report import engine
+    from whyfailed.analysis.findings import Finding, FindingStatus
 
     def with_finding(*a, **k):
         return FindingBundle(

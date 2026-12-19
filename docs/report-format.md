@@ -2,11 +2,11 @@
 
 Two report formats exist, one per pipeline (see [architecture.md](architecture.md#two-analysis-paths)).
 
-- **Canonical report** (`agent-forensics analyze`): `report_schema_version: "canonical-1"`,
-  rendered as text (default), markdown or JSON by `agent_forensics/canonical/report.py`.
-- **Legacy report** (`python -m agent_forensics report`): `schema_version: "2.0.0"`,
-  rendered as markdown or JSON by `agent_forensics/report/render.py`, validated by
-  `agent_forensics/report/report_schema.json`.
+- **Canonical report** (`whyfailed analyze`): `report_schema_version: "canonical-1"`,
+  rendered as text (default), markdown or JSON by `whyfailed/canonical/report.py`.
+- **Legacy report** (`python -m whyfailed report`): `schema_version: "2.0.0"`,
+  rendered as markdown or JSON by `whyfailed/report/render.py`, validated by
+  `whyfailed/report/report_schema.json`.
 
 Both are deterministic: no timestamps or random ids in the canonical report; the
 legacy report carries `generated_at` but its `content_hash` excludes it.
@@ -59,7 +59,7 @@ bearer tokens, AWS/OpenAI/Anthropic/Google keys, long hex/base64 blobs and more.
 `--redaction-config` adds regexes via `{"extra_patterns": [...]}`. The trace
 file is never modified.
 
-`agent-forensics redact <trace|dir> [-o OUT] [--redaction-config FILE]` writes a
+`whyfailed redact <trace|dir> [-o OUT] [--redaction-config FILE]` writes a
 redacted **copy of the trace** using the same rules: to stdout, to a file with
 `-o FILE`, or one `<name>.trace.json` per trace into a directory with `-o DIR/`
 (an existing directory or a trailing slash). The output stays a valid canonical
@@ -75,7 +75,7 @@ directory never prints a Python traceback: `analyze`/`import`/`validate` print
 a one-line message to stderr (`<path>: file not found`,
 `<path>: not valid JSON (...)`); a bad baseline file is skipped with
 `warning: baseline skipped: ...` and the analysis continues. `--version` prints
-`agent-forensics <version>`; every `--help` ends with examples.
+`whyfailed <version>`; every `--help` ends with examples.
 
 ### Status definitions (canonical)
 
@@ -143,7 +143,7 @@ markdown header prints it so reports are safe to diff in CI.
 
 ### JSON schema
 
-`agent_forensics/report/report_schema.json` describes the schema-2.x `Report`:
+`whyfailed/report/report_schema.json` describes the schema-2.x `Report`:
 required top-level keys `schema_version`, `run_id`, `anchor_step_id`,
 `baseline_run_ids`, `coverage`, `hypotheses`, `confirmed_findings`,
 `suspected_hypotheses`, `unresolved_findings`, `ruled_out_findings`,
@@ -153,5 +153,5 @@ carry `run_id` / `baseline_run_id` / `locator`; `report.render.validate_json`
 upgrades schema-1.x reports by filling an empty evidence `run_id` with the
 report's run id.
 
-Report exit codes (`python -m agent_forensics report`): `0` clean, `1`
+Report exit codes (`python -m whyfailed report`): `0` clean, `1`
 depending on `--fail-on none|confirmed|suspected`, `2` analysis error.

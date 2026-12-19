@@ -12,7 +12,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
 
-from agent_forensics import LangGraphCapture, ConsoleExporter, JSONExporter
+from whyfailed import LangGraphCapture, ConsoleExporter, JSONExporter
 
 # ---------------------------------------------------------
 # 1. Tools: deliberately different outputs

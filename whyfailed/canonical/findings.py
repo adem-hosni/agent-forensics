@@ -1,6 +1,6 @@
 """Canonical finding model, the one shared status function, and ranking.
 
-Separate from :mod:`agent_forensics.analysis.findings` (the legacy detector
+Separate from :mod:`whyfailed.analysis.findings` (the legacy detector
 contract) on purpose: the legacy model is consumed by the existing report and
 its tests, and the canonical contract differs (step-scoped evidence excerpts,
 ``missing_data``, ``caused_by``, ``severity``, deterministic ids).

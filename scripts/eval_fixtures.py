@@ -32,11 +32,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
-from agent_forensics.canonical.findings import Status
-from agent_forensics.canonical.importers.otel_genai import import_otel
-from agent_forensics.canonical.importers.openinference import import_openinference
-from agent_forensics.canonical.report import analyze_trace
-from agent_forensics.canonical.schema import Trace
+from whyfailed.canonical.findings import Status
+from whyfailed.canonical.importers.otel_genai import import_otel
+from whyfailed.canonical.importers.openinference import import_openinference
+from whyfailed.canonical.report import analyze_trace
+from whyfailed.canonical.schema import Trace
 
 from fixtures.canonical.builder import FIXTURES_DIR, load_fixture_expected, load_fixture_trace
 

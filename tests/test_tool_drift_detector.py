@@ -4,10 +4,10 @@ import json
 from datetime import datetime, timezone, timedelta
 from uuid import uuid4
 
-from agent_forensics.analysis.tool_drift import detect_tool_output_drift
-from agent_forensics.analysis.tool_drift_config import ToolDriftConfig
-from agent_forensics.analysis.tool_profiles import learn_tool_profiles
-from agent_forensics.events import LLMCall, ToolCall, WorkflowTrace
+from whyfailed.analysis.tool_drift import detect_tool_output_drift
+from whyfailed.analysis.tool_drift_config import ToolDriftConfig
+from whyfailed.analysis.tool_profiles import learn_tool_profiles
+from whyfailed.events import LLMCall, ToolCall, WorkflowTrace
 
 BASE = datetime(2024, 1, 1, tzinfo=timezone.utc)
 

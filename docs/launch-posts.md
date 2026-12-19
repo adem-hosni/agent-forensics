@@ -1,15 +1,15 @@
 # Launch post drafts
 
 All outputs below are real: they were produced by running the commands in this
-repository (`agent-forensics analyze examples/refund_trace.json` and
-`agent-forensics analyze examples/tool_drift_trace.json --baseline examples/baselines`).
+repository (`whyfailed analyze examples/refund_trace.json` and
+`whyfailed analyze examples/tool_drift_trace.json --baseline examples/baselines`).
 Numbers are from `python -m scripts.eval_fixtures`: 42 cases (38 fixture traces
 plus 4 importer samples), 10 healthy runs, 0 findings on healthy runs. The
 fixture set is small and partly synthetic; say so.
 
 ## (a) Show HN
 
-**Title (78 characters):** `Show HN: agent-forensics – debug failed LangGraph agent runs without LLM calls`
+**Title (78 characters):** `Show HN: whyfailed – debug failed LangGraph agent runs without LLM calls`
 
 **First comment:**
 
@@ -21,7 +21,7 @@ I kept running into agent traces where the run completed, no error was raised,
 and the answer was still wrong. The usual observability views show the prompt,
 the tool call and the response; they do not tell you whether the model was cut
 off, the tool silently changed its output shape, or the model looped on the
-same call. I wrote `agent-forensics` to answer that question deterministically:
+same call. I wrote `whyfailed` to answer that question deterministically:
 it reads a recorded trace and prints ranked root-cause findings, each one tied
 to a specific step and field of the recorded data.
 
@@ -35,7 +35,7 @@ Two real failures from the included fixtures:
    the JSON arguments of an `issue_refund` call and the agent completed anyway:
 
 ```
-$ agent-forensics analyze examples/refund_trace.json
+$ whyfailed analyze examples/refund_trace.json
 run trace-342385a1
 findings: 2 total, 2 confirmed, 0 suspected, 0 unresolved
 
@@ -55,7 +55,7 @@ cannot know which shape is normal and says nothing; with a baseline directory it
 is a confirmed drift:
 
 ```
-$ agent-forensics analyze examples/tool_drift_trace.json --baseline examples/baselines
+$ whyfailed analyze examples/tool_drift_trace.json --baseline examples/baselines
 run trace-53629368
 findings: 1 total, 1 confirmed, 0 suspected, 0 unresolved
 
@@ -87,13 +87,14 @@ It is a regression gate, not a claim about accuracy on real traffic. A fluent
 but wrong answer stays `unresolved` by design: deciding it would need an oracle,
 i.e. an opt-in LLM call, which the tool does not make.
 
-Install is `pip install agent-forensics` (core needs only pydantic and
-jsonschema; the LangGraph recorder is the `[langgraph]` extra). Repo:
-https://github.com/adem-hosni/agent-forensics, docs in `docs/`, MIT license.
+Install is `pip install whyfailed` (the CLI command is `whyfailed`; core
+needs only pydantic and jsonschema; the LangGraph recorder is the `[langgraph]`
+extra). Repo:
+https://github.com/adem-hosni/whyfailed, docs in `docs/`, MIT license.
 
 If you have a trace from a real failure where it found nothing, that is the
 most useful feedback: the "Failed to detect" issue form asks for a redacted
-trace (`agent-forensics redact trace.json -o trace.redacted.json` writes a copy
+trace (`whyfailed redact trace.json -o trace.redacted.json` writes a copy
 with keys/tokens/emails replaced; you still need to remove names and ids by
 hand). I would like to add those as fixtures.
 
@@ -104,7 +105,7 @@ hand). I would like to add those as fixtures.
 **Body:**
 
 Sharing a small open-source tool I wrote after debugging too many LangGraph runs
-that "succeeded" with a wrong answer. `agent-forensics` wraps a compiled graph,
+that "succeeded" with a wrong answer. `whyfailed` wraps a compiled graph,
 records the run (`LangGraphCapture`), exports it to a JSON trace, and runs
 deterministic checks over it — no API keys, no network, no extra LLM calls.
 
@@ -112,7 +113,7 @@ Example: a run where the model was cut off at the token limit while emitting an
 `issue_refund` tool call. The graph still completed.
 
 ```
-$ agent-forensics analyze examples/refund_trace.json
+$ whyfailed analyze examples/refund_trace.json
 run trace-342385a1
 findings: 2 total, 2 confirmed, 0 suspected, 0 unresolved
 
@@ -139,14 +140,14 @@ CAPTURE QUALITY
 Usage from Python is short:
 
 ```python
-from agent_forensics import LangGraphCapture          # pip install "agent-forensics[langgraph]"
-from agent_forensics.canonical import analyze_trace, export_recorder_trace, render_text
+from whyfailed import LangGraphCapture          # pip install "whyfailed[langgraph]"
+from whyfailed.canonical import analyze_trace, export_recorder_trace, render_text
 
 trace = LangGraphCapture(graph).invoke({"messages": [{"role": "user", "content": "hi"}]})
 print(render_text(analyze_trace(export_recorder_trace(trace))))
 ```
 
-(or save the trace and run `agent-forensics analyze trace.json`).
+(or save the trace and run `whyfailed analyze trace.json`).
 
 What the detectors cover: empty/blocked/refused responses, truncation
 (finish reason, unparsable tool arguments, a truncated call that still ran),
@@ -157,8 +158,8 @@ the model ignored, and runs that end without a final answer. Every finding
 points at a `step_id` and a `field_path` in the trace and carries a status:
 `confirmed`, `suspected` or `unresolved`.
 
-It is not only LangGraph: `agent-forensics import otel spans.json` and
-`agent-forensics import openinference spans.json` convert exported spans into
+It is not only LangGraph: `whyfailed import otel spans.json` and
+`whyfailed import openinference spans.json` convert exported spans into
 the same canonical trace format. Imported steps are `parsed_only`, so findings
 on them are at most `suspected` — the raw provider body is what makes a finding
 `confirmed`.
@@ -169,20 +170,20 @@ overall precision 0.96 / recall 1.00, with a precision of 0.50 on the four
 imported-span samples). A fluent-but-wrong answer is reported `unresolved` by
 design. I tested on Windows and Linux with Python 3.11–3.13 (3.10 core only).
 
-Repo (MIT): https://github.com/adem-hosni/agent-forensics
+Repo (MIT): https://github.com/adem-hosni/whyfailed
 
 I would really like traces from real failures where it finds nothing or the
 wrong cause. There is a "Failed to detect" issue form; it asks for a redacted
-trace (`agent-forensics redact trace.json -o trace.redacted.json` replaces
+trace (`whyfailed redact trace.json -o trace.redacted.json` replaces
 emails/keys/tokens — remove names and ids by hand). Those become fixtures.
 
 ## (c) LangChain Forum
 
-**Title:** `agent-forensics: deterministic root-cause findings for LangGraph traces (open source, 0.1.0)`
+**Title:** `whyfailed: deterministic root-cause findings for LangGraph traces (open source, 0.1.0)`
 
 **Body:**
 
-I released `agent-forensics`, a library and CLI that analyses a recorded agent
+I released `whyfailed`, a library and CLI that analyses a recorded agent
 run after the fact and reports ranked root-cause findings for failures that
 complete without an error.
 
@@ -200,7 +201,7 @@ Seven detectors: `empty_response`, `truncation`, `invalid_tool_args`, `loop`,
 Real output on a fixture where a tool call was cut off at `max_tokens`:
 
 ```
-$ agent-forensics analyze examples/refund_trace.json
+$ whyfailed analyze examples/refund_trace.json
 run trace-342385a1
 findings: 2 total, 2 confirmed, 0 suspected, 0 unresolved
 
@@ -217,7 +218,7 @@ CONFIRMED
 And a silent tool-output drift that is only visible against a baseline:
 
 ```
-$ agent-forensics analyze examples/tool_drift_trace.json --baseline examples/baselines
+$ whyfailed analyze examples/tool_drift_trace.json --baseline examples/baselines
 run trace-53629368
 findings: 1 total, 1 confirmed, 0 suspected, 0 unresolved
 
@@ -228,9 +229,10 @@ ROOT CAUSES
      + tool-1 tool_call.raw_output: {"order_id": "O-2", "status": "delivered"}
 ```
 
-Install: `pip install agent-forensics` (core: pydantic + jsonschema) or `pip
-install "agent-forensics[langgraph]"` for the recorder. Repo:
-https://github.com/adem-hosni/agent-forensics — docs in `docs/` (detectors,
+Install: `pip install whyfailed` (core: pydantic + jsonschema; the CLI command
+is `whyfailed`) or `pip install "whyfailed[langgraph]"` for the recorder.
+Repo:
+https://github.com/adem-hosni/whyfailed — docs in `docs/` (detectors,
 report format, legacy stored-run pipeline, development).
 
 Status: early (0.1.0), API and trace schema may change. The evaluation set is
@@ -243,5 +245,5 @@ Feedback I am looking for: traces from real LangGraph failures where the tool
 found nothing or the wrong cause, and tool-call/finish-reason formats that the
 recorder does not handle yet (e.g. a graph that binds tools outside a ToolNode).
 There is a "Failed to detect" issue form for redacted traces
-(`agent-forensics redact trace.json -o trace.redacted.json` writes a copy with
+(`whyfailed redact trace.json -o trace.redacted.json` writes a copy with
 keys, tokens and emails replaced).

@@ -5,13 +5,13 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from agent_forensics.analysis.missing_steps import detect_missing_steps
-from agent_forensics.analysis.missing_steps_config import (
+from whyfailed.analysis.missing_steps import detect_missing_steps
+from whyfailed.analysis.missing_steps_config import (
     MissingStepsConfig,
     load_required_steps,
     save_required_steps,
 )
-from agent_forensics.events import NodeExecution, ToolCall, WorkflowTrace
+from whyfailed.events import NodeExecution, ToolCall, WorkflowTrace
 
 T = datetime(2024, 1, 1, tzinfo=timezone.utc)
 

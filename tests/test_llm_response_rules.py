@@ -5,9 +5,9 @@ from __future__ import annotations
 from datetime import datetime, timezone, timedelta
 from uuid import uuid4
 
-from agent_forensics.analysis import AnomalyConfig
-from agent_forensics.analysis.llm_response import detect_llm_response_anomalies
-from agent_forensics.events import LLMCall, ToolCall, WorkflowTrace
+from whyfailed.analysis import AnomalyConfig
+from whyfailed.analysis.llm_response import detect_llm_response_anomalies
+from whyfailed.events import LLMCall, ToolCall, WorkflowTrace
 
 RUN = uuid4()
 T0 = datetime(2024, 1, 1, tzinfo=timezone.utc)

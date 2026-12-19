@@ -1,7 +1,7 @@
 # Capture Audit — recorder vs. four capture requirements
 
-Scope: the LangGraph recorder (`agent_forensics/capture.py` +
-`agent_forensics/processor.py`) audited against the four requirements that the
+Scope: the LangGraph recorder (`whyfailed/capture.py` +
+`whyfailed/processor.py`) audited against the four requirements that the
 A08 real-world failure (tool call stuck in the reasoning channel) depends on.
 This is an audit, not a rewrite: every gap below was tested against a real
 recording before being listed. Re-run the evidence with:

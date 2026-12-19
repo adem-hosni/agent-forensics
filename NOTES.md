@@ -196,13 +196,13 @@ Everything below was verified by running the commands named here on this repo
 
 1. **CLI placement.** The legacy `analyze` already exists and consumes
    `--store/--run`, and `import` is a Python keyword. The new commands live in
-   `agent_forensics.canonical` with exactly the requested argv; the console
-   script `agent-forensics` points at it, and the legacy CLI is unchanged. The
+   `whyfailed.canonical` with exactly the requested argv; the console
+   script `whyfailed` points at it, and the legacy CLI is unchanged. The
    legacy `analyze` gains no new flag, so no existing behaviour moves.
 2. **Module layout.** The spec writes `importers/otel_genai.py`; the package is
-   `agent_forensics/canonical/importers/otel_genai.py` because the canonical
+   `whyfailed/canonical/importers/otel_genai.py` because the canonical
    analysis path is a self-contained subsystem that does not import LangGraph.
-3. **Finding model.** A new `agent_forensics/canonical/findings.py` model
+3. **Finding model.** A new `whyfailed/canonical/findings.py` model
    (`id`, `detector`, `failure_type`, `status`, `title`, `explanation`,
    `evidence[]`, `contradicting_evidence[]`, `missing_data[]`, `caused_by`,
    `severity`) is used instead of changing `analysis/findings.py`, whose
@@ -295,7 +295,7 @@ python -m scripts.send_otlp --target phoenix --dir out/otel_genai        # dry r
    detecting "fluent but wrong" needs an approved oracle (an opt-in LLM call),
    which is not in the repo.
 3. **Framework adapters** for frameworks other than LangGraph. The
-   `agent_forensics.adapter.Recorder` boundary exists, but the only recorder is
+   `whyfailed.adapter.Recorder` boundary exists, but the only recorder is
    `LangGraphCapture`; OTel/OpenInference importers cover trace files, not live
    capture.
 5. **Head-to-head run with real vendors.** `competitors.config.yaml` is blank

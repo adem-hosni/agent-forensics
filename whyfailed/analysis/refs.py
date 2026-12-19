@@ -1,6 +1,6 @@
 """Stable, resolvable references from evidence items to recorded data.
 
-An :class:`~agent_forensics.analysis.findings.Evidence` names a run, a
+An :class:`~whyfailed.analysis.findings.Evidence` names a run, a
 record inside that run, and an *indexed* path within the run, e.g.::
 
     run_id=<failing run>, step_id=<llm run id>,

@@ -12,18 +12,18 @@ from pathlib import Path
 
 import pytest
 
-from agent_forensics.canonical.findings import Status
-from agent_forensics.canonical.importers.otel_genai import (
+from whyfailed.canonical.findings import Status
+from whyfailed.canonical.importers.otel_genai import (
     ALIASES as OTEL_ALIASES,
     PINNED_SEMCONV_VERSION,
     import_otel,
 )
-from agent_forensics.canonical.importers.openinference import (
+from whyfailed.canonical.importers.openinference import (
     PINNED_SEMCONV_VERSION as OI_VERSION,
     import_openinference,
 )
-from agent_forensics.canonical.report import analyze_trace
-from agent_forensics.canonical.schema import validate_trace
+from whyfailed.canonical.report import analyze_trace
+from whyfailed.canonical.schema import validate_trace
 
 SAMPLES = Path(__file__).resolve().parents[2] / "fixtures" / "canonical" / "importers"
 
@@ -95,7 +95,7 @@ def test_alias_table_maps_renamed_attributes():
 
 def test_output_value_fallback_keeps_text():
     """Part A fix #3: text carried only in ``output.value`` is not lost."""
-    from agent_forensics.canonical.findings import Status as S
+    from whyfailed.canonical.findings import Status as S
 
     payload = _load("openinference_anthropic_sample.json")
     payload[0]["attributes"]["output.value"] = "Refunds are accepted within 30 days."

@@ -1,6 +1,6 @@
 # Head-to-head replay for competitor tools
 
-A fair comparison method between `agent-forensics` and observability tools:
+A fair comparison method between `whyfailed` and observability tools:
 export the same canonical traces as OTLP/JSON spans under either semantic
 convention, hand them to another tool, and score what *that* tool can find.
 The step-by-step scoring protocol is in

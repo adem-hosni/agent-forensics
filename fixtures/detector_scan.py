@@ -2,14 +2,14 @@
 
 Used by the gap-analysis script and tests so they can see *which* findings fired,
 including the ones the report would drop as UNRESOLVED. The detector plan mirrors
-``agent_forensics.report.engine._invoke_detectors``; keep them in step.
+``whyfailed.report.engine._invoke_detectors``; keep them in step.
 """
 
 from __future__ import annotations
 
 from typing import Optional
 
-from agent_forensics.analysis import (
+from whyfailed.analysis import (
     AnomalyConfig,
     BehavioralConfig,
     ClaimsConfig,
@@ -21,9 +21,9 @@ from agent_forensics.analysis import (
     ToolDriftConfig,
     ToolSelectionConfig,
 )
-from agent_forensics.analysis.protocol import run_detector
-from agent_forensics.analysis.tool_profiles import learn_tool_profiles
-from agent_forensics.events import WorkflowTrace
+from whyfailed.analysis.protocol import run_detector
+from whyfailed.analysis.tool_profiles import learn_tool_profiles
+from whyfailed.events import WorkflowTrace
 
 # Detectors that need baselines to say anything; none of the fixture agents
 # supply baselines, so these are reported as "no baseline" rather than "clean".
@@ -87,7 +87,7 @@ def run_all_detectors(
 
 def hard_findings(bundles: dict[str, object]) -> list:
     """CONFIRMED or SUSPECTED findings across all bundles, sorted stably."""
-    from agent_forensics.analysis.findings import FindingStatus
+    from whyfailed.analysis.findings import FindingStatus
 
     hard = (FindingStatus.CONFIRMED, FindingStatus.SUSPECTED)
     out = []

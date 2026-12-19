@@ -1,4 +1,4 @@
-"""python -m agent_forensics.analysis.prompt_diff_cli <failing.json> <baseline.json>
+"""python -m whyfailed.analysis.prompt_diff_cli <failing.json> <baseline.json>
 [--node <name>] [--out <path>]
 """
 
@@ -20,7 +20,7 @@ def _load(path: str) -> WorkflowTrace:
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    p = argparse.ArgumentParser(prog="agent_forensics.analysis.prompt_diff_cli")
+    p = argparse.ArgumentParser(prog="whyfailed.analysis.prompt_diff_cli")
     p.add_argument("failing")
     p.add_argument("baseline")
     p.add_argument("--node")

@@ -82,7 +82,7 @@ def record_baselines() -> list["object"]:
     (it needs at least ``min_calls_structural`` baseline calls per tool). Each
     baseline uses the *same* graph shape as the faulty run.
     """
-    from agent_forensics import LangGraphCapture
+    from whyfailed import LangGraphCapture
 
     traces = []
     for i in range(3):

@@ -4,8 +4,8 @@ Exact steps to run yourself. Nothing here was executed by the automation that
 prepared this branch: it all needs your credentials, the GitHub UI or PyPI
 trusted publishing.
 
-Repository: `https://github.com/adem-hosni/agent-forensics`
-(local: `C:\Users\hosni\OneDrive\Documentos\agent_forensics`). Replace `<owner>`
+Repository: `https://github.com/adem-hosni/whyfailed`
+(local: `C:\Users\hosni\OneDrive\Documentos\whyfailed`). Replace `<owner>`
 with `adem-hosni` only if you fork/rename; the commands below already use it.
 
 ## 1. Confirm the license
@@ -39,11 +39,15 @@ appears), wait for CI (`.github/workflows/ci.yml`), review, merge.
 
 ## 3. Tag `v0.1.0`, publish to TestPyPI, then PyPI
 
+> The PyPI distribution name is **`whyfailed`** (the name `whyfailed` is
+> taken by another project on PyPI). The CLI command stays `whyfailed`
+> and the import package stays `whyfailed`.
+
 PyPI trusted publishing needs the publisher configured once (no API tokens or
 secrets):
 
 1. On PyPI → *Your projects / Publishing* → *Add a new pending publisher*:
-   project `agent-forensics`, owner `adem-hosni`, repository `agent_forensics`,
+   project `whyfailed`, owner `adem-hosni`, repository `whyfailed`,
    workflow `release.yml`, environment `pypi`.
 2. On TestPyPI → same pending publisher, workflow `release.yml`,
    environment `testpypi` (optional; for a TestPyPI dry-run you must first
@@ -56,7 +60,7 @@ Then publish:
 
 ```bash
 git checkout main && git pull
-git tag -a v0.1.0 -m "agent-forensics 0.1.0"
+git tag -a v0.1.0 -m "whyfailed 0.1.0"
 git push origin v0.1.0                        # triggers .github/workflows/release.yml
 gh run watch                                  # build -> publish to PyPI via OIDC
 ```
@@ -64,9 +68,9 @@ gh run watch                                  # build -> publish to PyPI via OID
 Verify the release:
 
 ```bash
-python -m pip index versions agent-forensics
-python -m venv /tmp/af-pypi && /tmp/af-pypi/bin/pip install agent-forensics
-/tmp/af-pypi/bin/agent-forensics --version
+python -m pip index versions whyfailed
+python -m venv /tmp/af-pypi && /tmp/af-pypi/bin/pip install whyfailed
+/tmp/af-pypi/bin/whyfailed --version
 ```
 
 Optional TestPyPI dry run before the final tag (manual, from a clean checkout):
@@ -74,13 +78,13 @@ Optional TestPyPI dry run before the final tag (manual, from a clean checkout):
 ```bash
 python -m build
 python -m twine upload --repository testpypi dist/*
-python -m pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ agent-forensics
+python -m pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ whyfailed
 ```
 
 ## 4. Repository topics
 
 ```bash
-gh repo edit adem-hosni/agent-forensics \
+gh repo edit adem-hosni/whyfailed \
   --add-topic langgraph --add-topic langchain --add-topic llm-agents \
   --add-topic ai-agents --add-topic debugging --add-topic observability \
   --add-topic opentelemetry --add-topic openinference \
@@ -90,11 +94,11 @@ gh repo edit adem-hosni/agent-forensics \
 ## 5. Labels
 
 ```bash
-gh label create "good first issue" --repo adem-hosni/agent-forensics --color 7057ff --description "Scoped for a first-time contributor"
-gh label create "help wanted"      --repo adem-hosni/agent-forensics --color 008672 --description "Maintainer would welcome a PR"
-gh label create "new-detector"     --repo adem-hosni/agent-forensics --color 1d76db --description "A new deterministic detector"
-gh label create "new-fixture"      --repo adem-hosni/agent-forensics --color c5def5 --description "A new trace fixture (synthetic or redacted real)"
-gh label create "docs"             --repo adem-hosni/agent-forensics --color 0075ca --description "Documentation"
+gh label create "good first issue" --repo adem-hosni/whyfailed --color 7057ff --description "Scoped for a first-time contributor"
+gh label create "help wanted"      --repo adem-hosni/whyfailed --color 008672 --description "Maintainer would welcome a PR"
+gh label create "new-detector"     --repo adem-hosni/whyfailed --color 1d76db --description "A new deterministic detector"
+gh label create "new-fixture"      --repo adem-hosni/whyfailed --color c5def5 --description "A new trace fixture (synthetic or redacted real)"
+gh label create "docs"             --repo adem-hosni/whyfailed --color 0075ca --description "Documentation"
 ```
 
 The issue forms in `.github/ISSUE_TEMPLATE/` reference the labels `bug`,
@@ -102,7 +106,7 @@ The issue forms in `.github/ISSUE_TEMPLATE/` reference the labels `bug`,
 use, or create them up front:
 
 ```bash
-gh label create "failed-to-detect" --repo adem-hosni/agent-forensics --color d93f0b --description "The agent failed and agent-forensics found nothing"
+gh label create "failed-to-detect" --repo adem-hosni/whyfailed --color d93f0b --description "The agent failed and whyfailed found nothing"
 ```
 
 ## 6. Issues from `docs/good-first-issues.md`
@@ -113,7 +117,7 @@ Create them with `gh issue create --editor` (paste the section text) or with
 example (copy section 1 of the drafts into `issue-01.md` first):
 
 ```bash
-gh issue create --repo adem-hosni/agent-forensics \
+gh issue create --repo adem-hosni/whyfailed \
   --title "Fix config_diff.tools.removed.* false positive for description-less tools" \
   --label "good first issue,bug" --body-file issue-01.md
 ```
@@ -147,7 +151,7 @@ asciinema rec docs/demo.cast -c "bash docs/demo.sh"
 Then add, right under the install section of `README.md`:
 
 ```markdown
-![agent-forensics demo](docs/demo.gif)
+![whyfailed demo](docs/demo.gif)
 ```
 
 (For asciinema, link the cast or use `agg docs/demo.cast docs/demo.gif`.)
@@ -156,12 +160,12 @@ Then add, right under the install section of `README.md`:
 
 ```bash
 gh repo edit --description "Debug failed AI agent runs. Deterministic root-cause analysis for LangGraph, OpenTelemetry and OpenInference traces. No LLM calls."
-gh repo edit adem-hosni/agent-forensics --homepage "https://pypi.org/project/agent-forensics/"
+gh repo edit adem-hosni/whyfailed --homepage "https://pypi.org/project/whyfailed/"
 ```
 
 Social preview image (GitHub UI only): *Settings → General → Social preview →
 Upload an image*. Suggested content: the `docs/sample-output.txt` block on a
-dark background with the title `agent-forensics — why did your agent fail?`
+dark background with the title `whyfailed — why did your agent fail?`
 (1280×640 PNG).
 
 ## 9. After launch

@@ -9,9 +9,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from uuid import uuid4
 
-from agent_forensics.analysis.tool_profiles import learn_tool_profiles
-from agent_forensics.cases.harness import run_full_run_case
-from agent_forensics.events import ToolCall, WorkflowTrace
+from whyfailed.analysis.tool_profiles import learn_tool_profiles
+from whyfailed.cases.harness import run_full_run_case
+from whyfailed.events import ToolCall, WorkflowTrace
 
 T0 = datetime(2024, 1, 1, tzinfo=timezone.utc)
 

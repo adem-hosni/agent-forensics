@@ -1,7 +1,7 @@
 """Canonical trace format (schema version 1).
 
 Framework-neutral, provider-neutral, versioned record of one agent run. Every
-detector in :mod:`agent_forensics.canonical.detectors` reads this model only; it
+detector in :mod:`whyfailed.canonical.detectors` reads this model only; it
 never touches the recorder's objects or a framework type.
 
 Design rules (see ``PLAN.md``):

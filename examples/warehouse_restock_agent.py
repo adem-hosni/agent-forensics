@@ -53,12 +53,12 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
 
-from agent_forensics import LangGraphCapture
-from agent_forensics.cases import CaseExportConfig, export_case, validate_case
-from agent_forensics.cases.harness import run_full_run_case
-from agent_forensics.faultlab.fake_model import ScriptedChatModel
-from agent_forensics.report import ReportConfig, build_report
-from agent_forensics.storage import SqlAlchemyStore
+from whyfailed import LangGraphCapture
+from whyfailed.cases import CaseExportConfig, export_case, validate_case
+from whyfailed.cases.harness import run_full_run_case
+from whyfailed.faultlab.fake_model import ScriptedChatModel
+from whyfailed.report import ReportConfig, build_report
+from whyfailed.storage import SqlAlchemyStore
 
 SKU = "SKU-7781"
 
@@ -95,8 +95,8 @@ from warehouse_restock_agent import (  # noqa: E402
     restock_script,
 )
 
-from agent_forensics import LangGraphCapture  # noqa: E402
-from agent_forensics.faultlab.fake_model import ScriptedChatModel  # noqa: E402
+from whyfailed import LangGraphCapture  # noqa: E402
+from whyfailed.faultlab.fake_model import ScriptedChatModel  # noqa: E402
 
 
 def _run_graph(initial_input, config, tool_stub):

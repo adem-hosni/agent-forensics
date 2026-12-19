@@ -1,4 +1,4 @@
-"""python -m agent_forensics.analysis.diff_cli <run_a.json> <run_b.json>
+"""python -m whyfailed.analysis.diff_cli <run_a.json> <run_b.json>
 
 Prints a component-by-component table (run_a is the "failing" reference,
 run_b is the single baseline).

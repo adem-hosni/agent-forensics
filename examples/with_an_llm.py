@@ -2,10 +2,10 @@
 example_workflow.py
 ~~~~~~~~~~~~~~~~~~~
 A complete LangGraph workflow built with the non-deprecated v1 API,
-instrumented externally by agent_forensics.
+instrumented externally by whyfailed.
 
 Run:
-    pip install agent-forensics langgraph langchain langchain-anthropic
+    pip install whyfailed langgraph langchain langchain-anthropic
     python example_workflow.py
 """
 
@@ -59,10 +59,10 @@ graph = create_agent(
 )
 
 # ════════════════════════════════════════════════════════════════════
-# 3.  WRAP WITH agent_forensics  (external instrumentation)
+# 3.  WRAP WITH whyfailed  (external instrumentation)
 # ════════════════════════════════════════════════════════════════════
 
-from agent_forensics import AgentForensics, JSONExporter, ConsoleExporter  # 🔁 renamed
+from whyfailed import AgentForensics, JSONExporter, ConsoleExporter  # 🔁 renamed
 
 THREAD_ID = "demo-run-001"
 

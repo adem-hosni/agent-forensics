@@ -1,4 +1,4 @@
-"""``python -m agent_forensics.canonical`` / ``agent-forensics`` console script.
+"""``python -m whyfailed.canonical`` / ``whyfailed`` console script.
 
 Commands
 --------
@@ -300,13 +300,13 @@ def _cmd_validate(args) -> int:
 
 EXAMPLES = """\
 examples:
-  agent-forensics analyze examples/refund_trace.json
-  agent-forensics analyze trace.json --format md --baseline baselines/
-  agent-forensics analyze trace.json --redact
-  agent-forensics redact trace.json -o trace.redacted.json
-  agent-forensics import otel spans.json -o trace.json
-  agent-forensics import openinference spans.json -o trace.json
-  agent-forensics validate trace.json
+  whyfailed analyze examples/refund_trace.json
+  whyfailed analyze trace.json --format md --baseline baselines/
+  whyfailed analyze trace.json --redact
+  whyfailed redact trace.json -o trace.redacted.json
+  whyfailed import otel spans.json -o trace.json
+  whyfailed import openinference spans.json -o trace.json
+  whyfailed validate trace.json
 
 exit codes: 0 analysed; 1 the trace is invalid, or --strict found something;
 2 usage error or unreadable input.  Docs: docs/index.md
@@ -321,7 +321,7 @@ def _version() -> str:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="agent-forensics",
+        prog="whyfailed",
         description=(
             "Debug failed AI agent runs. Deterministic root-cause analysis for "
             "LangGraph, OpenTelemetry and OpenInference traces. No LLM calls. "
@@ -345,11 +345,11 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         epilog=(
             "examples:\n"
-            "  agent-forensics analyze examples/refund_trace.json\n"
-            "  agent-forensics analyze examples/tool_drift_trace.json --baseline examples/baselines\n"
-            "  agent-forensics analyze trace.json --format md --redact\n"
-            "  agent-forensics analyze trace.json --strict    # exit 1 on any finding\n"
-            "  agent-forensics analyze fixtures/canonical -o report.json --format json"
+            "  whyfailed analyze examples/refund_trace.json\n"
+            "  whyfailed analyze examples/tool_drift_trace.json --baseline examples/baselines\n"
+            "  whyfailed analyze trace.json --format md --redact\n"
+            "  whyfailed analyze trace.json --strict    # exit 1 on any finding\n"
+            "  whyfailed analyze fixtures/canonical -o report.json --format json"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -397,9 +397,9 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         epilog=(
             "examples:\n"
-            "  agent-forensics import otel spans.json -o trace.json\n"
-            "  agent-forensics import openinference spans.json -o trace.json\n"
-            "  agent-forensics analyze trace.json"
+            "  whyfailed import otel spans.json -o trace.json\n"
+            "  whyfailed import openinference spans.json -o trace.json\n"
+            "  whyfailed analyze trace.json"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -417,8 +417,8 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         epilog=(
             "examples:\n"
-            "  agent-forensics validate examples/refund_trace.json\n"
-            "  agent-forensics validate trace.json"
+            "  whyfailed validate examples/refund_trace.json\n"
+            "  whyfailed validate trace.json"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -436,9 +436,9 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         epilog=(
             "examples:\n"
-            "  agent-forensics redact trace.json -o trace.redacted.json\n"
-            "  agent-forensics redact trace.json > trace.redacted.json\n"
-            "  agent-forensics redact fixtures/canonical -o redacted_dir/"
+            "  whyfailed redact trace.json -o trace.redacted.json\n"
+            "  whyfailed redact trace.json > trace.redacted.json\n"
+            "  whyfailed redact fixtures/canonical -o redacted_dir/"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

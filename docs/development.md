@@ -3,7 +3,7 @@
 ## Setup
 
 ```bash
-git clone https://github.com/adem-hosni/agent-forensics.git && cd agent_forensics
+git clone https://github.com/adem-hosni/whyfailed.git && cd whyfailed
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
 pip install -e ".[test]"           # core + langgraph + store + pytest + build + twine
@@ -14,9 +14,9 @@ Extras (`pyproject.toml`):
 
 | Extra | Adds | Needed for |
 | --- | --- | --- |
-| core (no extra) | `pydantic`, `jsonschema` | canonical `agent-forensics` CLI, `agent_forensics.canonical` |
+| core (no extra) | `pydantic`, `jsonschema` | canonical `whyfailed` CLI, `whyfailed.canonical` |
 | `langgraph` | `langgraph`, `langchain-core`, `anyio` | `LangGraphCapture`, fixtures, faultlab |
-| `store` | `sqlalchemy` | `agent_forensics.storage`, `python -m agent_forensics` |
+| `store` | `sqlalchemy` | `whyfailed.storage`, `python -m whyfailed` |
 | `benchmark` | `pyyaml` | `scripts/send_otlp.py` |
 | `test` | all of the above + `pytest`, `pytest-asyncio`, `pytest-cov`, `build`, `twine` | the suite and packaging checks |
 | `dev` | `ruff` | lint |
@@ -32,7 +32,7 @@ python -m scripts.eval_fixtures --update         # rewrite scripts/baseline.json
 python -m fixtures.agents evaluate               # legacy fixture agents vs manifests (needs [langgraph])
 python -m fixtures.canonical.generate            # regenerate fixtures/canonical
 python -m examples.generate_examples             # regenerate examples/*trace*.json
-python -m agent_forensics.faultlab.cli list      # inspect the fault catalog
+python -m whyfailed.faultlab.cli list      # inspect the fault catalog
 python -m ruff check .                           # lint gate
 python scripts/check_links.py                    # relative markdown links and anchors
 python -m build && twine check dist/*            # sdist + wheel, metadata check
@@ -44,14 +44,14 @@ inside SQLAlchemy's C extension under `coverage` with SQLAlchemy 2.1.10 /
 Python 3.13; this is a tooling incompatibility, not a test failure):
 
 ```bash
-python -m pytest -q --cov=agent_forensics.canonical --cov-report=term-missing
-python -m pytest -q --cov=agent_forensics.analysis.behavioral --cov-report=term-missing
+python -m pytest -q --cov=whyfailed.canonical --cov-report=term-missing
+python -m pytest -q --cov=whyfailed.analysis.behavioral --cov-report=term-missing
 ```
 
 ## Project layout
 
 ```
-agent_forensics/
+whyfailed/
 ├── capture.py, processor.py, events.py   # LangGraph recorder -> WorkflowTrace   [langgraph]
 ├── storage/                              # SQLAlchemy persistence                 [store]
 ├── analysis/                             # legacy detectors (9) + configs         [core]
@@ -61,7 +61,7 @@ agent_forensics/
 ├── canonical/                            # canonical trace + 7 detectors + CLI    [core]
 │   └── importers/                        # OTel GenAI, OpenInference
 ├── trace_search.py                       # find a named step in a stored trace
-└── cli.py, __main__.py                   # legacy CLI (python -m agent_forensics)
+└── cli.py, __main__.py                   # legacy CLI (python -m whyfailed)
 examples/                                 # runnable demos + demo traces
 ├── refund_trace.json                     # 30-second demo (generated)
 ├── tool_drift_trace.json, baselines/     # --baseline demo (generated)

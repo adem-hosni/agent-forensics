@@ -136,7 +136,7 @@ from pathlib import Path
 
 import pytest
 
-from agent_forensics.cases.harness import (
+from whyfailed.cases.harness import (
     run_decision_case,
     run_full_run_case,
 )

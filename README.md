@@ -1,18 +1,18 @@
-# agent-forensics
+# whyfailed
 
-[![CI](https://github.com/adem-hosni/agent-forensics/actions/workflows/ci.yml/badge.svg)](https://github.com/adem-hosni/agent-forensics/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/agent-forensics.svg)](https://pypi.org/project/agent-forensics/)
-[![Python versions](https://img.shields.io/pypi/pyversions/agent-forensics.svg)](https://pypi.org/project/agent-forensics/)
+[![CI](https://github.com/adem-hosni/whyfailed/actions/workflows/ci.yml/badge.svg)](https://github.com/adem-hosni/whyfailed/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/whyfailed.svg)](https://pypi.org/project/whyfailed/)
+[![Python versions](https://img.shields.io/pypi/pyversions/whyfailed.svg)](https://pypi.org/project/whyfailed/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Your agent run succeeded. The answer was wrong. agent-forensics tells you why.**
+**Your agent run succeeded. The answer was wrong. whyfailed tells you why.**
 
 Debug failed AI agent runs. Deterministic root-cause analysis for LangGraph, OpenTelemetry and OpenInference traces. No LLM calls.
 
 Offline. No API keys. Every finding links to the recorded step and field it came from. Missing data is reported UNRESOLVED, never guessed.
 
 ```
-$ agent-forensics analyze examples/refund_trace.json
+$ whyfailed analyze examples/refund_trace.json
 run trace-342385a1
 findings: 2 total, 2 confirmed, 0 suspected, 0 unresolved
 
@@ -44,32 +44,32 @@ macOS / Linux (in a fresh virtualenv, from a checkout of this repo so the
 `examples/` files are at hand):
 
 ```bash
-git clone https://github.com/adem-hosni/agent-forensics.git && cd agent_forensics
+git clone https://github.com/adem-hosni/whyfailed.git && cd whyfailed
 python -m venv .venv && source .venv/bin/activate
 pip install .
-agent-forensics analyze examples/refund_trace.json
+whyfailed analyze examples/refund_trace.json
 ```
 
 Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/adem-hosni/agent-forensics.git; cd agent_forensics
+git clone https://github.com/adem-hosni/whyfailed.git; cd whyfailed
 py -m venv .venv; .venv\Scripts\Activate.ps1
 pip install .
-agent-forensics analyze examples/refund_trace.json
+whyfailed analyze examples/refund_trace.json
 ```
 
-(Once released, `pip install agent-forensics` replaces `pip install .` and
-provides the same `agent-forensics` command.)
+(Once released, `pip install whyfailed` replaces `pip install .` and
+provides the same `whyfailed` command.)
 
-The PyPI / CLI name is `agent-forensics`; the Python import package is
-`agent_forensics` (hyphens are not valid in import names). The core install
-pulls in `pydantic` and `jsonschema` only.
+The PyPI distribution name is `whyfailed`; the CLI command is `whyfailed`;
+the Python import package is `whyfailed` (hyphens are not valid in import
+names). The core install pulls in `pydantic` and `jsonschema` only.
 
 Want to compare a run against known-good runs? A second example adds a baseline:
 
 ```bash
-agent-forensics analyze examples/tool_drift_trace.json --baseline examples/baselines
+whyfailed analyze examples/tool_drift_trace.json --baseline examples/baselines
 #   -> [confirmed] Tool output drift (get_order: renamed_key)
 #      removed=['state'], added=['status']
 ```
@@ -105,8 +105,8 @@ fields, never guessed.
 analyse the exported trace:
 
 ```python
-from agent_forensics import LangGraphCapture  # pip install "agent-forensics[langgraph]"
-from agent_forensics.canonical import analyze_trace, export_recorder_trace, render_text
+from whyfailed import LangGraphCapture  # pip install "whyfailed[langgraph]"
+from whyfailed.canonical import analyze_trace, export_recorder_trace, render_text
 
 # `graph` is any compiled LangGraph graph.
 trace = LangGraphCapture(graph).invoke({"messages": [{"role": "user", "content": "hi"}]})
@@ -121,19 +121,19 @@ baselines in SQLite) also needs the `[store]` extra — see
 **OpenTelemetry and OpenInference** — import an exported span file, then analyse it:
 
 ```bash
-agent-forensics import otel spans.json -o trace.json
-agent-forensics import openinference spans.json -o trace.json
-agent-forensics analyze trace.json
+whyfailed import otel spans.json -o trace.json
+whyfailed import openinference spans.json -o trace.json
+whyfailed analyze trace.json
 ```
 
-Before sharing a trace (an issue report, a fixture): `agent-forensics redact
+Before sharing a trace (an issue report, a fixture): `whyfailed redact
 trace.json -o trace.redacted.json` writes a copy with emails, keys and tokens
 replaced by stable placeholders; review it by hand for names and ids.
 
 ## How it differs
 
 Observability tools such as LangSmith, Langfuse and Braintrust show **what
-happened** during a run: prompts, spans, timings, costs. `agent-forensics` starts
+happened** during a run: prompts, spans, timings, costs. `whyfailed` starts
 from the same trace data and explains **why a run failed**, as evidence-linked
 hypotheses with an explicit status. It runs after the fact, offline, on data you
 already have, and it is deterministic by default: the same trace prints the same

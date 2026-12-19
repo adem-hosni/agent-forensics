@@ -2,7 +2,7 @@
 
 Each detector is a function ``detect_xxx(trace, index, config) -> list[Candidate]``
 where ``index`` is the precomputed :class:`TraceIndex`. A detector emits evidence
-only; :func:`agent_forensics.canonical.findings.make_finding` turns it into a
+only; :func:`whyfailed.canonical.findings.make_finding` turns it into a
 finding and :func:`derive_status` decides the status. No LLM calls, no network.
 
 Every detector must leave healthy data silent: a run without the anomaly emits

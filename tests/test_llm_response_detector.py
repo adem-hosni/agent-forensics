@@ -3,9 +3,9 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
 
-from agent_forensics.analysis import AnomalyConfig
-from agent_forensics.analysis.llm_response import detect_llm_response_anomalies
-from agent_forensics.events import LLMCall, WorkflowTrace
+from whyfailed.analysis import AnomalyConfig
+from whyfailed.analysis.llm_response import detect_llm_response_anomalies
+from whyfailed.events import LLMCall, WorkflowTrace
 
 RUN = uuid4()
 START = datetime(2024, 1, 1, tzinfo=timezone.utc)
@@ -266,7 +266,7 @@ def test_rule_empty_generations():
 
 
 def test_rule_empty_generations_from_provider_error():
-    from agent_forensics.events import ErrorRecord
+    from whyfailed.events import ErrorRecord
 
     err = ErrorRecord(
         error_type="RateLimitError",
@@ -284,7 +284,7 @@ def test_rule_empty_generations_from_provider_error():
 
 # normalizer
 def test_normalize_combined_conflict_is_unrecognized():
-    from agent_forensics.analysis.finish_reasons import normalize
+    from whyfailed.analysis.finish_reasons import normalize
 
     # 'end_turn' exists only in Anthropic → unique across tables, ok
     assert normalize(None, "end_turn") == ("stop", True)

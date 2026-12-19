@@ -9,7 +9,7 @@ every file is produced from a committed fixture or from the recorder exporter.
   baseline: ``get_order`` returns ``{"order_id": ..., "state": "delivered"}``.
 * ``examples/tool_drift_trace.json`` -- a second run whose ``get_order`` now
   returns ``{"order_id": ..., "status": "delivered"}``. Compared with the
-  baseline directory (``agent-forensics analyze examples/tool_drift_trace.json
+  baseline directory (``whyfailed analyze examples/tool_drift_trace.json
   --baseline examples/baselines``) the renamed key is a confirmed
   ``tool_output_drift`` finding; without the baseline it is not reported because
   the run's first output is taken as its own reference.
@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agent_forensics.canonical.recorder_export import export_recorder_trace
+from whyfailed.canonical.recorder_export import export_recorder_trace
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples"

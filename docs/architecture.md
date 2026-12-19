@@ -1,4 +1,4 @@
-# Architecture — agent_forensics
+# Architecture — whyfailed
 
 Detailed companion to section 10 of `AGENTS.md`. Everything below was read from
 the code on disk (2026-12-09; launch-prep updates marked "launch-prep").
@@ -7,13 +7,13 @@ Paths are relative to the repository root.
 ## Two analysis paths
 
 The package ships two independent analysis paths. They share nothing but the
-`pydantic` dependency: `agent_forensics/canonical/` does not import
-`agent_forensics.analysis`, `agent_forensics.report`, `agent_forensics.storage`
+`pydantic` dependency: `whyfailed/canonical/` does not import
+`whyfailed.analysis`, `whyfailed.report`, `whyfailed.storage`
 or the LangGraph recorder. Neither path calls an LLM or the network.
 
 | | Canonical path (the front door) | Legacy stored-run pipeline |
 | --- | --- | --- |
-| CLI | `agent-forensics` console script, `python -m agent_forensics.canonical` | `python -m agent_forensics` (`agent_forensics/cli.py`) |
+| CLI | `whyfailed` console script, `python -m whyfailed.canonical` | `python -m whyfailed` (`whyfailed/cli.py`) |
 | Commands | `analyze`, `import otel\|openinference`, `validate`, `redact` | `ingest`, `list`, `show`, `delete`, `analyze`, `report`, `prompt-diff`, `profiles`, `diff`, `case` |
 | Input | canonical trace `trace_schema_version: "1"` (`canonical/schema.py`), a raw recorder `run.json` exported on the fly, or OTel GenAI / OpenInference spans (`canonical/importers/`) | `WorkflowTrace` recorded by `LangGraphCapture`, stored in SQLAlchemy |
 | Detectors | 7 in `canonical/detectors.py: DETECTORS` — `empty_response`, `truncation`, `invalid_tool_args`, `loop`, `tool_output_drift`, `empty_tool_output`, `premature_termination` (+ `detect_recursion_limit` emitted as `loop`) | 9 in `analysis/__init__.py: DETECTORS` — `llm_response`, `config_diff`, `tool_drift`, `prompt_diff`, `context_checks`, `tool_selection`, `behavioral`, `claims`, `missing_steps` |
@@ -34,8 +34,8 @@ What overlaps and must not be confused:
 - `llm_response` (legacy rules R01–R20) overlaps canonical `empty_response` and
   `truncation`; the canonical rules are narrower and step-scoped.
 - `analyze` exists in both CLIs with different arguments: `python -m
-  agent_forensics analyze --store DB --run ID` (legacy, JSON on stdout) vs
-  `agent-forensics analyze trace.json --format text|md|json` (canonical).
+  whyfailed analyze --store DB --run ID` (legacy, JSON on stdout) vs
+  `whyfailed analyze trace.json --format text|md|json` (canonical).
 - The legacy status vocabulary includes `RULED_OUT`; the canonical status
   vocabulary is exactly `confirmed` / `suspected` / `unresolved`.
 
@@ -47,7 +47,7 @@ listed above, replayable regression cases, or the faultlab benchmark.
 The rest of this document describes the **legacy stored-run pipeline** (capture,
 storage, `analysis/`, `report/`, `cases/`, `faultlab/`) and the shared capture
 layer. The canonical modules are described in [detectors.md](detectors.md) and in
-the module docstrings of `agent_forensics/canonical/`.
+the module docstrings of `whyfailed/canonical/`.
 
 ## Layering
 
@@ -55,16 +55,16 @@ the module docstrings of `agent_forensics/canonical/`.
 LangGraph graph
    │  astream_events(version="v2")
    ▼
-capture + processor  (agent_forensics/capture.py, processor.py)
+capture + processor  (whyfailed/capture.py, processor.py)
    ▼  WorkflowTrace (Pydantic)
-storage              (agent_forensics/storage/)
+storage              (whyfailed/storage/)
    ▼
-detectors            (agent_forensics/analysis/)
+detectors            (whyfailed/analysis/)
    ▼  FindingBundle
-ranking + report     (agent_forensics/report/)
+ranking + report     (whyfailed/report/)
    ▼  Report (markdown / JSON)
-regression cases     (agent_forensics/cases/)
-fault benchmark      (agent_forensics/faultlab/)
+regression cases     (whyfailed/cases/)
+fault benchmark      (whyfailed/faultlab/)
 ```
 
 Framework coupling is supposed to stop at capture. In practice
@@ -75,7 +75,7 @@ models only (verified by imports).
 
 ## Capture layer
 
-### `agent_forensics/capture.py`
+### `whyfailed/capture.py`
 
 `LangGraphCapture(graph, checkpointer_config=None, raise_on_error=False)`.
 
@@ -121,7 +121,7 @@ State attribution (`_attach_node_states`):
 - non-mutating / routing nodes get `state_updates={}` and
   `state_before = state_after = node.input`.
 
-### `agent_forensics/processor.py`
+### `whyfailed/processor.py`
 
 `EventProcessor(trace)` maps raw v2 events to models:
 `_on_chain_start/end/error`, `_on_tool_start/end/error`,
@@ -141,7 +141,7 @@ Behavior:
 
 ## Storage
 
-### `agent_forensics/storage/models.py`
+### `whyfailed/storage/models.py`
 
 SQLAlchemy 2.0 declarative tables:
 
@@ -160,7 +160,7 @@ Child rows carry `workflow_run_id` FK (`ON DELETE CASCADE`) and `ordinal`.
 The reserved `metadata` attribute is exposed as `metadata_json` in Python and
 `metadata` in SQL.
 
-### `agent_forensics/storage/store.py`
+### `whyfailed/storage/store.py`
 
 `SqlAlchemyStore(url)`:
 
@@ -176,7 +176,7 @@ The reserved `metadata` attribute is exposed as `metadata_json` in Python and
 bound-tool and state-flag columns. New columns are nullable, so older rows load
 with explicit defaults.
 
-### `agent_forensics/storage/types.py`
+### `whyfailed/storage/types.py`
 
 `UTCDateTime` (always tz-aware UTC on read/write), `UUIDType` (native UUID on
 Postgres, `VARCHAR(36)` elsewhere), `JSONType` (SQLAlchemy JSON; plain
@@ -188,7 +188,7 @@ SHA-256 over canonical JSON of the graph topology.
 ## Detectors
 
 All return `FindingBundle(findings, ruled_out)` defined in
-`agent_forensics/analysis/findings.py`. Every finding carries `rule_id`,
+`whyfailed/analysis/findings.py`. Every finding carries `rule_id`,
 `status`, `step_ids`, `field_paths`, `evidence`, `contradicting_evidence`,
 `how_to_verify`, and `detail`.
 
@@ -290,7 +290,7 @@ holds `BehavioralConfig`.
 
 ## Ranking and report
 
-### `agent_forensics/report/engine.py`
+### `whyfailed/report/engine.py`
 
 `build_report(run_id, store, config=None, anchor=None, baseline=None,
 note=None) -> Report`.
@@ -364,17 +364,17 @@ run with `.venv/Scripts/python.exe`. (launch-prep: re-verified on the
 
 ```
 # main CLI (verified: exit 0)
-python -m agent_forensics --help
+python -m whyfailed --help
 
 # fault catalog (verified: exit 0)
-python -m agent_forensics.faultlab.cli list
+python -m whyfailed.faultlab.cli list
 
 # tests (verified: 814 passed)
 python -m pytest -q
 
 # standalone detector CLIs (verified to start)
-python -m agent_forensics.analysis.tool_drift_cli --help
-python -m agent_forensics.analysis.prompt_diff_cli --help
+python -m whyfailed.analysis.tool_drift_cli --help
+python -m whyfailed.analysis.prompt_diff_cli --help
 
 # demo (verified: exits 0; bad adapter fails as intended)
 PYTHONPATH=. python examples/real_world_demo.py

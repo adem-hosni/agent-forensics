@@ -5,14 +5,14 @@
 set -euo pipefail
 
 clear
-echo '$ agent-forensics analyze examples/refund_trace.json'
-agent-forensics analyze examples/refund_trace.json
+echo '$ whyfailed analyze examples/refund_trace.json'
+whyfailed analyze examples/refund_trace.json
 sleep 2
 echo
-echo '$ agent-forensics analyze examples/tool_drift_trace.json'
-agent-forensics analyze examples/tool_drift_trace.json
+echo '$ whyfailed analyze examples/tool_drift_trace.json'
+whyfailed analyze examples/tool_drift_trace.json
 sleep 2
 echo
-echo '$ agent-forensics analyze examples/tool_drift_trace.json --baseline examples/baselines'
-agent-forensics analyze examples/tool_drift_trace.json --baseline examples/baselines
+echo '$ whyfailed analyze examples/tool_drift_trace.json --baseline examples/baselines'
+whyfailed analyze examples/tool_drift_trace.json --baseline examples/baselines
 sleep 3

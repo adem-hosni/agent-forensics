@@ -89,7 +89,7 @@ def _cmd_list(args) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else list(argv)
-    p = argparse.ArgumentParser(prog="agent_forensics case")
+    p = argparse.ArgumentParser(prog="whyfailed case")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     p_exp = sub.add_parser("export")

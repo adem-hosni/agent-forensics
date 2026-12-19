@@ -5,13 +5,13 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from agent_forensics.analysis import BehavioralConfig
-from agent_forensics.analysis.behavioral import (
+from whyfailed.analysis import BehavioralConfig
+from whyfailed.analysis.behavioral import (
     _answer_text,
     _indexed_path,
     detect_final_answer_issues,
 )
-from agent_forensics.events import LLMCall, ToolCall, WorkflowTrace
+from whyfailed.events import LLMCall, ToolCall, WorkflowTrace
 
 START = datetime(2024, 1, 1, tzinfo=timezone.utc)
 
@@ -201,13 +201,13 @@ def test_deterministic_repeat():
 def test_healthy_reference_run_is_clean():
     """The reference agent's healthy answer is consistent with its tool output,
     so the detector must not fire (the faultlab clean-run control)."""
-    from agent_forensics.analysis.extract import (
+    from whyfailed.analysis.extract import (
         get_primary_message,
         get_tool_calls,
         get_visible_text,
     )
-    from agent_forensics.faultlab.runner import _run_one
-    from agent_forensics.storage import SqlAlchemyStore
+    from whyfailed.faultlab.runner import _run_one
+    from whyfailed.storage import SqlAlchemyStore
 
     store = SqlAlchemyStore("sqlite://")
     rid, _ctx, err = _run_one(store=store, seed=1)

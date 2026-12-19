@@ -22,7 +22,7 @@ body:
     id: example-trace
     attributes:
       label: Example trace (optional, redacted)
-      description: A trace showing the situation. Redact secrets with `agent-forensics analyze trace.json --redact` first.
+      description: A trace showing the situation. Redact secrets with `whyfailed analyze trace.json --redact` first.
     validations:
       required: false
   - type: dropdown

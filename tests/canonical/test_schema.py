@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_forensics.canonical.recorder_export import export_recorder_trace
-from agent_forensics.canonical.schema import (
+from whyfailed.canonical.recorder_export import export_recorder_trace
+from whyfailed.canonical.schema import (
     TRACE_SCHEMA_VERSION,
     Trace,
     validate_trace,

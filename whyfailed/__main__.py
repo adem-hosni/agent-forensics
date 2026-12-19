@@ -1,4 +1,4 @@
-"""The legacy stored-run CLI (``python -m agent_forensics``).
+"""The legacy stored-run CLI (``python -m whyfailed``).
 
 Needs the ``[store]`` extra (sqlalchemy) and, for capture traces, the
 ``[langgraph]`` extra. A missing optional dependency is reported as a clear
@@ -16,11 +16,11 @@ except ImportError as exc:  # pragma: no cover - exercised in a core-only venv
 
     def main(argv=None) -> int:  # type: ignore[misc]
         print(
-            "python -m agent_forensics runs the legacy stored-run pipeline, which needs "
+            "python -m whyfailed runs the legacy stored-run pipeline, which needs "
             "the optional dependencies that are not installed "
             f"({_missing}).\n"
-            "Install them with:  pip install 'agent-forensics[langgraph,store]'\n"
-            "For the canonical CLI without those extras use:  agent-forensics --help",
+            "Install them with:  pip install 'whyfailed[langgraph,store]'\n"
+            "For the canonical CLI without those extras use:  whyfailed --help",
             file=sys.stderr,
         )
         return 2

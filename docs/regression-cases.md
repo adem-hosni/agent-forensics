@@ -1,16 +1,16 @@
 # Regression cases (legacy pipeline)
 
 Freeze a diagnosed failure into a replayable pytest case. This feature belongs
-to the legacy stored-run pipeline (`pip install "agent-forensics[langgraph,store]"`).
+to the legacy stored-run pipeline (`pip install "whyfailed[langgraph,store]"`).
 
 ```bash
-python -m agent_forensics case export <run_id> \
+python -m whyfailed case export <run_id> \
     --store sqlite:///forensics.db --report report.json \
     --mode decision --out cases/ \
     --expect-contains "Paris" --expect-no-tool-call
 
-python -m agent_forensics case validate cases/<case_id>
-python -m agent_forensics case list cases/
+python -m whyfailed case validate cases/<case_id>
+python -m whyfailed case list cases/
 ```
 
 ```
@@ -42,13 +42,13 @@ Where it lives:
 
 | Path | Responsibility |
 | --- | --- |
-| `agent_forensics/cases/exporter.py` | `export_case(...)` writes the case directory |
-| `agent_forensics/cases/harness.py` | `run_decision_case`, `run_full_run_case` |
-| `agent_forensics/cases/adapter.py` | `RecordedToolStub`, `canonical_args_hash`, `wrap_langchain_tools` |
-| `agent_forensics/cases/assertions.py` | finding / user assertion evaluation |
-| `agent_forensics/cases/scrubbing.py` | stable `[REDACTED_<8-hex>]` placeholders |
-| `agent_forensics/cases/validation.py` | `validate_case(dir)` directory contract |
-| `agent_forensics/cases/cli.py` | `case export \| validate \| list` |
+| `whyfailed/cases/exporter.py` | `export_case(...)` writes the case directory |
+| `whyfailed/cases/harness.py` | `run_decision_case`, `run_full_run_case` |
+| `whyfailed/cases/adapter.py` | `RecordedToolStub`, `canonical_args_hash`, `wrap_langchain_tools` |
+| `whyfailed/cases/assertions.py` | finding / user assertion evaluation |
+| `whyfailed/cases/scrubbing.py` | stable `[REDACTED_<8-hex>]` placeholders |
+| `whyfailed/cases/validation.py` | `validate_case(dir)` directory contract |
+| `whyfailed/cases/cli.py` | `case export \| validate \| list` |
 
 Known limitation: the bound tool list per LLM call is captured only when the
 graph uses a ToolNode or `LangGraphCapture(bound_tools=...)` was supplied; when

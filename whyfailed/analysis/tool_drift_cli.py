@@ -36,7 +36,7 @@ def _load_traces(paths: list[str]) -> list[WorkflowTrace]:
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    p = argparse.ArgumentParser(prog="agent_forensics.analysis.tool_drift_cli")
+    p = argparse.ArgumentParser(prog="whyfailed.analysis.tool_drift_cli")
     sub = p.add_subparsers(dest="cmd", required=True)
 
     pl = sub.add_parser("learn")

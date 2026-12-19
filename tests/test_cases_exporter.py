@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import pytest
 
-from agent_forensics.cases import (
+from whyfailed.cases import (
     CaseExportConfig,
     RecordedToolError,
     RecordedToolMismatch,
@@ -17,20 +17,20 @@ from agent_forensics.cases import (
     export_case,
     validate_case,
 )
-from agent_forensics.cases.assertions import (
+from whyfailed.cases.assertions import (
     assertions_from_findings,
     user_assertions_from_flags,
 )
-from agent_forensics.cases.harness import run_decision_case
-from agent_forensics.events import LLMCall, ToolCall, WorkflowTrace
-from agent_forensics.report.engine import build_report
-from agent_forensics.storage import SqlAlchemyStore
+from whyfailed.cases.harness import run_decision_case
+from whyfailed.events import LLMCall, ToolCall, WorkflowTrace
+from whyfailed.report.engine import build_report
+from whyfailed.storage import SqlAlchemyStore
 
 BASE = datetime(2024, 1, 1, tzinfo=timezone.utc)
 
 
 def _node(name="agent", run_id=None):
-    from agent_forensics.events import NodeExecution
+    from whyfailed.events import NodeExecution
 
     return NodeExecution(
         name=name,
@@ -254,7 +254,7 @@ def test_stub_recorded_error_replays():
 
 
 def _f(rule_id, **kw):
-    from agent_forensics.analysis.findings import Finding, FindingStatus
+    from whyfailed.analysis.findings import Finding, FindingStatus
 
     return Finding(
         rule_id=rule_id,

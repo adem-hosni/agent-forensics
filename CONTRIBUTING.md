@@ -1,4 +1,4 @@
-# Contributing to agent-forensics
+# Contributing to whyfailed
 
 Thanks for helping. Everything here is deterministic and offline by design; the
 fastest way to contribute is a bug report with a redacted trace (see below) or
@@ -7,7 +7,7 @@ a scoped issue from [docs/good-first-issues.md](docs/good-first-issues.md).
 ## Setup
 
 ```bash
-git clone https://github.com/adem-hosni/agent-forensics.git && cd agent_forensics
+git clone https://github.com/adem-hosni/whyfailed.git && cd whyfailed
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
 pip install -e ".[test]"           # core + langgraph + store + test tools
@@ -31,7 +31,7 @@ python -m build && twine check dist/*
 `python -m scripts.eval_fixtures` must both stay green. Full descriptions are
 in [docs/development.md](docs/development.md).
 
-## Report a failure agent-forensics missed
+## Report a failure whyfailed missed
 
 This is the most valuable contribution: a real trace where a run went wrong
 and the tool found nothing or the wrong cause. Open the
@@ -40,13 +40,13 @@ and the tool found nothing or the wrong cause. Open the
 Write a redacted copy of the trace before attaching it:
 
 ```bash
-agent-forensics redact trace.json -o trace.redacted.json
+whyfailed redact trace.json -o trace.redacted.json
 ```
 
 `redact` replaces emails, API keys, tokens and similar patterns with stable
 placeholders (`<EMAIL_1>`, ...) in a copy; the original file is not touched. It
 only knows generic patterns, so open the copy and replace customer names, order
-ids, addresses and other domain data by hand. `agent-forensics analyze
+ids, addresses and other domain data by hand. `whyfailed analyze
 trace.json --redact` redacts the report only.
 
 ## Add a fixture
@@ -66,7 +66,7 @@ review and kept out of the metrics. Details:
 ## Add a detector
 
 1. Write the detector function `detect_xxx(index: TraceIndex, config:
-   DetectorConfig) -> list[Candidate]` in `agent_forensics/canonical/detectors.py`.
+   DetectorConfig) -> list[Candidate]` in `whyfailed/canonical/detectors.py`.
    Emit evidence only; do not decide the status yourself — `make_finding` and
    `derive_status` do that. Leave healthy runs silent.
 2. Register it in `DETECTORS` and in the tuple in

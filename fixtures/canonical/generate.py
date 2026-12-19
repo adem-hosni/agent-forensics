@@ -11,8 +11,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agent_forensics.canonical.recorder_export import export_recorder_trace
-from agent_forensics.canonical.schema import LLMStreamInfo, Message
+from whyfailed.canonical.recorder_export import export_recorder_trace
+from whyfailed.canonical.schema import LLMStreamInfo, Message
 
 from .builder import FIXTURES_DIR, TraceBuilder, export_recording
 

@@ -1,4 +1,4 @@
-"""python -m agent_forensics <command> ...
+"""python -m whyfailed <command> ...
 
 Commands:
   ingest       Store one or more trace JSON files in a SQLAlchemy database.
@@ -270,7 +270,7 @@ def _cmd_case(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="agent_forensics")
+    parser = argparse.ArgumentParser(prog="whyfailed")
     sub = parser.add_subparsers(dest="command", required=True)
 
     # ---- ingest ----

@@ -6,9 +6,9 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from agent_forensics.analysis.claims import detect_unsupported_claims
-from agent_forensics.analysis.claims_config import ClaimsConfig
-from agent_forensics.events import ErrorRecord, LLMCall, ToolCall, WorkflowTrace
+from whyfailed.analysis.claims import detect_unsupported_claims
+from whyfailed.analysis.claims_config import ClaimsConfig
+from whyfailed.events import ErrorRecord, LLMCall, ToolCall, WorkflowTrace
 
 START = datetime(2024, 1, 1, tzinfo=timezone.utc)
 

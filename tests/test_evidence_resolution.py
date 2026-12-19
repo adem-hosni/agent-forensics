@@ -7,7 +7,7 @@ from uuid import uuid4
 
 import pytest
 
-from agent_forensics.analysis import (
+from whyfailed.analysis import (
     AnomalyConfig,
     ConfigDiffConfig,
     ContextChecksConfig,
@@ -20,9 +20,9 @@ from agent_forensics.analysis import (
     diff_config_fingerprints,
     learn_tool_profiles,
 )
-from agent_forensics.analysis.findings import Evidence, FindingStatus
-from agent_forensics.analysis.refs import EvidenceResolutionError, resolve_evidence
-from agent_forensics.events import LLMCall, NodeExecution, ToolCall, WorkflowTrace
+from whyfailed.analysis.findings import Evidence, FindingStatus
+from whyfailed.analysis.refs import EvidenceResolutionError, resolve_evidence
+from whyfailed.events import LLMCall, NodeExecution, ToolCall, WorkflowTrace
 
 BASE = datetime(2026, 1, 1, tzinfo=timezone.utc)
 RUN = uuid4()
@@ -226,7 +226,7 @@ def test_flat_response_shape_evidence_resolves():
 
 
 def test_old_schema_report_fills_evidence_run_id():
-    from agent_forensics.report.render import validate_json
+    from whyfailed.report.render import validate_json
 
     payload = {
         "schema_version": "1.0.0",
@@ -292,8 +292,8 @@ def test_new_reports_use_schema_2():
 
 
 def _build_report_for(trace):
-    from agent_forensics.report.engine import build_report
-    from agent_forensics.storage.store import SqlAlchemyStore
+    from whyfailed.report.engine import build_report
+    from whyfailed.storage.store import SqlAlchemyStore
 
     store = SqlAlchemyStore("sqlite://")
     store.save_trace(trace)

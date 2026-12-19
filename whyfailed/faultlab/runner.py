@@ -8,10 +8,10 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Optional
 
-from agent_forensics import LangGraphCapture
-from agent_forensics.analysis.findings import FindingStatus
-from agent_forensics.report import Report, build_report, ReportConfig
-from agent_forensics.storage import SqlAlchemyStore
+from whyfailed import LangGraphCapture
+from whyfailed.analysis.findings import FindingStatus
+from whyfailed.report import Report, build_report, ReportConfig
+from whyfailed.storage import SqlAlchemyStore
 from langchain_core.messages import AIMessage, HumanMessage
 
 from .fake_model import ScriptedChatModel
@@ -151,7 +151,7 @@ def _analyze(
     t0 = time.perf_counter()
     cfg = ReportConfig()
     if required_steps:
-        from agent_forensics.storage.ids import compute_graph_id
+        from whyfailed.storage.ids import compute_graph_id
 
         trace = store.load(run_id)
         gid = compute_graph_id(trace.graph_topology)

@@ -1,11 +1,11 @@
 # Storage (legacy pipeline)
 
 Runs recorded by the LangGraph recorder are persisted in a relational schema via
-SQLAlchemy 2.0 (`pip install "agent-forensics[store]"`). The canonical path does
+SQLAlchemy 2.0 (`pip install "whyfailed[store]"`). The canonical path does
 not touch this store.
 
 ```python
-from agent_forensics.storage import SqlAlchemyStore
+from whyfailed.storage import SqlAlchemyStore
 
 store = SqlAlchemyStore("sqlite:///forensics.db")   # or postgresql://...
 store.save_trace(trace)
@@ -29,7 +29,7 @@ Every table has UTC `created_at`; every child table has an `ON DELETE CASCADE`
 derived topology hash, indexed for baseline lookup. Timezones are always UTC
 (tz-aware on SQLite too) and UUIDs are native on Postgres, `VARCHAR(36)` elsewhere.
 
-## Store API (`agent_forensics/storage/store.py`)
+## Store API (`whyfailed/storage/store.py`)
 
 | Method | Behaviour |
 | --- | --- |
@@ -41,7 +41,7 @@ derived topology hash, indexed for baseline lookup. Timezones are always UTC
 | `list_successful_baselines(failing_run_id, *, k=5)` | The K most recent successful runs of the same `graph_id` before the failing run |
 | `stats()` | Row counts |
 
-## Schema details (`agent_forensics/storage/models.py`, `types.py`, `ids.py`)
+## Schema details (`whyfailed/storage/models.py`, `types.py`, `ids.py`)
 
 - SQLAlchemy 2.0 declarative tables; the reserved `metadata` attribute is
   exposed as `metadata_json` in Python and `metadata` in SQL.

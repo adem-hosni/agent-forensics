@@ -3,10 +3,10 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["agent_forensics*"]
+include = ["whyfailed*"]
 
 [project]
-name = "agent-forensics"
+name = "whyfailed"
 version = "0.1.0"
 description = "Debug failed AI agent runs. Deterministic root-cause analysis for LangGraph, OpenTelemetry and OpenInference traces. No LLM calls."
 readme = "README.md"
@@ -80,14 +80,14 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/adem-hosni/agent-forensics"
-Documentation = "https://github.com/adem-hosni/agent-forensics/tree/main/docs"
-Repository = "https://github.com/adem-hosni/agent-forensics"
-Issues = "https://github.com/adem-hosni/agent-forensics/issues"
-Changelog = "https://github.com/adem-hosni/agent-forensics/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/adem-hosni/whyfailed"
+Documentation = "https://github.com/adem-hosni/whyfailed/tree/main/docs"
+Repository = "https://github.com/adem-hosni/whyfailed"
+Issues = "https://github.com/adem-hosni/whyfailed/issues"
+Changelog = "https://github.com/adem-hosni/whyfailed/blob/main/CHANGELOG.md"
 
 [project.scripts]
-agent-forensics = "agent_forensics.canonical.__main__:main"
+whyfailed = "whyfailed.canonical.__main__:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

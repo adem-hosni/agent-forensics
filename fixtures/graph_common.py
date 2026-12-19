@@ -4,7 +4,7 @@ Every agent has the same small shape: a context node that seeds the state, a
 model node, a ToolNode, and a finalize node. They differ only in the prompt, the
 scripted responses, and (for A03) how the prompt is assembled.
 
-Recording is attached by the harness with ``agent_forensics.capture.LangGraphCapture``
+Recording is attached by the harness with ``whyfailed.capture.LangGraphCapture``
 wrapping the compiled graph — never here.
 """
 

@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from agent_forensics.events import (
+from whyfailed.events import (
     ErrorRecord,
     LLMCall,
     NodeExecution,
@@ -13,8 +13,8 @@ from agent_forensics.events import (
     ToolCall,
     WorkflowTrace,
 )
-from agent_forensics.storage import SqlAlchemyStore
-from agent_forensics.storage.ids import compute_graph_id
+from whyfailed.storage import SqlAlchemyStore
+from whyfailed.storage.ids import compute_graph_id
 
 BASE = datetime(2024, 1, 1, tzinfo=timezone.utc)
 
@@ -206,7 +206,7 @@ def test_delete_cascades(store):
     trace = _make_trace()
     store.save_trace(trace)
     with store.session() as s:
-        from agent_forensics.storage.models import (
+        from whyfailed.storage.models import (
             ErrorRecord,
             LlmCall,
             NodeExecution,
@@ -222,7 +222,7 @@ def test_delete_cascades(store):
         assert s.scalar(select(func.count()).select_from(ErrorRecord)) == 1
     assert store.delete(trace.run_id) is True
     with store.session() as s:
-        from agent_forensics.storage.models import WorkflowRun
+        from whyfailed.storage.models import WorkflowRun
 
         assert s.get(WorkflowRun, trace.run_id) is None
 
@@ -231,7 +231,7 @@ def test_delete_cascades(store):
 
 
 def test_config_diff_with_store(store):
-    from agent_forensics.analysis.config_diff import diff_config_fingerprints
+    from whyfailed.analysis.config_diff import diff_config_fingerprints
 
     base = _make_trace(started_at=BASE + timedelta(seconds=1))
     store.save_trace(base)
@@ -249,8 +249,8 @@ def test_config_diff_with_store(store):
 
 
 def test_tool_drift_with_store(store):
-    from agent_forensics.analysis.tool_drift import detect_tool_output_drift
-    from agent_forensics.analysis.tool_profiles import learn_tool_profiles
+    from whyfailed.analysis.tool_drift import detect_tool_output_drift
+    from whyfailed.analysis.tool_profiles import learn_tool_profiles
 
     for i in range(5):
         t = _make_trace(started_at=BASE + timedelta(seconds=i))

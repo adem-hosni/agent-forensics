@@ -1,14 +1,14 @@
 # Detectors and rules
 
 Two detector sets exist; this page covers both. The **canonical** detectors run
-on `trace_schema_version: "1"` traces and are what the `agent-forensics` CLI
+on `trace_schema_version: "1"` traces and are what the `whyfailed` CLI
 uses. The **legacy** detectors run on `WorkflowTrace` recordings stored in
-SQLAlchemy and are used by `python -m agent_forensics report` / `analyze`. The
+SQLAlchemy and are used by `python -m whyfailed report` / `analyze`. The
 relationship is explained in [architecture.md](architecture.md#two-analysis-paths).
 
 ## Canonical detectors (7)
 
-Registry: `agent_forensics/canonical/detectors.py: DETECTORS`. Each detector is a
+Registry: `whyfailed/canonical/detectors.py: DETECTORS`. Each detector is a
 pure function `detect_xxx(index, config) -> list[Candidate]`; it emits evidence
 only. `canonical/findings.py: make_finding` turns a candidate into a `Finding`
 and `derive_status` decides its status. No LLM calls, no network. A healthy run
@@ -80,7 +80,7 @@ a truncation.
 
 ## Legacy detectors (9)
 
-Registry: `agent_forensics/analysis/__init__.py: DETECTORS`. Each returns
+Registry: `whyfailed/analysis/__init__.py: DETECTORS`. Each returns
 `FindingBundle(findings, ruled_out)`; findings carry `rule_id`, uppercase
 `status` (adds `RULED_OUT`), `step_ids`, `field_paths`, evidence resolved by
 `analysis/refs.py`, `how_to_verify`, `detail`. The legacy report kernel and

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from agent_forensics.canonical.findings import (
+from whyfailed.canonical.findings import (
     Candidate,
     EvidenceItem,
     Severity,

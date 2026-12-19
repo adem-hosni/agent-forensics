@@ -5,9 +5,9 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from agent_forensics.analysis import ToolSelectionConfig
-from agent_forensics.analysis.tool_selection import detect_wrong_tool_selection
-from agent_forensics.events import LLMCall, WorkflowTrace
+from whyfailed.analysis import ToolSelectionConfig
+from whyfailed.analysis.tool_selection import detect_wrong_tool_selection
+from whyfailed.events import LLMCall, WorkflowTrace
 
 T0 = datetime(2024, 1, 1, tzinfo=timezone.utc)
 

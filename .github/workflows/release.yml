@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/project/agent-forensics/
+      url: https://pypi.org/project/whyfailed/
     permissions:
       id-token: write  # OIDC token for PyPI trusted publishing — no secrets needed
     steps:

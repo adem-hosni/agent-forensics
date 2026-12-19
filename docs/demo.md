@@ -12,20 +12,20 @@ silent tool-output drift only when a baseline is supplied.
 
 ```bash
 # 1. setup: fresh venv, core install from the checkout (2 packages: pydantic, jsonschema)
-git clone https://github.com/adem-hosni/agent-forensics.git
-cd agent_forensics
+git clone https://github.com/adem-hosni/whyfailed.git
+cd whyfailed
 python -m venv .venv && source .venv/bin/activate
 pip install -q .
 
 # 2. the 30-second moment: a truncated tool call
-agent-forensics analyze examples/refund_trace.json
+whyfailed analyze examples/refund_trace.json
 
 # 3. a silent tool-output drift: invisible without a baseline, confirmed with one
-agent-forensics analyze examples/tool_drift_trace.json
-agent-forensics analyze examples/tool_drift_trace.json --baseline examples/baselines
+whyfailed analyze examples/tool_drift_trace.json
+whyfailed analyze examples/tool_drift_trace.json --baseline examples/baselines
 
 # 4. optionally show the machine-readable form
-agent-forensics analyze examples/refund_trace.json --format md | head -20
+whyfailed analyze examples/refund_trace.json --format md | head -20
 ```
 
 ### Expected output of step 2 (exact, from `docs/sample-output.txt`)
@@ -85,12 +85,12 @@ in step 2.)
 ## Windows (PowerShell) variant
 
 ```powershell
-git clone https://github.com/adem-hosni/agent-forensics.git; cd agent_forensics
+git clone https://github.com/adem-hosni/whyfailed.git; cd whyfailed
 py -m venv .venv; .venv\Scripts\Activate.ps1
 pip install -q .
-agent-forensics analyze examples/refund_trace.json
-agent-forensics analyze examples/tool_drift_trace.json
-agent-forensics analyze examples/tool_drift_trace.json --baseline examples/baselines
+whyfailed analyze examples/refund_trace.json
+whyfailed analyze examples/tool_drift_trace.json
+whyfailed analyze examples/tool_drift_trace.json --baseline examples/baselines
 ```
 
 ## Recording with asciinema

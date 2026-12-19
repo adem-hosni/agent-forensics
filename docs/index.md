@@ -1,6 +1,6 @@
 # Documentation index
 
-`agent-forensics` — debug failed AI agent runs. Deterministic root-cause analysis
+`whyfailed` — debug failed AI agent runs. Deterministic root-cause analysis
 for LangGraph, OpenTelemetry and OpenInference traces. No LLM calls.
 
 Start here: [README](../README.md) (install, 30-second demo, what it detects).
@@ -11,8 +11,8 @@ Start here: [README](../README.md) (install, 30-second demo, what it detects).
 | --- | --- |
 | [detectors.md](detectors.md) | All rule tables: the 7 canonical detectors with trigger conditions, status derivation, causal chains and ranking; the 9 legacy detectors; provider finish-reason classes; documented false positives |
 | [report-format.md](report-format.md) | Canonical text/markdown/JSON report sections and exit codes; legacy report sections, status definitions, ranking tuple, `content_hash`, JSON schema |
-| [sample-output.txt](sample-output.txt) | Exact output of `agent-forensics analyze examples/refund_trace.json` |
-| [legacy-pipeline.md](legacy-pipeline.md) | The stored-run pipeline (`python -m agent_forensics`): capture, SQLite/Postgres storage, legacy detectors, report, regression cases, faultlab — and when to use it instead of the canonical path |
+| [sample-output.txt](sample-output.txt) | Exact output of `whyfailed analyze examples/refund_trace.json` |
+| [legacy-pipeline.md](legacy-pipeline.md) | The stored-run pipeline (`python -m whyfailed`): capture, SQLite/Postgres storage, legacy detectors, report, regression cases, faultlab — and when to use it instead of the canonical path |
 | [architecture.md](architecture.md) | Two analysis paths side by side; then the capture layer, storage, legacy analysis, ranking, cases, faultlab, performance numbers |
 | [regression-cases.md](regression-cases.md) | Freezing a failure into a replayable pytest case (legacy pipeline) |
 | [storage.md](storage.md) | SQLAlchemy storage schema, store API, capture options (legacy pipeline) |

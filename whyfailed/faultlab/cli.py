@@ -9,7 +9,7 @@ import sys
 import uuid
 from datetime import datetime, timezone
 
-from agent_forensics.storage import SqlAlchemyStore
+from whyfailed.storage import SqlAlchemyStore
 
 from .faults import FAULTS, FAMILIES, faults_by_family
 from .metrics import compute, gate

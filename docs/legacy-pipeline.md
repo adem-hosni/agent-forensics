@@ -2,11 +2,11 @@
 
 > **Which path should I use?** For traces you can describe in the canonical
 > format (LangGraph recordings, OTel GenAI, OpenInference) use the canonical
-> CLI `agent-forensics` described in the [README](../README.md). The pipeline
+> CLI `whyfailed` described in the [README](../README.md). The pipeline
 > below is the original stored-run pipeline: it records LangGraph events into a
 > SQLAlchemy database and runs nine detector modules against stored runs plus
 > their baselines. It is still supported and tested, but it is **not** what the
-> `agent-forensics` console script runs, and it needs the `[store]` and
+> `whyfailed` console script runs, and it needs the `[store]` and
 > `[langgraph]` extras. Use it when you need one of these:
 >
 > - stateful post-mortems: `ingest` many runs into SQLite/Postgres and compare
@@ -18,7 +18,7 @@
 >   (`intent_tool_match`), `behavioral` (final answer unusable / contradicts
 >   tool status), `claims`, `missing_steps`;
 > - replayable regression cases (`case`), the faultlab benchmark
->   (`python -m agent_forensics.faultlab.cli`), per-tool profiles (`profiles`),
+>   (`python -m whyfailed.faultlab.cli`), per-tool profiles (`profiles`),
 >   `diff` and `prompt-diff`.
 >
 > The two pipelines share **no** detector code and use different finding
@@ -100,9 +100,9 @@ Capture a run, persist it, and analyze it in one pass:
 
 ```python
 import asyncio
-from agent_forensics import LangGraphCapture
-from agent_forensics.storage import SqlAlchemyStore
-from agent_forensics.report import build_report
+from whyfailed import LangGraphCapture
+from whyfailed.storage import SqlAlchemyStore
+from whyfailed.report import build_report
 
 
 async def main(compiled_graph):
@@ -139,12 +139,12 @@ capture time (the raw event stream under `raw_events` is preserved), and
 Or drive everything from the CLI against a stored database:
 
 ```bash
-python -m agent_forensics ingest trace.json --store sqlite:///forensics.db
-python -m agent_forensics list   --store sqlite:///forensics.db --only-successful
-python -m agent_forensics show   <run_id> --store sqlite:///forensics.db
-python -m agent_forensics analyze --store sqlite:///forensics.db --run <failing_id> \
+python -m whyfailed ingest trace.json --store sqlite:///forensics.db
+python -m whyfailed list   --store sqlite:///forensics.db --only-successful
+python -m whyfailed show   <run_id> --store sqlite:///forensics.db
+python -m whyfailed analyze --store sqlite:///forensics.db --run <failing_id> \
     --detectors tool_drift --auto-baselines 5
-python -m agent_forensics report <failing_id> --store sqlite:///forensics.db --format md
+python -m whyfailed report <failing_id> --store sqlite:///forensics.db --format md
 ```
 
 A complete, runnable end-to-end example (fake LLM, no network) lives in
@@ -159,8 +159,8 @@ ranked report, and freezes the failure into a replayable regression case.
 
 ## CLI reference
 
-Entry point: `python -m agent_forensics <command>` (this pipeline). The
-canonical trace CLI is `agent-forensics` / `python -m agent_forensics.canonical`;
+Entry point: `python -m whyfailed <command>` (this pipeline). The
+canonical trace CLI is `whyfailed` / `python -m whyfailed.canonical`;
 see the [README](../README.md).
 
 | Command | Purpose |
@@ -180,7 +180,7 @@ Report exit codes: `0` clean, `1` depending on `--fail-on`, `2` analysis error.
 
 ## Legacy detectors
 
-The registry is `agent_forensics/analysis/__init__.py: DETECTORS` — nine
+The registry is `whyfailed/analysis/__init__.py: DETECTORS` — nine
 deterministic detectors, each ships with tests (including at least one case
 where it must **not** fire):
 
@@ -269,7 +269,7 @@ Compares the failing run to successful baselines. "Success" means
 `build_report` combines every detector's findings into one ranked report.
 
 ```bash
-python -m agent_forensics report <run_id> --store sqlite:///forensics.db \
+python -m whyfailed report <run_id> --store sqlite:///forensics.db \
     --format md --step <llm_run_id> --baseline b1,b2,b3 \
     --note "customer escalation" --out report.md --fail-on suspected
 ```
@@ -293,7 +293,7 @@ distance to anchor, downstream consumption, contradiction count, novelty,
 severity) stored in the JSON output (`rank_tuple`, `rank_reason`).
 `Report.content_hash` makes reports from identical inputs byte-stable, so they
 are safe to diff in CI. JSON output conforms to
-`agent_forensics/report/report_schema.json`. Details of both report formats are
+`whyfailed/report/report_schema.json`. Details of both report formats are
 in [docs/report-format.md](report-format.md).
 
 ## Regression cases
@@ -301,13 +301,13 @@ in [docs/report-format.md](report-format.md).
 Freeze a diagnosed failure into a replayable pytest case:
 
 ```bash
-python -m agent_forensics case export <run_id> \
+python -m whyfailed case export <run_id> \
     --store sqlite:///forensics.db --report report.json \
     --mode decision --out cases/ \
     --expect-contains "Paris" --expect-no-tool-call
 
-python -m agent_forensics case validate cases/<case_id>
-python -m agent_forensics case list cases/
+python -m whyfailed case validate cases/<case_id>
+python -m whyfailed case list cases/
 ```
 
 ```
@@ -341,7 +341,7 @@ Runs are persisted in a relational schema via SQLAlchemy 2.0. More detail is in
 [docs/storage.md](storage.md).
 
 ```python
-from agent_forensics.storage import SqlAlchemyStore
+from whyfailed.storage import SqlAlchemyStore
 
 store = SqlAlchemyStore("sqlite:///forensics.db")   # or postgresql://...
 store.save_trace(trace)
@@ -367,14 +367,14 @@ derived topology hash, indexed for baseline lookup. Timezones are always UTC
 
 ## Faultlab
 
-`agent_forensics/faultlab` is the synthetic benchmark of this pipeline: 28 faults
+`whyfailed/faultlab` is the synthetic benchmark of this pipeline: 28 faults
 x 2 variants plus controls, run through the LangGraph reference agent with a
 deterministic scripted model, then analysed with the legacy detectors and report.
 
 ```bash
-python -m agent_forensics.faultlab.cli list      # inspect the fault catalog
-python -m agent_forensics.faultlab.cli run       # run baselines + faulty runs
-python -m agent_forensics.faultlab.cli report    # detection rate, FP, Wilson CI
+python -m whyfailed.faultlab.cli list      # inspect the fault catalog
+python -m whyfailed.faultlab.cli run       # run baselines + faulty runs
+python -m whyfailed.faultlab.cli report    # detection rate, FP, Wilson CI
 ```
 
 The canonical path has its own, smaller evaluation suite:

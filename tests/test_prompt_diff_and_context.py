@@ -3,14 +3,14 @@ from __future__ import annotations
 from datetime import datetime, timezone, timedelta
 from uuid import uuid4
 
-from agent_forensics.analysis.context_checks import detect_context_issues
-from agent_forensics.analysis.context_config import (
+from whyfailed.analysis.context_checks import detect_context_issues
+from whyfailed.analysis.context_config import (
     ContextChecksConfig,
     PromptDiffConfig,
 )
-from agent_forensics.analysis.prompt_diff import diff_assembled_prompts
-from agent_forensics.analysis.findings import FindingStatus
-from agent_forensics.events import LLMCall, NodeExecution, ToolCall, WorkflowTrace
+from whyfailed.analysis.prompt_diff import diff_assembled_prompts
+from whyfailed.analysis.findings import FindingStatus
+from whyfailed.events import LLMCall, NodeExecution, ToolCall, WorkflowTrace
 
 BASE = datetime(2024, 1, 1, tzinfo=timezone.utc)
 

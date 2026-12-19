@@ -15,7 +15,7 @@ Set Padding 20
 Set Theme "Catppuccin Mocha"
 Set TypingSpeed 35ms
 
-Type "git clone -q https://github.com/adem-hosni/agent-forensics.git /tmp/af-demo && cd /tmp/af-demo"
+Type "git clone -q https://github.com/adem-hosni/whyfailed.git /tmp/af-demo && cd /tmp/af-demo"
 Enter
 Sleep 4s
 Type "python3 -m venv .venv && source .venv/bin/activate && pip install -q ."
@@ -26,20 +26,20 @@ Enter
 Sleep 500ms
 
 # 1. a truncated tool call: confirmed root cause with the exact recorded arguments
-Type "agent-forensics analyze examples/refund_trace.json"
+Type "whyfailed analyze examples/refund_trace.json"
 Enter
 Sleep 5s
 Sleep 2s
 
 # 2. silent tool-output drift: nothing without a baseline, confirmed with one
-Type "agent-forensics analyze examples/tool_drift_trace.json"
+Type "whyfailed analyze examples/tool_drift_trace.json"
 Enter
 Sleep 3s
-Type "agent-forensics analyze examples/tool_drift_trace.json --baseline examples/baselines"
+Type "whyfailed analyze examples/tool_drift_trace.json --baseline examples/baselines"
 Enter
 Sleep 5s
 Sleep 2s
 
-Type "agent-forensics --version"
+Type "whyfailed --version"
 Enter
 Sleep 2s

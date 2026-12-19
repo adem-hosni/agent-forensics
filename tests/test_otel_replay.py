@@ -17,10 +17,10 @@ from pathlib import Path
 
 import pytest
 
-from agent_forensics.canonical.findings import Status
-from agent_forensics.canonical.importers.otel_genai import import_otel
-from agent_forensics.canonical.importers.openinference import import_openinference
-from agent_forensics.canonical.report import analyze_trace
+from whyfailed.canonical.findings import Status
+from whyfailed.canonical.importers.otel_genai import import_otel
+from whyfailed.canonical.importers.openinference import import_openinference
+from whyfailed.canonical.report import analyze_trace
 
 from exporters import otel_replay as R
 from fixtures.canonical.builder import (
@@ -224,7 +224,7 @@ def test_no_error_status_for_a_silent_tool_failure(profile):
     from fixtures.harness import run_agent
 
     trace = run_agent("A04_silent_tool_failure").trace
-    from agent_forensics.canonical.recorder_export import export_recorder_trace
+    from whyfailed.canonical.recorder_export import export_recorder_trace
 
     payload, _ = R.export_trace(export_recorder_trace(trace), profile)
     assert all(s["status"]["code"] != "STATUS_CODE_ERROR" for s in _all_spans(payload))

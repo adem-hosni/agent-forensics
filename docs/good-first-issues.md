@@ -50,7 +50,7 @@ only has its README.
 
 **Scope**: add 2–3 real traces exported from LangGraph, OTel or OpenInference
 with an `expected.json` each (or none, for manual review), redacted with
-`agent-forensics redact`.
+`whyfailed redact`.
 
 **Acceptance criteria**
 - `python -m scripts.eval_fixtures` lists the new traces under `REAL TRACES`;
@@ -94,7 +94,7 @@ matching tool results and no contradictions; assert
 objects named in `ToolSelectionConfig.intent_noun_hints` (currently
 `refund_policy` -> policy/policies and `kb` -> knowledge base/kb/article), so a
 request that names a different object is missed (see `GAP_REPORT.md` §2 A02 and
-`agent_forensics/analysis/tool_selection_config.py`).
+`whyfailed/analysis/tool_selection_config.py`).
 
 **Scope**: add one signal with its request words to `intent_noun_hints`, plus
 must-not-fire cases (ambiguous hint across two tools; chosen tool plausibly
@@ -111,7 +111,7 @@ matching the request).
 not supported by recorded tool output" without listing the rule ids or their
 statuses, unlike the other legacy detectors.
 
-**Scope**: read `agent_forensics/analysis/claims.py`, list every `rule_id` it
+**Scope**: read `whyfailed/analysis/claims.py`, list every `rule_id` it
 emits (trigger + status) in the legacy detector section of
 `docs/detectors.md`, and add a must-not-fire test to
 `tests/test_claims_detector.py` if a rule lacks one.
@@ -133,7 +133,7 @@ only has chat-style samples.
 with the expected failure type, and confirm the importer maps it.
 
 **Acceptance criteria**
-- The sample imports with `agent-forensics import otel ...` and analysis yields
+- The sample imports with `whyfailed import otel ...` and analysis yields
   the expected `truncation` finding at most `suspected` (parsed_only).
 - `python -m scripts.eval_fixtures` passes (baseline updated if intended).
 

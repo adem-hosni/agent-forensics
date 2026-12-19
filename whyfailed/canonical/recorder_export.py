@@ -7,7 +7,7 @@ downgraded to ``partial``.
 
 Accepted inputs:
 
-* a :class:`~agent_forensics.events.WorkflowTrace` (dates are ``datetime``);
+* a :class:`~whyfailed.events.WorkflowTrace` (dates are ``datetime``);
 * a raw ``LangGraphCapture.to_dict()`` payload (dates are ISO strings);
 * a normalised golden payload (dates ``"<time>"``, ids ``"step-N"``) - used by
   the fixtures, which are committed normalised.

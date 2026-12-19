@@ -30,12 +30,12 @@ from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
 from typing import Annotated, TypedDict
 
-from agent_forensics import LangGraphCapture
-from agent_forensics.analysis import detect_llm_response_anomalies
-from agent_forensics.faultlab.fake_model import ScriptedChatModel
-from agent_forensics.faultlab.injectors import InjectedModel
-from agent_forensics.report import ReportConfig, build_report
-from agent_forensics.storage import SqlAlchemyStore, compute_graph_id
+from whyfailed import LangGraphCapture
+from whyfailed.analysis import detect_llm_response_anomalies
+from whyfailed.faultlab.fake_model import ScriptedChatModel
+from whyfailed.faultlab.injectors import InjectedModel
+from whyfailed.report import ReportConfig, build_report
+from whyfailed.storage import SqlAlchemyStore, compute_graph_id
 
 
 # --------------------------------------------------------------------- tools
@@ -303,7 +303,7 @@ async def main() -> None:
         shutil.rmtree(demo_dir)
     demo_dir.mkdir(parents=True)
 
-    db_path = demo_dir / "agent_forensics.db"
+    db_path = demo_dir / "whyfailed.db"
     store = SqlAlchemyStore(f"sqlite:///{db_path.as_posix()}")
 
     banner("1. Healthy run — complex graph, four tools, five model calls")

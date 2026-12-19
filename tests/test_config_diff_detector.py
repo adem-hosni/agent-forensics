@@ -4,9 +4,9 @@ import copy
 from datetime import datetime, timezone, timedelta
 from uuid import uuid4
 
-from agent_forensics.analysis.config_diff import diff_config_fingerprints
-from agent_forensics.analysis.config_diff_config import ConfigDiffConfig
-from agent_forensics.events import LLMCall, ToolCall, WorkflowTrace
+from whyfailed.analysis.config_diff import diff_config_fingerprints
+from whyfailed.analysis.config_diff_config import ConfigDiffConfig
+from whyfailed.events import LLMCall, ToolCall, WorkflowTrace
 
 BASE = datetime(2024, 1, 1, tzinfo=timezone.utc)
 
@@ -278,8 +278,8 @@ def test_model_alias_evidence_resolves_without_llm_config_model():
     from datetime import datetime, timezone
     from uuid import uuid4
 
-    from agent_forensics.analysis.config_diff import diff_config_fingerprints
-    from agent_forensics.events import LLMCall, WorkflowTrace
+    from whyfailed.analysis.config_diff import diff_config_fingerprints
+    from whyfailed.events import LLMCall, WorkflowTrace
 
     T = datetime(2024, 1, 1, tzinfo=timezone.utc)
 

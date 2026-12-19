@@ -17,7 +17,7 @@ import json
 
 import pytest
 
-from agent_forensics.analysis.findings import FindingStatus
+from whyfailed.analysis.findings import FindingStatus
 from fixtures.agents.registry import AGENT_IDS, CONTROL_IDS, RECORDED_IDS
 from fixtures.harness import RECORDINGS_DIR, run_agent
 from fixtures.manifests import GLOBAL_FALSE_POSITIVES, compare, load_manifest
@@ -190,7 +190,7 @@ def test_a08_caught_by_empty_and_reasoning_channel_rules():
 
     # Evidence: raw reasoning_content keeps the call-shaped string while the
     # parsed message carries no tool_calls.
-    from agent_forensics.analysis.extract import get_primary_message
+    from whyfailed.analysis.extract import get_primary_message
 
     step0 = result.trace.llm_calls[0]
     msg = get_primary_message(step0)
@@ -203,7 +203,7 @@ def test_a08_caught_by_empty_and_reasoning_channel_rules():
     # The provider still reported a clean stop with a real token count. The
     # scripted model's finish_reason lands in the message's response_metadata
     # (generation_info stays empty), which is exactly what get_finish_reason reads.
-    from agent_forensics.analysis.extract import get_finish_reason
+    from whyfailed.analysis.extract import get_finish_reason
 
     reason, _path = get_finish_reason(step0)
     assert reason == "stop"

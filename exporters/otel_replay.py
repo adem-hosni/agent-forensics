@@ -34,13 +34,13 @@ import sys
 from pathlib import Path
 from typing import Any, Iterable
 
-from agent_forensics.canonical.importers.otel_genai import ALIASES as OTEL_ALIASES
-from agent_forensics.canonical.importers.otel_genai import PINNED_SEMCONV_VERSION
-from agent_forensics.canonical.importers.openinference import ALIASES as OI_ALIASES
-from agent_forensics.canonical.importers.openinference import (
+from whyfailed.canonical.importers.otel_genai import ALIASES as OTEL_ALIASES
+from whyfailed.canonical.importers.otel_genai import PINNED_SEMCONV_VERSION
+from whyfailed.canonical.importers.openinference import ALIASES as OI_ALIASES
+from whyfailed.canonical.importers.openinference import (
     PINNED_SEMCONV_VERSION as OI_SEMCONV_VERSION,
 )
-from agent_forensics.canonical.schema import CanonicalToolCall, Message, Step, Trace
+from whyfailed.canonical.schema import CanonicalToolCall, Message, Step, Trace
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -501,7 +501,7 @@ def export_trace(trace: Trace, profile: str) -> tuple[dict, dict]:
             {
                 "resource": {
                     "attributes": _otlp_kvlist(
-                        {"telemetry.sdk.name": "agent-forensics-otel-replay"}
+                        {"telemetry.sdk.name": "whyfailed-otel-replay"}
                     )
                 },
                 "scopeSpans": [
@@ -553,7 +553,7 @@ def _trace_paths(target: Path) -> list[Path]:
 
 def _load_trace_file(path: Path) -> Trace:
     """Canonical ``trace.json`` or a raw recorder payload."""
-    from agent_forensics.canonical.recorder_export import export_recorder_trace
+    from whyfailed.canonical.recorder_export import export_recorder_trace
 
     data = json.loads(path.read_text(encoding="utf-8"))
     if isinstance(data, dict) and "llm_calls" in data and "trace_schema_version" not in data:

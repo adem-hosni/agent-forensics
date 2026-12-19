@@ -11,12 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 First public release: debug failed AI agent runs — deterministic root-cause
 analysis for LangGraph, OpenTelemetry and OpenInference traces; no LLM calls.
-Offline; no API keys; no network.
+Offline; no API keys; no network. Published on PyPI as `whyfailed` (the CLI
+command is `whyfailed`, the import package `whyfailed`).
 
 ### Added
 
-- **Canonical analysis path** (`agent_forensics/canonical`, console script
-  `agent-forensics`): versioned canonical trace (`trace_schema_version: "1"`)
+- **Canonical analysis path** (`whyfailed/canonical`, console script
+  `whyfailed`): versioned canonical trace (`trace_schema_version: "1"`)
   with path-based validation; seven deterministic detectors — `empty_response`,
   `truncation`, `invalid_tool_args`, `loop`, `tool_output_drift`,
   `empty_tool_output`, `premature_termination`; one shared status function
@@ -24,7 +25,7 @@ Offline; no API keys; no network.
   finding ids; text / markdown / JSON reports; `--redact` and
   `--redaction-config`; `--baseline`, `--loop-threshold`, `--strict`, `--out`,
   `--version`.
-- **Importers** — `agent-forensics import otel|openinference` converts
+- **Importers** — `whyfailed import otel|openinference` converts
   OpenTelemetry GenAI and OpenInference span exports into canonical traces;
   `export_recorder_trace` converts a LangGraph recorder trace (`WorkflowTrace`
   or its dict, raw or normalised) to the canonical schema.
@@ -32,7 +33,7 @@ Offline; no API keys; no network.
   `astream_events(v2)` with raw event payloads, prompts, raw responses, tool
   I/O, state history and errors; `redact=True`, `max_payload_chars`,
   `raise_on_error`, `astream`, `on_partial`.
-- **Legacy stored-run pipeline** (`python -m agent_forensics`, `[store]` extra):
+- **Legacy stored-run pipeline** (`python -m whyfailed`, `[store]` extra):
   SQLAlchemy 2.0 persistence (SQLite / Postgres, schema v4 with additive
   migrations), nine detectors (`llm_response` R01–R20, `config_diff`,
   `tool_drift`, `prompt_diff`, `context_checks`, `tool_selection`, `behavioral`,
@@ -68,5 +69,5 @@ Offline; no API keys; no network.
 - Without the `langgraph` extra on Python 3.10, only the canonical path is
   available (`langgraph>=1.3` and `sqlalchemy>=2.1` require Python 3.11).
 
-[Unreleased]: https://github.com/adem-hosni/agent-forensics/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/adem-hosni/agent-forensics/releases/tag/v0.1.0
+[Unreleased]: https://github.com/adem-hosni/whyfailed/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/adem-hosni/whyfailed/releases/tag/v0.1.0

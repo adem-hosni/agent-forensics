@@ -14,11 +14,11 @@ from pathlib import Path
 
 import pytest
 
-from agent_forensics.canonical.detectors import DETECTORS, TraceIndex
-from agent_forensics.canonical.findings import Status, make_finding
-from agent_forensics.canonical.recorder_export import export_recorder_trace
-from agent_forensics.canonical.report import analyze_trace
-from agent_forensics.canonical.schema import Trace
+from whyfailed.canonical.detectors import DETECTORS, TraceIndex
+from whyfailed.canonical.findings import Status, make_finding
+from whyfailed.canonical.recorder_export import export_recorder_trace
+from whyfailed.canonical.report import analyze_trace
+from whyfailed.canonical.schema import Trace
 from fixtures.canonical.builder import (
     FIXTURES_DIR,
     TraceBuilder,
@@ -79,7 +79,7 @@ def test_healthy_fixtures_are_all_silent():
 
 
 def test_ollama_unknown_value_falls_back_to_other_class():
-    from agent_forensics.canonical.providers import classify_finish
+    from whyfailed.canonical.providers import classify_finish
 
     # Ollama is not a closed enum: an unlisted value is "other", never a
     # truncation/filter finding of its own.
@@ -92,7 +92,7 @@ def test_ollama_unknown_value_falls_back_to_other_class():
 
 
 def test_classifier_uses_raw_provider_values_only():
-    from agent_forensics.canonical.providers import classify_finish
+    from whyfailed.canonical.providers import classify_finish
 
     assert classify_finish("openai", "length") == "truncated"
     assert classify_finish("openai", "stop") == "normal_stop"
@@ -217,7 +217,7 @@ def test_recorder_goldens_match_expected():
 def _candidates(name: str, trace: Trace):
     index = TraceIndex.build(trace)
     return [make_finding(c, index.by_id[c.step_ids[0]].capture_level if c.step_ids else None)
-            for c in DETECTORS[name](index, __import__("agent_forensics.canonical.config", fromlist=["DetectorConfig"]).DetectorConfig())]
+            for c in DETECTORS[name](index, __import__("whyfailed.canonical.config", fromlist=["DetectorConfig"]).DetectorConfig())]
 
 
 def test_each_detector_has_a_true_negative():

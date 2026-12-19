@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting. For "my agent failed and agent-forensics found nothing" use the
+        Thanks for reporting. For "my agent failed and whyfailed found nothing" use the
         **Failed to detect** template instead.
   - type: textarea
     id: what-happened
@@ -25,8 +25,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: agent-forensics version
-      description: Output of `agent-forensics --version` (or `pip show agent-forensics`).
+      label: whyfailed version
+      description: Output of `whyfailed --version` (or `pip show whyfailed`).
     validations:
       required: true
   - type: input
@@ -42,7 +42,7 @@ body:
       label: Minimal trace (redacted)
       description: |
         Attach or paste the smallest trace that reproduces it. Run
-        `agent-forensics analyze trace.json --redact --format json -o report.json`
+        `whyfailed analyze trace.json --redact --format json -o report.json`
         and remove anything sensitive (customer names, order ids) before posting.
       render: json
     validations:

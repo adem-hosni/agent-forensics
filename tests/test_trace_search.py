@@ -5,8 +5,8 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from agent_forensics.events import ErrorRecord, NodeExecution, ToolCall, WorkflowTrace
-from agent_forensics.trace_search import find_step, render_text
+from whyfailed.events import ErrorRecord, NodeExecution, ToolCall, WorkflowTrace
+from whyfailed.trace_search import find_step, render_text
 
 T = datetime(2024, 1, 1, tzinfo=timezone.utc)
 

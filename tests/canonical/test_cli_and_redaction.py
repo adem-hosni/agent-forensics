@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_forensics.canonical.__main__ import main
-from agent_forensics.canonical.redaction import DEFAULT_RULES, RedactionConfig, Redactor, redact_json
+from whyfailed.canonical.__main__ import main
+from whyfailed.canonical.redaction import DEFAULT_RULES, RedactionConfig, Redactor, redact_json
 from fixtures.canonical.builder import FIXTURES_DIR
 
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
@@ -282,7 +282,7 @@ def _run_meta(argv: list[str]) -> tuple[int, str, str]:
 def test_help_lists_examples_and_exit_codes():
     code, out, _ = _run_meta(["--help"])
     assert code == 0
-    assert "examples:" in out and "agent-forensics analyze" in out
+    assert "examples:" in out and "whyfailed analyze" in out
     assert "exit codes:" in out
 
 
@@ -291,15 +291,15 @@ def test_each_subcommand_help_has_an_example(command):
     code, out, _ = _run_meta([command, "--help"])
     assert code == 0
     assert "examples:" in out
-    assert f"agent-forensics {command}" in out
+    assert f"whyfailed {command}" in out
 
 
 def test_version_flag_prints_the_package_version():
-    import agent_forensics
+    import whyfailed
 
     code, out, _ = _run_meta(["--version"])
     assert code == 0
-    assert out.strip() == f"agent-forensics {agent_forensics.__version__}"
+    assert out.strip() == f"whyfailed {whyfailed.__version__}"
 
 
 @pytest.mark.parametrize(

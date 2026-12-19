@@ -11,10 +11,10 @@ import logging
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from agent_forensics.analysis.findings import Evidence, Finding, FindingStatus
-from agent_forensics.cases import harness
-from agent_forensics.events import LLMCall, ToolCall, WorkflowTrace
-from agent_forensics.report.builders import is_consumed_downstream
+from whyfailed.analysis.findings import Evidence, Finding, FindingStatus
+from whyfailed.cases import harness
+from whyfailed.events import LLMCall, ToolCall, WorkflowTrace
+from whyfailed.report.builders import is_consumed_downstream
 
 T0 = datetime(2024, 1, 1, tzinfo=timezone.utc)
 
@@ -47,7 +47,7 @@ def test_consumption_check_logs_instead_of_silent_pass(caplog):
         evidence=[Evidence(step_id="", field_path="", excerpt="needle-" * 5)],
         how_to_verify="v",
     )
-    with caplog.at_level(logging.WARNING, logger="agent_forensics.report.builders"):
+    with caplog.at_level(logging.WARNING, logger="whyfailed.report.builders"):
         consumed = is_consumed_downstream(finding, trace, min_len=5)
 
     assert consumed is False

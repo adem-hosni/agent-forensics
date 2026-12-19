@@ -17,11 +17,11 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
 
-from agent_forensics import LangGraphCapture
-from agent_forensics.analysis import AnomalyConfig, detect_llm_response_anomalies
-from agent_forensics.events import LLMCall, WorkflowTrace
-from agent_forensics.storage import SqlAlchemyStore
-from agent_forensics.storage.store import SCHEMA_VERSION
+from whyfailed import LangGraphCapture
+from whyfailed.analysis import AnomalyConfig, detect_llm_response_anomalies
+from whyfailed.events import LLMCall, WorkflowTrace
+from whyfailed.storage import SqlAlchemyStore
+from whyfailed.storage.store import SCHEMA_VERSION
 
 BASE = datetime(2026, 1, 1, tzinfo=timezone.utc)
 

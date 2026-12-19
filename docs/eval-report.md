@@ -1,7 +1,7 @@
 # Repository audit against AGENTS.md
 
 Date: 2026-12-09
-Repository: `C:\Users\hosni\OneDrive\Documentos\agent_forensics`
+Repository: `C:\Users\hosni\OneDrive\Documentos\whyfailed`
 Commit audited: `1956cb1` (working tree clean at start)
 Scope: read-only evaluation. No source file or `AGENTS.md` was modified.
 Runtime: `.venv/Scripts/python.exe` (Python 3.13) for every command below.
@@ -26,7 +26,7 @@ Runtime: `.venv/Scripts/python.exe` (Python 3.13) for every command below.
 
 ## 1. Recorder completeness — PARTIAL
 
-Checked against `AGENTS.md` §4 and §7. Models live in `agent_forensics/events.py`; the capture path is `capture.py` → `processor.py`; persistence is `storage/models.py`.
+Checked against `AGENTS.md` §4 and §7. Models live in `whyfailed/events.py`; the capture path is `capture.py` → `processor.py`; persistence is `storage/models.py`.
 
 | Required data | Verdict | Evidence |
 |---|---|---|
@@ -55,7 +55,7 @@ Reports and replay cases are stored separately from traces, which is correct. Tr
 Verified by import scan:
 
 ```
-grep -rn "langgraph\|langchain" agent_forensics/ --include='*.py'
+grep -rn "langgraph\|langchain" whyfailed/ --include='*.py'
 → capture.py:11,18,67 · processor.py:10 ·
   faultlab/{fake_model,injectors,faults,reference_agent,runner}.py ·
   workflow.py:3 · cases/adapter.py (names only)
@@ -78,7 +78,7 @@ Verdict: PASS for `AGENTS.md` §7's requirement ("Core analysis logic must not i
 ## 3. Determinism and LLM usage — PASS
 
 - **Real LLM calls outside the agent under test: none.**
-  `grep -rn "ChatOpenAI\|init_chat_model\|api_key\|completions\.\|requests\.(post|get)\|httpx"` over `agent_forensics/` returns nothing. The only provider reference outside the agent is `examples/with_an_llm.py:48` (`ANTHROPIC_API_KEY`), which is a usage example, not library code.
+  `grep -rn "ChatOpenAI\|init_chat_model\|api_key\|completions\.\|requests\.(post|get)\|httpx"` over `whyfailed/` returns nothing. The only provider reference outside the agent is `examples/with_an_llm.py:48` (`ANTHROPIC_API_KEY`), which is a usage example, not library code.
 - `faultlab/fake_model.py:26` (`ScriptedChatModel._generate`) and `faultlab/injectors.py:40` (`InjectedModel._generate`) return pre-scripted `ChatGeneration`s; `injectors.py:50` delegates to the base only for injection bookkeeping. No network.
 - **Detection logic is deterministic and rule-based.** All five detectors are pure functions over `WorkflowTrace`; each has an explicit determinism test: `test_config_diff_detector.py:250` (`test_deterministic_repeat`), `test_tool_drift_detector.py:552` (`test_determinism_repeated`), `test_prompt_diff_and_context.py:464` (`test_context_determinism`), plus byte-identical markdown (`test_report_engine.py:175`). `report/engine.py` hashes the report for stability (`_content_hash`, engine.py:276-286).
 - No dependency on wall-clock during detection except `Report.generated_at`, which is excluded from the content hash (`engine.py:279-284`).
@@ -173,7 +173,7 @@ def _hypothesis_status(...):
 
 **Silent failures**
 
-- No bare `except:` anywhere (`grep -rn "except:" agent_forensics` → empty).
+- No bare `except:` anywhere (`grep -rn "except:" whyfailed` → empty).
 - 30 `except Exception` handlers. Several are deliberate and documented (`utils.py`, "never raises"; `processor.py:199-207`, log-and-continue). Others hide real failures:
   - `capture.py:164-165` suppresses errors closing the stream; `capture.py:174-175, 179-180` log warnings and continue when final state / topology cannot be read; `capture.py:346-347` logs and continues when state history is unavailable. A trace can therefore be written looking complete while missing state capture, with no flag on the trace.
   - `report/builders.py:341-342, 347-348` — `except Exception: pass` around JSON serialization inside `is_consumed_downstream`; a serialization failure silently means "not consumed".
@@ -188,7 +188,7 @@ def _hypothesis_status(...):
 
 **Dead code / TODO**
 
-- `agent_forensics/tools.py` (entire module: `forensic_tool`, `pop_raw_output`) is unreferenced. It is also the only mechanism for exact raw tool outputs, so this is functional dead code, not just cruft.
+- `whyfailed/tools.py` (entire module: `forensic_tool`, `pop_raw_output`) is unreferenced. It is also the only mechanism for exact raw tool outputs, so this is functional dead code, not just cruft.
 - `report/config.py:30` — `anchor_lookup_timeout_s` annotated `# reserved; unused`.
 - `cases/exporter.py:157` — `# TODO: add explicit outcome assertions specific to this case.`
 - `faultlab/faults.py:401` — `fake_id` constant for a hallucinated id (intentional fixture data, not a marker).
@@ -209,8 +209,8 @@ def _hypothesis_status(...):
 Contradicted by the tree and by runnable commands:
 
 - All five detectors exist and are exported in `analysis/__init__.py:13-19`.
-- The ranking layer and report output exist (`report/engine.py`, `report/model.py`, `report/render.py`); `python -m agent_forensics --help` exits 0 with `analyze`, `report`, `prompt-diff`, `profiles`, `diff`, `case` subcommands (`cli.py:252-350`).
-- `python -m agent_forensics.faultlab.cli list` exits 0.
+- The ranking layer and report output exist (`report/engine.py`, `report/model.py`, `report/render.py`); `python -m whyfailed --help` exits 0 with `analyze`, `report`, `prompt-diff`, `profiles`, `diff`, `case` subcommands (`cli.py:252-350`).
+- `python -m whyfailed.faultlab.cli list` exits 0.
 - §8 is stale by several layers.
 
 ### §10 Codebase map
@@ -224,8 +224,8 @@ Claims that are wrong:
 2. `AGENTS.md:220-222`: "`tests/test_faultfab.py` and `faultlab/runner.py` import top-level `faultlab` … the faultlab CLI fails at run time."
    - `tests/test_faultfab.py:9-13` does import top-level `faultlab`.
    - `faultlab/runner.py:17-20` uses relative imports (`from .fake_model import ...`) and imports fine.
-   - `python -m agent_forensics.faultlab.cli list` exits 0 (verified), so "fails at run time" is false.
-3. `AGENTS.md:234-235`: "Declared-but-unimplemented faultlab faults are listed as TODO comments in `faultlab/faults.py`." `grep -n "TODO\|not implemented\|NotImplemented" agent_forensics/faultlab/faults.py` → no matches. False.
+   - `python -m whyfailed.faultlab.cli list` exits 0 (verified), so "fails at run time" is false.
+3. `AGENTS.md:234-235`: "Declared-but-unimplemented faultlab faults are listed as TODO comments in `faultlab/faults.py`." `grep -n "TODO\|not implemented\|NotImplemented" whyfailed/faultlab/faults.py` → no matches. False.
 4. §10 structure block omits real modules: `analysis/extract.py`, `analysis/finish_reasons.py`, `analysis/config.py`, `analysis/diff_cli.py`, `analysis/tool_drift_cli.py`, `analysis/prompt_diff_cli.py`, `cases/config.py`, `faultlab/report.py`, `faultlab/storage.py`. `extract.py` in particular is named as an `llm_response` dependency in the module table but absent from the tree.
 5. `AGENTS.md:206-207` commands are accurate (verified: full pytest exit 2; ignore run exit 1 with 111 passed / 1 failed), as are the demo commands (`real_world_demo.py` exit 0, `complex_support_agent.py` exit 0), the CLI help exits, the missing `analysis/cli.py` README reference, `SCHEMA_VERSION = "1"` (`store.py:36`), the missing bound tool list (`llm_response.py:489`), and the empty dependency list (though §8 treats the last three as gaps, not as documentation errors).
 6. `faultlab` catalog claim "24 faults x 2 variants" is accurate (verified programmatically: 24 faults, all with 2 variants).
@@ -292,7 +292,7 @@ Commands actually run (all from repo root):
 1. **Fix evidence traceability before adding detectors.** Add `run_id` to `Evidence`, replace `run:<uuid>` / `baselines:N` / `<uuid>#i` with real record ids (or add an explicit `baseline_run_id` + `segment_index`), index `field_path` (e.g. `llm_calls[2].responses...`), and add a test that every emitted evidence ref resolves against the trace.
 2. **Close the recorder gap.** Wire `forensic_tool` into the capture path (or capture the tool's return value at `on_tool_end` before serialization), persist a structured `parsed_output` alongside `raw_output`, and stop truncating state-diff values to 120 chars.
 3. **Repair the status model.** Decide whether confirmed hypotheses are allowed; if yes, stop downgrading a confirmed, non-consumed finding to `UNRESOLVED` and add an explicit "confirmed but not consumed" path. Add tests asserting hypothesis status transitions, including that a suspected cause is never reported as confirmed.
-4. **Get the suite green and gated.** Fix `tests/test_faultfab.py` imports to `agent_forensics.faultlab.*`, fix or xfail `test_routing_raises_exception`, add `pytest-cov`, and make the documented demo write case artifacts outside the repo (or add `examples/_demo` to `.gitignore` and a `conftest` collect-ignore).
+4. **Get the suite green and gated.** Fix `tests/test_faultfab.py` imports to `whyfailed.faultlab.*`, fix or xfail `test_routing_raises_exception`, add `pytest-cov`, and make the documented demo write case artifacts outside the repo (or add `examples/_demo` to `.gitignore` and a `conftest` collect-ignore).
 5. **Correct `AGENTS.md` §8/§10 and `pyproject.toml`.** Rewrite current status to match the five implemented detectors/report, delete `PROJECT_STATE.md`, remove the two false known gaps, and declare the actual dependencies (`langgraph`, `langchain-core`, `sqlalchemy`, `pydantic`, `anyio`, `pytest`, `pytest-asyncio`).
 
 ---
@@ -305,10 +305,10 @@ Commands actually run (all from repo root):
 | `python -m pytest -q --ignore=tests/test_faultfab.py` | 1 | 1 failed, 111 passed |
 | `pytest -q tests/test_faultlab.py` (with import shim) | 0 | 7 passed |
 | `pytest tests/test_state_attribution.py::test_routing_raises_exception` | 1 | deterministic failure |
-| `python -m agent_forensics --help` | 0 | command list printed |
-| `python -m agent_forensics.faultlab.cli list` | 0 | fault catalogue printed |
-| `python -m agent_forensics.analysis.tool_drift_cli --help` | 0 | help printed |
-| `python -m agent_forensics.analysis.prompt_diff_cli --help` | 0 | help printed |
+| `python -m whyfailed --help` | 0 | command list printed |
+| `python -m whyfailed.faultlab.cli list` | 0 | fault catalogue printed |
+| `python -m whyfailed.analysis.tool_drift_cli --help` | 0 | help printed |
+| `python -m whyfailed.analysis.prompt_diff_cli --help` | 0 | help printed |
 | `PYTHONPATH=. python examples/real_world_demo.py` | 0 | demo completed |
 | `python examples/complex_support_agent.py` | 0 | capture → persist → report completed |
 | `python -c "import pytest_cov"` | 1 | not installed (coverage UNVERIFIED) |

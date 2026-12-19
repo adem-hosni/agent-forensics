@@ -11,9 +11,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agent_forensics.analysis.behavioral import detect_final_answer_issues
-from agent_forensics.analysis.tool_selection import detect_wrong_tool_selection
-from agent_forensics.events import WorkflowTrace
+from whyfailed.analysis.behavioral import detect_final_answer_issues
+from whyfailed.analysis.tool_selection import detect_wrong_tool_selection
+from whyfailed.events import WorkflowTrace
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

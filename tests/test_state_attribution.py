@@ -11,7 +11,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
 
-from agent_forensics import LangGraphCapture
+from whyfailed import LangGraphCapture
 
 
 @tool

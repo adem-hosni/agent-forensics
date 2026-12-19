@@ -1,11 +1,11 @@
 # Codebase Inventory
 
-Read-only audit of `agent_forensics`. Every claim cites a file and, where
+Read-only audit of `whyfailed`. Every claim cites a file and, where
 relevant, a function/line. "Unverified" is used when a behavior was not
 exercised. Test status was checked against the `tests/` suite (227 tests pass in
 this repo, but individual rule coverage varies and is stated per item).
 
-Agent_forensics hasn't been modified for this audit.
+whyfailed hasn't been modified for this audit.
 
 ---
 
@@ -13,7 +13,7 @@ Agent_forensics hasn't been modified for this audit.
 
 One line each: purpose + main entry point.
 
-**Top-level modules (`agent_forensics/*.py`)**
+**Top-level modules (`whyfailed/*.py`)**
 
 | Module | Purpose | Main entry point(s) |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ One line each: purpose + main entry point.
 | *(removed)* `exporters.py` | deleted in cleanup (was unused) | — |
 | `utils.py` (206) | `jsonable_encoder`, redaction, truncation, `as_json_native` | `jsonable_encoder`, `capture_value`, `redact_value`, `truncate_value` |
 | *(removed)* `adapter.py` | deleted in cleanup (`Recorder` Protocol never used) | — |
-| `cli.py` (353) | Top-level `python -m agent_forensics` dispatch | `main`; `_cmd_ingest/list/show/delete/analyze/report/prompt-diff/profiles/diff/case` |
+| `cli.py` (353) | Top-level `python -m whyfailed` dispatch | `main`; `_cmd_ingest/list/show/delete/analyze/report/prompt-diff/profiles/diff/case` |
 | `trace_search.py` | Find a named node/tool step in a trace + suggestions | `find_step`, `render_text` |
 | `__main__.py` (6) | Module entry shim | `main()` |
 | *(removed)* `workflow.py` | deleted in cleanup (no importer) | — |
@@ -87,7 +87,7 @@ One line each: purpose + main entry point.
 | `report.py` (118), `storage.py` (31), `cli.py` (162) | Reporting/storage/CLI | `list/run/report` |
 
 **Entry points (verified via `cli.py`):**
-`python -m agent_forensics {ingest,list,show,delete,analyze,report,prompt-diff,profiles,diff,case}`.
+`python -m whyfailed {ingest,list,show,delete,analyze,report,prompt-diff,profiles,diff,case}`.
 
 ---
 
@@ -157,7 +157,7 @@ All seven are registered in `analysis/__init__.py` `DETECTORS` and invoked by
 | `analysis/behavioral.py` (`detect_final_answer_issues`) | **partial** | 2 rules (`final_answer_unusable`, `final_answer_contradicts_tool_status`); test `test_behavioral_detector.py`; only bounded keyword contradiction, not general claim-check (see §4a) |
 | `analysis/claims.py` (`detect_unsupported_claims`) | **working** | rules `claim_after_failed_tool`, `claim_without_tool_call` (+ `claim_map`); tests `test_claims_detector.py`; called by engine + faultlab |
 | `analysis/missing_steps.py` (`detect_missing_steps`) | **working** | rules `required_step_missing` (CONFIRMED), `baseline_step_missing` (SUSPECTED / UNRESOLVED <3 baselines); tests `test_missing_steps_detector.py`; called by engine |
-| `agent_forensics/trace_search.py` (`find_step`) | **working** | tests `test_trace_search.py`; CLI `show --find` |
+| `whyfailed/trace_search.py` (`find_step`) | **working** | tests `test_trace_search.py`; CLI `show --find` |
 | `analysis/refs.py` / `extract.py` / `segments.py` / `tool_profiles.py` / `finish_reasons.py` / `protocol.py` | **working** (support) | imported by detectors |
 | `analysis/diff_cli.py`, `tool_drift_cli.py`, `prompt_diff_cli.py` | **working** (standalone CLIs) | each parsed as `python -m ...; --help` documented; `diff_cli` referenced by `cli.py diff` |
 | `report/engine.py` `build_report` | **working** | tests `test_report_engine.py` |
@@ -192,23 +192,23 @@ modified.
 | e. Failure-class tagging | **EXISTS** | `report/builders.py` `category_of` maps rule ids → `tool_output_drift` / `config_change` / `llm_response_anomaly` / `wrong_tool_selection` / `behavioral_failure` / `missing_step` / `context_problem` / `no_input_fault_detected`; `faults.py` sets `expected_category`. |
 | f. Stale-context detection | **PARTIAL** | `analysis/context_checks.py` `_rule_stale_context`: superseded-value heuristic is real (SUSPECTED); structured-timestamp and retrieval-staleness checks are hardcoded **UNRESOLVED** because timestamps/retrieval metadata aren't recorded. |
 | g. Replay/regression of saved failures | **EXISTS** | `cases/exporter.py` `export_case` + `cases/harness.py` `run_decision_case`/`run_full_run_case`; tests `test_cases_exporter.py`, `test_case_full_run_drift.py`, `test_replay_fixtures.py`. Replays a saved case through a user-supplied adapter, not the original model. |
-| h. Search of the trace for a named missing step | **EXISTS** | `agent_forensics/trace_search.py` `find_step(trace, name)`: exact then case-insensitive substring match over node and tool names; returns present/absent, every match (id, status, start time, error, input/raw output truncated to 500 chars) with 2 events before/after, and top-3 edit-distance suggestions for absent steps. CLI: `python -m agent_forensics show <run_id> --find <name>`. |
+| h. Search of the trace for a named missing step | **EXISTS** | `whyfailed/trace_search.py` `find_step(trace, name)`: exact then case-insensitive substring match over node and tool names; returns present/absent, every match (id, status, start time, error, input/raw output truncated to 500 chars) with 2 events before/after, and top-3 edit-distance suggestions for absent steps. CLI: `python -m whyfailed show <run_id> --find <name>`. |
 
 ---
 
 ## 5. Dead code — modules/functions/tables with no references
 
-Verified by searching imports/uses across `agent_forensics/`, `examples/`, `tests/`.
+Verified by searching imports/uses across `whyfailed/`, `examples/`, `tests/`.
 
-- **`agent_forensics/workflow.py` (123 lines)** — defines a demo LangGraph
+- **`whyfailed/workflow.py` (123 lines)** — defines a demo LangGraph
   (`ComplexState`, `StateGraph`, `START`, `END`) but **no module, test, or
   example imports it**. Dead.
-- **`agent_forensics/adapter.py` (46 lines)** — `Recorder` Protocol and
+- **`whyfailed/adapter.py` (46 lines)** — `Recorder` Protocol and
   `NEUTRAL_RECORD_ROOTS`; `Recorder` is only re-exported from `__init__.py`
   (line 1) and listed in `__all__`; never used as a type, base, or in
   `isinstance`. `NEUTRAL_RECORD_ROOTS` unreferenced. Effectively dead (kept as
   documentation of the boundary).
-- **`agent_forensics/exporters.py` (43 lines)** — `JSONExporter`,
+- **`whyfailed/exporters.py` (43 lines)** — `JSONExporter`,
   `ConsoleExporter`, `BaseExporter`; exported in `__init__.py` but **never
   instantiated**. Trace export is actually done by `LangGraphCapture.to_dict`/
   `JSONExporter`-equivalent code inline. Dead as a used path.
@@ -216,7 +216,7 @@ Verified by searching imports/uses across `agent_forensics/`, `examples/`, `test
   `store.py`, `truncate_value` via `capture_value`); not dead.
 - **`analysis/protocol.py` `DETECTOR_KWARGS`** (line 32) and **`adapter.py`
   `NEUTRAL_RECORD_ROOTS`** (line 38) — defined once, never referenced anywhere
-  (confirmed by search across `agent_forensics/`, `tests/`, `examples/`).
+  (confirmed by search across `whyfailed/`, `tests/`, `examples/`).
   `run_detector` itself is used by `report/engine.py`.
 - **Tables:** all ORM tables in `storage/models.py` are written by
   `_to_orm_run` and read by `_to_pydantic_trace`; no orphan tables found.
@@ -225,7 +225,7 @@ Verified by searching imports/uses across `agent_forensics/`, `examples/`, `test
 - **`analysis/diff_cli.py` (42)** — `cli.py diff` delegates to it (used);
   `tool_drift_cli` / `prompt_diff_cli` are standalone, not wired into the main
   CLI (independent entry points, not dead but not part of `python -m
-  agent_forensics`).
+  whyfailed`).
 - **`report/config.py` `anchor_lookup_timeout_s`** — defined (line 33) with the
   inline comment "reserved; unused"; never referenced (confirmed by search).
 
@@ -235,12 +235,12 @@ Verified by searching imports/uses across `agent_forensics/`, `examples/`, `test
 
 | File / area | Lines | Why it's a cut candidate |
 | --- | --- | --- |
-| `agent_forensics/faultlab/` (whole package: `faults.py` 910, `runner.py` 312, `injectors.py` 149, `fake_model.py` 45, `reference_agent.py` 223, `metrics.py` 232, `report.py` 118, `storage.py` 31, `cli.py` 162) | ~2182 | Synthetic benchmark harness: detection-rate/latency metrics, Wilson CI, "gate". This is a benchmark product, not core forensics. Kept for evaluation but is the largest unrelated surface. |
-| `agent_forensics/faultlab/metrics.py` | 232 | Detection-rate / FP / CI / gate scoring — benchmark analytics, not forensics output. |
-| `agent_forensics/workflow.py` | 123 | Demo graph, dead (see §5). |
-| `agent_forensics/exporters.py` | 43 | Unused export wrappers (dead, §5). |
-| `agent_forensics/adapter.py` | 46 | Boundary `Protocol` never used as a type; multi-framework placeholder. |
-| `agent_forensics/analysis/protocol.py` | 55 | Detector-interface scaffolding; `run_detector` is used but the Protocol/`Detector`/`DETECTOR_KWARGS` are lightweight/partly unreferenced. |
+| `whyfailed/faultlab/` (whole package: `faults.py` 910, `runner.py` 312, `injectors.py` 149, `fake_model.py` 45, `reference_agent.py` 223, `metrics.py` 232, `report.py` 118, `storage.py` 31, `cli.py` 162) | ~2182 | Synthetic benchmark harness: detection-rate/latency metrics, Wilson CI, "gate". This is a benchmark product, not core forensics. Kept for evaluation but is the largest unrelated surface. |
+| `whyfailed/faultlab/metrics.py` | 232 | Detection-rate / FP / CI / gate scoring — benchmark analytics, not forensics output. |
+| `whyfailed/workflow.py` | 123 | Demo graph, dead (see §5). |
+| `whyfailed/exporters.py` | 43 | Unused export wrappers (dead, §5). |
+| `whyfailed/adapter.py` | 46 | Boundary `Protocol` never used as a type; multi-framework placeholder. |
+| `whyfailed/analysis/protocol.py` | 55 | Detector-interface scaffolding; `run_detector` is used but the Protocol/`Detector`/`DETECTOR_KWARGS` are lightweight/partly unreferenced. |
 | `examples/with_an_llm.py`, `examples/complex_support_agent.py` | (files) | Live/LLM demo scripts (API-key based); demo convenience, not regression fixtures. |
 
 **No LLM-judge feature** exists in the codebase (verified: no judge module; the

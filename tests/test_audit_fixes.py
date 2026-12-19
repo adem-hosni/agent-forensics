@@ -20,11 +20,11 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode
 
-from agent_forensics import LangGraphCapture
-from agent_forensics.events import WorkflowTrace
-from agent_forensics.processor import EventProcessor
-from agent_forensics.storage import SqlAlchemyStore
-from agent_forensics.utils import capture_value, redact_value, truncate_value
+from whyfailed import LangGraphCapture
+from whyfailed.events import WorkflowTrace
+from whyfailed.processor import EventProcessor
+from whyfailed.storage import SqlAlchemyStore
+from whyfailed.utils import capture_value, redact_value, truncate_value
 
 
 def _proc():
@@ -458,10 +458,10 @@ def test_downstream_modules_do_not_import_langgraph():
     import importlib
     import pkgutil
 
-    import agent_forensics
+    import whyfailed
 
     offenders = []
-    for mod in pkgutil.walk_packages(agent_forensics.__path__, "agent_forensics."):
+    for mod in pkgutil.walk_packages(whyfailed.__path__, "whyfailed."):
         name = mod.name
         if name.endswith("capture") or ".processor" in name or ".faultlab." in name:
             continue  # adapter-side / benchmark fixtures are allowed to know the framework

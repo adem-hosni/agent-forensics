@@ -13,8 +13,8 @@ import json
 from pathlib import Path
 from typing import Any, Optional
 
-from agent_forensics.canonical.recorder_export import export_recorder_trace
-from agent_forensics.canonical.schema import (
+from whyfailed.canonical.recorder_export import export_recorder_trace
+from whyfailed.canonical.schema import (
     CanonicalToolCall,
     ErrorStep,
     LLMOutput,

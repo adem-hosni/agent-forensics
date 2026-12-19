@@ -2,7 +2,7 @@
 
 :func:`run_agent` is the single entry point used by the CLI, the gap-analysis
 script and the tests. It records the agent with the repo's own recorder
-(``agent_forensics.capture.LangGraphCapture``), the same mechanism every example
+(``whyfailed.capture.LangGraphCapture``), the same mechanism every example
 uses, then returns the recorded :class:`WorkflowTrace` plus the per-detector
 findings.
 
@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
-from agent_forensics.events import WorkflowTrace
+from whyfailed.events import WorkflowTrace
 
 from fixtures.detector_scan import hard_findings, run_all_detectors
 from fixtures.determinism import normalize_trace
@@ -83,7 +83,7 @@ def run_agent(
     A ``<agent_id>_control`` name records the agent's control variant (its
     ``make_components(control=True)``); see :func:`_is_control`.
     """
-    from agent_forensics import LangGraphCapture
+    from whyfailed import LangGraphCapture
 
     module = _agent_module(agent_id)
     if _is_control(agent_id):

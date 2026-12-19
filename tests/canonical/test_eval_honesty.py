@@ -20,8 +20,8 @@ from pathlib import Path
 
 import pytest
 
-from agent_forensics.canonical.findings import Status
-from agent_forensics.canonical.schema import Trace
+from whyfailed.canonical.findings import Status
+from whyfailed.canonical.schema import Trace
 
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures" / "canonical"

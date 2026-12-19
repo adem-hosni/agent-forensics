@@ -13,5 +13,5 @@ fixtures/real/<name>/expected.json   # OPTIONAL
   status, `missing_data`) under "REAL TRACES ... manual review — not counted"
   and excludes it from precision, recall and the baseline gate.
 
-Do not commit customer data. Redact with `agent-forensics analyze --redact`
+Do not commit customer data. Redact with `whyfailed analyze --redact`
 before saving a trace here; the eval never sends anything anywhere.

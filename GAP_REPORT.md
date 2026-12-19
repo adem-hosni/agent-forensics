@@ -13,7 +13,7 @@ python -m fixtures.agents evaluate
 ```
 
 The suite is offline, deterministic and needs no API keys. Detector versions:
-`langgraph 1.3.0`, `langchain-core 1.9.2`, `agent_forensics` nine detectors.
+`langgraph 1.3.0`, `langchain-core 1.9.2`, `whyfailed` nine detectors.
 
 ## 1. Agent vs. detector coverage
 

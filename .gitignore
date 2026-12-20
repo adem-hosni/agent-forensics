@@ -190,3 +190,7 @@ cython_debug/
 examples/_demo/
 examples/_complex_demo/
 examples/_warehouse_demo/
+ 
+.kilo/ 
+competitors.config.yaml 
+kilo.json

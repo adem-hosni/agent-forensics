@@ -506,7 +506,7 @@ def export_trace(trace: Trace, profile: str) -> tuple[dict, dict]:
                 },
                 "scopeSpans": [
                     {
-                        "scope": {"name": "agent.forensics.replay"},
+                        "scope": {"name": "whyfailed.replay"},
                         "spans": clean,
                     }
                 ],

@@ -10,7 +10,7 @@ whyfailed = ["py.typed", "samples/*.json"]
 
 [project]
 name = "whyfailed"
-version = "0.1.0"
+version = "0.1.1"
 description = "Debug failed AI agent runs. Deterministic root-cause analysis for LangGraph, OpenTelemetry and OpenInference traces. No LLM calls."
 readme = "README.md"
 license = "MIT"

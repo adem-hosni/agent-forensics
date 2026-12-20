@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     name: test (Python ${{ matrix.python-version }})
@@ -19,22 +23,25 @@ jobs:
       matrix:
         python-version: ["3.10", "3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
       - name: Install
         # On 3.10 the langgraph extra is gated off by environment markers;
-        # the canonical path and its tests still run.
+        # tests that need it are skipped via tests/conftest.py.
         run: python -m pip install -e ".[all,test]"
       - name: Tests
         run: python -m pytest -q
       - name: Canonical eval gate (fails on regression vs scripts/baseline.json)
         run: python -m scripts.eval_fixtures
       - name: Link check
+        if: matrix.python-version == '3.13'
         run: python scripts/check_links.py
       - name: CLI reference is up to date (generated from --help)
+        # argparse help formatting differs across Python versions; check on one.
+        if: matrix.python-version == '3.13'
         run: python scripts/gen_cli_docs.py --check
       - name: Lint
         if: matrix.python-version == '3.13'
@@ -44,6 +51,7 @@ jobs:
       - name: Build and check metadata (sdist + wheel)
         if: matrix.python-version == '3.13'
         run: |
+          python -m pip install build twine
           python -m build
           twine check dist/*
 
@@ -51,8 +59,8 @@ jobs:
     name: core install (no optional extras)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
           cache: pip
@@ -77,10 +85,10 @@ jobs:
     name: legacy fixture agents
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
           cache: pip
-      - run: python -m pip install -e ".[test]"
+      - run: python -m pip install -e ".[all,test]"
       - run: python -m fixtures.agents evaluate

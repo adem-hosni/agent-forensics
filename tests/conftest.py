@@ -7,6 +7,7 @@ run, so they are excluded here and in ``.gitignore``.
 """
 
 import importlib.util
+import pytest
 
 
 def _has(module: str) -> bool:
@@ -24,3 +25,25 @@ if not _has("langchain_core"):
         "test_recorder_completeness.py",
         "test_state_attribution.py",
     ]
+
+# Individual tests that need langchain_core / langgraph at run time.
+# Matched by node-id prefix, so parametrized variants are included.
+_NEEDS_LANGCHAIN = (
+    "tests/test_behavioral_detector.py::test_healthy_reference_run_is_clean",
+    "tests/test_otel_replay.py::test_no_error_status_for_a_silent_tool_failure",
+    "tests/test_reasoning_channel_tool_call.py::test_fake_model_reasoning_spec_shape",
+    "tests/test_reasoning_channel_tool_call.py::test_fake_model_reasoning_spec_builds_call_string_from_arguments",
+    "tests/test_report_engine.py::test_r20_surfaces_as_llm_response_anomaly_in_report",
+    "tests/test_storage.py::test_save_trace_with_langchain_message_objects",
+)
+
+
+def pytest_collection_modifyitems(config, items):
+    if _has("langchain_core"):
+        return
+    skip = pytest.mark.skip(
+        reason="needs the langgraph extra (not installed on this Python)"
+    )
+    for item in items:
+        if item.nodeid.startswith(_NEEDS_LANGCHAIN):
+            item.add_marker(skip)

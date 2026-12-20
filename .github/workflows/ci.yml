@@ -27,7 +27,7 @@ jobs:
       - name: Install
         # On 3.10 the langgraph extra is gated off by environment markers;
         # the canonical path and its tests still run.
-        run: python -m pip install -e ".[test]"
+        run: python -m pip install -e ".[all,test]"
       - name: Tests
         run: python -m pytest -q
       - name: Canonical eval gate (fails on regression vs scripts/baseline.json)
